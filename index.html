@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#173d32">
+<title>Yaseen Kirana Store</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5ef;color:#20251f;font-family:Arial,sans-serif}
+header{background:#173d32;color:white;padding:20px}
+.brand{font:25px Georgia,serif}
+.brand small{display:block;color:#dfc58e;font:10px Arial;letter-spacing:2px;margin-top:6px}
+.hero{padding:35px 22px;background:linear-gradient(120deg,#173d32,#32634d);color:white}
+.hero small{color:#e3c98f;letter-spacing:2px}
+.hero h1{font:38px Georgia,serif;line-height:1.15;margin:15px 0}
+.hero p{font-size:14px;line-height:1.7;color:#e1e9e2}
+.search{margin:20px;display:flex;background:white;border:1px solid #ddd;border-radius:12px;padding:7px}
+.search input{flex:1;min-width:0;border:0;padding:10px;outline:0}
+.search button{background:#173d32;color:white;border:0;border-radius:9px;padding:10px}
+section{padding:12px 20px 24px}
+h2{font:24px Georgia,serif}
+.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.category{background:white;border:1px solid #e8e2d7;border-radius:14px;padding:18px 8px;text-align:center;cursor:pointer}
+.category span{display:block;font-size:30px;margin-bottom:8px}
+.category b{font-size:13px}
+.category small{display:block;color:#777;margin-top:5px}
+.offer{margin:5px 20px 25px;padding:20px;background:#eee5d1;border-radius:15px}
+.offer h2{margin:0}
+.offer p{font-size:13px;color:#655d4e}
+.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.product{background:white;border:1px solid #eee7dc;border-radius:13px;padding:13px}
+.product .pic{height:100px;background:#f3f0e8;border-radius:10px;display:grid;place-items:center;font-size:40px}
+.product h3{font-size:14px}
+.product p{font-size:11px;color:#777}
+footer{text-align:center;padding:25px;color:#777;font-size:12px}
+@media(min-width:700px){.categories{grid-template-columns:repeat(4,1fr)}.products{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">Yaseen Kirana Store
+<small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small>
+</div>
+</header>
+
+<div class="hero">
+<small>YOUR NEIGHBOURHOOD STORE</small>
+<h1>Good things for your everyday.</h1>
+<p>Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.</p>
+</div>
+
+<div class="search">
+<input id="search" placeholder="Search atta, dal, oil...">
+<button onclick="voiceSearch()">🎙️</button>
+</div>
+
+<section>
+<h2>Shop by Category</h2>
+<div class="categories">
+<div class="category" onclick="showCategory('atta')"><span>🌾</span><b>Aata & Pulses</b><small>आटा और दाल</small></div>
+<div class="category" onclick="showCategory('oil')"><span>🫒</span><b>Oil & Ghee</b><small>तेल और घी</small></div>
+<div class="category" onclick="showCategory('masala')"><span>🌶️</span><b>Masala & Spices</b><small>मसाले</small></div>
+<div class="category" onclick="showCategory('snacks')"><span>🍪</span><b>Snacks & Biscuits</b><small>नमकीन और बिस्कुट</small></div>
+<div class="category" onclick="showCategory('rice')"><span>🍚</span><b>Rice</b><small>चावल</small></div>
+<div class="category" onclick="showCategory('daily')"><span>🧼</span><b>Daily Needs</b><small>रोजमर्रा</small></div>
+<div class="category" onclick="showCategory('drinks')"><span>☕</span><b>Beverages</b><small>पेय पदार्थ</small></div>
+<div class="category" onclick="showCategory('care')"><span>🧴</span><b>Personal Care</b><small>पर्सनल केयर</small></div>
+</div>
+</section>
+
+<div class="offer">
+<h2>Special Store Offer</h2>
+<p>Shopping karo aur special product offer claim karo. Offer details coming soon.</p>
+</div>
+
+<section>
+<h2 id="heading">Popular Essentials</h2>
+<div class="products" id="products">
+<div class="product" data-category="atta">
+<div class="pic">🌾</div>
+<h3>Premium Wheat Atta</h3>
+<p>रोज़ की नरम और स्वादिष्ट रोटियों के लिए।</p>
+</div>
+<div class="product" data-category="oil">
+<div class="pic">🫒</div>
+<h3>Cooking Oil</h3>
+<p>आपकी रोज़मर्रा की रसोई के लिए।</p>
+</div>
+<div class="product" data-category="masala">
+<div class="pic">🌶️</div>
+<h3>Kitchen Masala</h3>
+<p>खाने में लाए स्वाद और खुशबू।</p>
+</div>
+<div class="product" data-category="snacks">
+<div class="pic">🍪</div>
+<h3>Tea-time Snacks</h3>
+<p>चाय के साथ मज़ेदार स्नैक्स।</p>
+</div>
+<div class="product" data-category="rice">
+<div class="pic">🍚</div>
+<h3>Premium Rice</h3>
+<p>हर रोज़ के खाने के लिए।</p>
+</div>
+<div class="product" data-category="daily">
+<div class="pic">🧼</div>
+<h3>Daily Essentials</h3>
+<p>घर की रोज़मर्रा की जरूरतें।</p>
+</div>
+</div>
+</section>
+
+<footer>
+Yaseen Kirana Store<br>
+A better everyday shopping experience.
+</footer>
+
+<script>
+function showCategory(category){
+document.querySelectorAll('.product').forEach(item=>{
+item.style.display=item.dataset.category===category?'block':'none';
+});
+let names={atta:'Aata & Pulses',oil:'Oil & Ghee',masala:'Masala & Spices',snacks:'Snacks & Biscuits',rice:'Rice',daily:'Daily Needs',drinks:'Beverages',care:'Personal Care'};
+document.getElementById('heading').textContent=names[category]+' Products';
+document.getElementById('heading').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('search').addEventListener('input',function(){
+let q=this.value.toLowerCase();
+document.querySelectorAll('.product').forEach(item=>{
+item.style.display=item.innerText.toLowerCase().includes(q)?'block':'none';
+});
+});
+function voiceSearch(){
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Speech){alert('Voice search supported nahi hai. Aap type karke search karein.');return;}
+let recognition=new Speech();
+recognition.lang='hi-IN';
+recognition.onresult=function(e){
+let input=document.getElementById('search');
+input.value=e.results[0][0].transcript;
+input.dispatchEvent(new Event('input'));
+};
+recognition.start();
+}
+</script>
+</body>
+</html>
