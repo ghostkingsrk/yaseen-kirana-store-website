@@ -50,7 +50,7 @@
 <div id="counterUpiArea" class="notice hidden"><b>UPI QR for this bill</b><div style="text-align:center"><canvas id="counterUpiQrCanvas" style="max-width:100%;background:#fff;padding:8px;border:1px solid #eee;border-radius:10px"></canvas><div id="counterUpiQrCaption" class="hint"></div></div></div>
 <div id="counterReceipt" class="panel" style="display:none"><div id="counterReceiptBody"></div><button class="btn no-print" id="printCounterReceipt" type="button">Print / Save PDF</button></div><h3>Recent Offline Bills</h3><div id="counterHistory" class="muted">Loading...</div></section><section id="orders" class="panel tab hidden"><h2>Customer Orders</h2><p class="muted">Naye orders dekhein aur order/payment status update karein. Out for Delivery par delivery person ke phone se Start Live Location dabayein; OTP verify hone par order complete hoga.</p><div class="form-actions"><button class="btn light" id="refreshOrders" type="button">Refresh Orders</button></div><div id="ordersList" class="muted">Orders load ho rahe hain...</div></section></main></div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
 const $=id=>document.getElementById(id);let categories=[],products=[],editingProduct=null,editingCategory=null;const deliveryLocationWatches=new Map(),deliveryLocationLastSent=new Map();
