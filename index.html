@@ -4,144 +4,57 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#173d32">
-<title>Yaseen Kirana Store</title>
+<meta name="description" content="Yaseen Kirana Store - rozmarra ka kirana, bharosemand quality aur behtareen shopping.">
+<title>Yaseen Kirana Store | Online Grocery</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f7f5ef;color:#20251f;font-family:Arial,sans-serif}
-header{background:#173d32;color:white;padding:20px}
-.brand{font:25px Georgia,serif}
-.brand small{display:block;color:#dfc58e;font:10px Arial;letter-spacing:2px;margin-top:6px}
-.hero{padding:35px 22px;background:linear-gradient(120deg,#173d32,#32634d);color:white}
-.hero small{color:#e3c98f;letter-spacing:2px}
-.hero h1{font:38px Georgia,serif;line-height:1.15;margin:15px 0}
-.hero p{font-size:14px;line-height:1.7;color:#e1e9e2}
-.search{margin:20px;display:flex;background:white;border:1px solid #ddd;border-radius:12px;padding:7px}
-.search input{flex:1;min-width:0;border:0;padding:10px;outline:0}
-.search button{background:#173d32;color:white;border:0;border-radius:9px;padding:10px}
-section{padding:12px 20px 24px}
-h2{font:24px Georgia,serif}
-.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.category{background:white;border:1px solid #e8e2d7;border-radius:14px;padding:18px 8px;text-align:center;cursor:pointer}
-.category span{display:block;font-size:30px;margin-bottom:8px}
-.category b{font-size:13px}
-.category small{display:block;color:#777;margin-top:5px}
-.offer{margin:5px 20px 25px;padding:20px;background:#eee5d1;border-radius:15px}
-.offer h2{margin:0}
-.offer p{font-size:13px;color:#655d4e}
-.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.product{background:white;border:1px solid #eee7dc;border-radius:13px;padding:13px}
-.product .pic{height:100px;background:#f3f0e8;border-radius:10px;display:grid;place-items:center;font-size:40px}
-.product h3{font-size:14px}
-.product p{font-size:11px;color:#777}
-footer{text-align:center;padding:25px;color:#777;font-size:12px}
-@media(min-width:700px){.categories{grid-template-columns:repeat(4,1fr)}.products{grid-template-columns:repeat(4,1fr)}}
+:root{--green:#173d32;--green2:#285a45;--gold:#d7bd83;--paper:#f7f5ef;--ink:#20251f;--muted:#777;--line:#e9e2d6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,sans-serif}
+header{background:var(--green);color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 3px 14px #10281e22}
+.brand{font:25px Georgia,serif;letter-spacing:.2px}.brand small{display:block;color:var(--gold);font:9px Arial;letter-spacing:2px;margin-top:5px}
+.header-note{font-size:11px;color:#e9e4d7;text-align:right}
+.hero{margin:16px auto 0;width:calc(100% - 28px);max-width:1200px;min-height:205px;border-radius:19px;overflow:hidden;background:linear-gradient(115deg,#173d32,#32634d);color:#fff;display:flex;align-items:center;position:relative}
+.hero-copy{padding:28px;max-width:700px;position:relative;z-index:1}.hero small{color:var(--gold);letter-spacing:2px;font-size:10px}.hero h1{font:clamp(29px,6vw,44px) Georgia,serif;line-height:1.12;margin:12px 0}.hero p{font-size:14px;line-height:1.65;color:#e1e9e2;margin:0}.hero img{position:absolute;right:0;top:0;width:42%;height:100%;object-fit:cover;opacity:.82;mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.wrap{max-width:1200px;margin:auto}.search-wrap{padding:17px 16px 5px}.search{display:flex;background:#fff;border:1px solid var(--line);border-radius:13px;padding:6px;box-shadow:0 3px 14px #33281608}.search input{flex:1;min-width:0;border:0;padding:11px;outline:0;font-size:14px;background:transparent}.search button{background:var(--green);color:white;border:0;border-radius:9px;padding:0 14px;font-size:17px}
+section{padding:14px 16px 20px}h2{font:25px Georgia,serif;margin:5px 0 14px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.section-head button{border:0;background:transparent;color:var(--green);font-weight:bold}
+.categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.category{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer;min-width:0;transition:.15s}.category:active{transform:scale(.97)}.category .emoji{display:grid;place-items:center;margin:0 auto 8px;width:42px;height:42px;border-radius:50%;background:#f4f0e6;font-size:23px}.category b{font-size:12px;display:block;line-height:1.3}.category small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.offer{margin:3px 16px 12px;padding:18px 20px;background:#eee5d1;border:1px solid #e4d7ba;border-radius:16px}.offer .eyebrow{font-size:10px;letter-spacing:1.5px;color:#806b42}.offer h2{margin:7px 0;font-size:22px}.offer p{font-size:13px;color:#655d4e;line-height:1.5;margin:0}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.product{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0;overflow:hidden}.product .pic{height:125px;background:#f4f1e9;border-radius:10px;display:grid;place-items:center;overflow:hidden}.product .pic img{width:100%;height:100%;object-fit:contain}.product h3{font-size:13px;line-height:1.35;margin:10px 0 5px}.product .desc{font-size:11px;line-height:1.45;color:#777;min-height:30px;margin:0 0 7px}.price-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.price{font-weight:700;color:var(--green);font-size:15px}.mrp{font-size:11px;color:#999;text-decoration:line-through}.unit{font-size:10px;color:#777}.options{font-size:10px;color:#71654d;margin-top:7px;line-height:1.5}.empty{background:#fff;border:1px dashed #d7cdbb;padding:22px;border-radius:14px;color:#777;text-align:center;font-size:13px;grid-column:1/-1}
+.banner-strip{display:flex;gap:12px;overflow:auto;padding:0 16px 8px;scroll-snap-type:x mandatory}.banner{flex:0 0 min(86%,620px);min-height:112px;background:linear-gradient(110deg,#254b39,#55745a);border-radius:15px;color:white;padding:17px;position:relative;overflow:hidden;scroll-snap-align:start}.banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}.banner div{position:relative;z-index:1}.banner b{font:21px Georgia,serif}.banner p{font-size:12px;margin:7px 0 0}
+footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height:1.7}
+.statusline{text-align:center;color:#777;font-size:12px;padding:8px}.hidden{display:none!important}
+@media(min-width:700px){.categories{grid-template-columns:repeat(8,minmax(0,1fr))}.products{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{min-height:260px}.product .pic{height:165px}}
 </style>
 </head>
 <body>
-<header>
-<div class="brand">Yaseen Kirana Store
-<small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small>
+<header><div class="brand">Yaseen Kirana Store<small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div class="header-note">Aapki apni<br>neighbourhood store</div></header>
+<div class="wrap">
+<div class="hero" id="hero"><div class="hero-copy"><small>YOUR NEIGHBOURHOOD STORE</small><h1>Roz ki zaroorat,<br>ab aasaan shopping.</h1><p>Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.</p></div></div>
+<div class="search-wrap"><div class="search"><input id="search" type="search" placeholder="Atta, dal, oil ya product search karein..."><button id="voiceBtn" aria-label="Voice search">🎙️</button></div></div>
+<div id="bannerStrip" class="banner-strip hidden"></div>
+<section><div class="section-head"><h2>Shop by Category</h2><button id="allCategories" type="button">Sab dekhein</button></div><div class="categories" id="categories"><div class="empty">Categories load ho rahi hain...</div></div></section>
+<div class="offer hidden" id="offerBox"><div class="eyebrow">SPECIAL STORE OFFER</div><h2 id="offerTitle"></h2><p id="offerDescription"></p></div>
+<section><div class="section-head"><h2 id="productHeading">Popular Products</h2><button id="clearFilter" class="hidden" type="button">Sab products</button></div><div class="products" id="products"><div class="empty">Products load ho rahe hain...</div></div><div class="statusline" id="loadStatus"></div></section>
 </div>
-</header>
-
-<div class="hero">
-<small>YOUR NEIGHBOURHOOD STORE</small>
-<h1>Good things for your everyday.</h1>
-<p>Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.</p>
-</div>
-
-<div class="search">
-<input id="search" placeholder="Search atta, dal, oil...">
-<button onclick="voiceSearch()">🎙️</button>
-</div>
-
-<section>
-<h2>Shop by Category</h2>
-<div class="categories">
-<div class="category" onclick="showCategory('atta')"><span>🌾</span><b>Aata & Pulses</b><small>आटा और दाल</small></div>
-<div class="category" onclick="showCategory('oil')"><span>🫒</span><b>Oil & Ghee</b><small>तेल और घी</small></div>
-<div class="category" onclick="showCategory('masala')"><span>🌶️</span><b>Masala & Spices</b><small>मसाले</small></div>
-<div class="category" onclick="showCategory('snacks')"><span>🍪</span><b>Snacks & Biscuits</b><small>नमकीन और बिस्कुट</small></div>
-<div class="category" onclick="showCategory('rice')"><span>🍚</span><b>Rice</b><small>चावल</small></div>
-<div class="category" onclick="showCategory('daily')"><span>🧼</span><b>Daily Needs</b><small>रोजमर्रा</small></div>
-<div class="category" onclick="showCategory('drinks')"><span>☕</span><b>Beverages</b><small>पेय पदार्थ</small></div>
-<div class="category" onclick="showCategory('care')"><span>🧴</span><b>Personal Care</b><small>पर्सनल केयर</small></div>
-</div>
-</section>
-
-<div class="offer">
-<h2>Special Store Offer</h2>
-<p>Shopping karo aur special product offer claim karo. Offer details coming soon.</p>
-</div>
-
-<section>
-<h2 id="heading">Popular Essentials</h2>
-<div class="products" id="products">
-<div class="product" data-category="atta">
-<div class="pic">🌾</div>
-<h3>Premium Wheat Atta</h3>
-<p>रोज़ की नरम और स्वादिष्ट रोटियों के लिए।</p>
-</div>
-<div class="product" data-category="oil">
-<div class="pic">🫒</div>
-<h3>Cooking Oil</h3>
-<p>आपकी रोज़मर्रा की रसोई के लिए।</p>
-</div>
-<div class="product" data-category="masala">
-<div class="pic">🌶️</div>
-<h3>Kitchen Masala</h3>
-<p>खाने में लाए स्वाद और खुशबू।</p>
-</div>
-<div class="product" data-category="snacks">
-<div class="pic">🍪</div>
-<h3>Tea-time Snacks</h3>
-<p>चाय के साथ मज़ेदार स्नैक्स।</p>
-</div>
-<div class="product" data-category="rice">
-<div class="pic">🍚</div>
-<h3>Premium Rice</h3>
-<p>हर रोज़ के खाने के लिए।</p>
-</div>
-<div class="product" data-category="daily">
-<div class="pic">🧼</div>
-<h3>Daily Essentials</h3>
-<p>घर की रोज़मर्रा की जरूरतें।</p>
-</div>
-</div>
-</section>
-
-<footer>
-Yaseen Kirana Store<br>
-A better everyday shopping experience.
-</footer>
-
-<script>
-function showCategory(category){
-document.querySelectorAll('.product').forEach(item=>{
-item.style.display=item.dataset.category===category?'block':'none';
-});
-let names={atta:'Aata & Pulses',oil:'Oil & Ghee',masala:'Masala & Spices',snacks:'Snacks & Biscuits',rice:'Rice',daily:'Daily Needs',drinks:'Beverages',care:'Personal Care'};
-document.getElementById('heading').textContent=names[category]+' Products';
-document.getElementById('heading').scrollIntoView({behavior:'smooth'});
-}
-document.getElementById('search').addEventListener('input',function(){
-let q=this.value.toLowerCase();
-document.querySelectorAll('.product').forEach(item=>{
-item.style.display=item.innerText.toLowerCase().includes(q)?'block':'none';
-});
-});
-function voiceSearch(){
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!Speech){alert('Voice search supported nahi hai. Aap type karke search karein.');return;}
-let recognition=new Speech();
-recognition.lang='hi-IN';
-recognition.onresult=function(e){
-let input=document.getElementById('search');
-input.value=e.results[0][0].transcript;
-input.dispatchEvent(new Event('input'));
-};
-recognition.start();
-}
+<footer>Yaseen Kirana Store<br>Quality • Trust • Value</footer>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
+const $=id=>document.getElementById(id);
+let categories=[],products=[],priceOptions=[],activeCategory=null,searchText='';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const categoryEmoji=(s='')=>{s=s.toLowerCase();if(/atta|flour|pulse|dal|grain/.test(s))return'🌾';if(/oil|ghee/.test(s))return'🫒';if(/masala|spice/.test(s))return'🌶️';if(/snack|biscuit/.test(s))return'🍪';if(/rice|chawal/.test(s))return'🍚';if(/drink|beverage|tea/.test(s))return'☕';if(/care|soap|personal/.test(s))return'🧴';if(/daily|home|clean/.test(s))return'🧼';return'🛒'};
+function renderCategories(){const list=categories.filter(c=>c.is_active);$('categories').innerHTML=list.length?list.map(c=>'<div class="category" data-category="'+esc(c.id)+'"><span class="emoji">'+categoryEmoji(c.name_en+' '+c.name_hi)+'</span><b>'+esc(c.name_hi||c.name_en)+'</b><small>'+esc(c.name_hi?c.name_en:'')+'</small></div>').join(''):'<div class="empty">Abhi categories add nahi hui hain. Admin Panel se categories add karein.</div>'}
+function productCard(p){const opts=priceOptions.filter(o=>o.product_id===p.id&&o.is_active);const optionText=opts.length?'Available: '+opts.map(o=>esc(o.label)+' ₹'+Number(o.price).toFixed(0)).join(' · '):'';const image=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name_hi||p.name_en)+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span style="font-size:42px">🛍️</span>';const price=Number(p.price||0);return '<article class="product"><div class="pic">'+image+'</div><h3>'+esc(p.name_hi||p.name_en)+'</h3><p class="desc">'+esc(p.description_hi||'Rozmarra ki zaroorat ke liye.')+'</p><div class="price-line"><span class="price">₹'+price.toFixed(2)+'</span>'+(p.mrp&&Number(p.mrp)>price?'<span class="mrp">₹'+Number(p.mrp).toFixed(2)+'</span>':'')+'<span class="unit">/ '+esc(p.unit||'piece')+'</span></div>'+(optionText?'<div class="options">'+optionText+'</div>':'')+'</article>'}
+function renderProducts(){let list=products.filter(p=>p.is_available);if(activeCategory)list=list.filter(p=>p.category_id===activeCategory);if(searchText){const q=searchText.toLocaleLowerCase();list=list.filter(p=>[p.name_en,p.name_hi,p.description_hi,p.sku,...(p.search_keywords||[])].filter(Boolean).join(' ').toLocaleLowerCase().includes(q))}list.sort((a,b)=>Number(b.is_featured)-Number(a.is_featured)||Number(a.sort_order||0)-Number(b.sort_order||0));$('products').innerHTML=list.length?list.map(productCard).join(''):'<div class="empty">'+(searchText?'Is search mein product nahi mila.':'Is category mein abhi products available nahi hain.')+'</div>';$('productHeading').textContent=searchText?'Search Results':activeCategory?(categories.find(c=>c.id===activeCategory)?.name_hi||'Category')+' Products':'Popular Products';$('clearFilter').classList.toggle('hidden',!activeCategory&&!searchText)}
+function renderBanners(rows){const active=rows.filter(b=>b.is_active&&(!b.placement||b.placement==='home'||b.placement==='hero'));if(active[0]){const b=active[0];$('hero').innerHTML='<div class="hero-copy"><small>YASEEN KIRANA STORE</small><h1>'+esc(b.title||'Roz ki zaroorat, ab aasaan shopping.')+'</h1><p>'+esc(b.subtitle||'Quality groceries aur bharosemand shopping.')+'</p></div>'+(b.image_url?'<img src="'+esc(b.mobile_image_url||b.image_url)+'" alt="" onerror="this.style.display=\'none\'">':'')}const strip=active.slice(1);if(strip.length){$('bannerStrip').innerHTML=strip.map(b=>'<div class="banner">'+(b.image_url?'<img src="'+esc(b.mobile_image_url||b.image_url)+'" alt="" loading="lazy">':'')+'<div><b>'+esc(b.title)+'</b><p>'+esc(b.subtitle||'')+'</p></div></div>').join('');$('bannerStrip').classList.remove('hidden')}}
+function renderOffer(offers){const now=Date.now();const o=offers.find(x=>x.is_active&&(!x.starts_at||new Date(x.starts_at).getTime()<=now)&&(!x.ends_at||new Date(x.ends_at).getTime()>=now));if(!o)return;$('offerTitle').textContent=o.title||'Special Offer';$('offerDescription').textContent=o.description||((o.minimum_order?'Minimum purchase ₹'+o.minimum_order+'. ':'')+(o.offer_kind==='discounted_product'?'Special product price ₹'+o.reward_price:'Special reward available'));$('offerBox').classList.remove('hidden')}
+async function loadStore(){ $('loadStatus').textContent='Store ka latest data load ho raha hai...';try{const [c,p,b,o,po]=await Promise.all([supabase.from('store_categories').select('*').eq('is_active',true).order('sort_order'),supabase.from('store_products').select('*').eq('is_available',true).order('sort_order'),supabase.from('store_banners').select('*').eq('is_active',true).order('sort_order'),supabase.from('store_offers').select('*').eq('is_active',true).order('sort_order'),supabase.from('store_product_price_options').select('*').eq('is_active',true)]);for(const [name,r] of [['Categories',c],['Products',p],['Banners',b],['Offers',o],['Price options',po]])if(r.error)throw new Error(name+': '+r.error.message);categories=c.data||[];products=p.data||[];priceOptions=po.data||[];renderCategories();renderBanners(b.data||[]);renderOffer(o.data||[]);renderProducts();$('loadStatus').textContent=products.length+' products available';}catch(e){console.error(e);$('loadStatus').textContent='Store data load nahi ho paya: '+e.message;$('categories').innerHTML='<div class="empty">Categories load nahi hui. Thodi der baad refresh karein.</div>';$('products').innerHTML='<div class="empty">Products load nahi hue. Admin/Supabase connection check karein.</div>'}}
+$('categories').addEventListener('click',e=>{const el=e.target.closest('[data-category]');if(!el)return;activeCategory=el.dataset.category;searchText='';$('search').value='';renderProducts();$('products').scrollIntoView({behavior:'smooth',block:'start'})});
+$('allCategories').onclick=()=>{activeCategory=null;searchText='';$('search').value='';renderProducts()};
+$('clearFilter').onclick=()=>{activeCategory=null;searchText='';$('search').value='';renderProducts()};
+$('search').addEventListener('input',e=>{searchText=e.target.value.trim();activeCategory=null;renderProducts()});
+$('voiceBtn').onclick=()=>{const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){alert('Is browser mein voice search supported nahi hai. Type karke search karein.');return}const rec=new Speech();rec.lang='hi-IN';rec.onresult=e=>{$('search').value=e.results[0][0].transcript;$('search').dispatchEvent(new Event('input'))};rec.start()};
+loadStore();
 </script>
 </body>
 </html>
