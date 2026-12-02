@@ -161,7 +161,7 @@ async function loadOrders(){
  try{
   const {data,error}=await supabase.rpc('admin_list_store_orders');
   if(error)throw error;
-  const rows=Array.isArray(data)?data:[];
+  const rows=Array.isArray(data)?data:[];window.__currentAdminOrders=rows;
   const pendingOrders=rows.filter(o=>!['completed','cancelled'].includes(String(o.order_status||'').toLowerCase())).length;
   $('statPendingOrders').textContent=String(pendingOrders);
   for(const [id,watch] of deliveryLocationWatches){const current=rows.find(o=>o.id===id);if(!current||current.order_status!=='out_for_delivery'){navigator.geolocation.clearWatch(watch);deliveryLocationWatches.delete(id)}}
