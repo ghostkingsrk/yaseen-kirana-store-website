@@ -26,6 +26,19 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @media(min-width:700px){.categories{grid-template-columns:repeat(8,minmax(0,1fr))}.products{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{min-height:260px}.product .pic{height:165px}}
  .order-map{height:220px;border-radius:12px;overflow:hidden;margin-top:10px;border:1px solid #e8e1d5}.otp-box{background:#f4f0e6;border-radius:10px;padding:10px;margin-top:9px;font-weight:bold;color:#173d32}.tracking-note{font-size:11px;color:#777;margin-top:5px}
 
+/* Easy-to-find customer order tracking shortcut */
+.orders-shortcut-wrap{max-width:1168px;width:calc(100% - 28px);margin:10px auto 2px}
+.orders-shortcut{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 15px;border:1px solid #dce7dc;border-radius:15px;background:linear-gradient(110deg,#f1f7f0,#fff);color:#173d32;box-shadow:0 3px 12px #173d3210;cursor:pointer}
+.orders-shortcut-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#173d32;color:#fff;font-size:21px}
+.orders-shortcut-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.orders-shortcut-copy strong{font-size:14px;font-weight:800}
+.orders-shortcut-copy small{font-size:11px;line-height:1.4;color:#68776b}
+.orders-shortcut-arrow{font-size:27px;line-height:1;color:#173d32}
+.orders-shortcut:focus-visible{outline:3px solid #c9a96e;outline-offset:3px}
+.orders-box{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.orders-box .section-head{position:sticky;top:-18px;z-index:2;background:#fff;padding:4px 0 12px}
+.orders-box #myOrdersFind{width:100%;margin-top:10px;padding:13px}
+@media(max-width:600px){.orders-shortcut-wrap{margin-top:8px}.orders-shortcut{padding:12px}.orders-shortcut-copy strong{font-size:13px}.orders-shortcut-copy small{font-size:10px}}
 .location-banner{max-width:1168px;margin:14px auto 0;width:calc(100% - 28px);padding:12px 14px;border:1px solid #d9e4d9;border-radius:13px;background:#f1f7f0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#285a45}
 .location-banner button,.location-tools button{border:0;border-radius:9px;background:#173d32;color:#fff;padding:10px 12px;font-weight:700;font-size:12px}
 .location-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
@@ -43,6 +56,13 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 <div class="wrap">
 <div class="hero" id="hero"><div class="hero-copy"><small>YOUR NEIGHBOURHOOD STORE</small><h1>Roz ki zaroorat,<br>ab aasaan shopping.</h1><p>Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.</p></div></div><div class="location-banner" id="locationBanner"><span id="locationBannerText">📍 Delivery ke liye apni location share karein. Aap shopping abhi bhi kar sakte hain.</span><button type="button" id="requestLocationBtn">Share location</button></div>
 <div class="search-wrap"><div class="search"><input id="search" type="search" placeholder="Atta, dal, oil ya product search karein..."><button id="voiceBtn" aria-label="Voice search">🎙️</button></div></div>
+<div class="orders-shortcut-wrap">
+<button type="button" class="orders-shortcut" id="trackMyOrdersBtn" aria-label="My Orders aur delivery tracking kholen">
+<span class="orders-shortcut-icon" aria-hidden="true">📦</span>
+<span class="orders-shortcut-copy"><strong>My Orders / Track Order</strong><small>Order status, delivery OTP aur live location dekhein</small></span>
+<span class="orders-shortcut-arrow" aria-hidden="true">›</span>
+</button>
+</div>
 <div id="bannerStrip" class="banner-strip hidden"></div>
 <section><div class="section-head"><h2>Shop by Category</h2><button id="allCategories" type="button">Sab dekhein</button></div><div class="categories" id="categories"><div class="empty">Categories load ho rahi hain...</div></div></section>
 <div class="offer hidden" id="offerBox"><div class="eyebrow">SPECIAL STORE OFFER</div><h2 id="offerTitle"></h2><p id="offerDescription"></p></div>
@@ -107,6 +127,7 @@ function renderCustomerMaps(rows){clearCustomerMaps();rows.forEach(o=>{if(o.orde
 async function showMyOrders(silent=false){const out=$('myOrdersResults'),mobile=$('myOrdersMobile').value.trim();if(!mobile){out.textContent='Pehli baar registered mobile number save karein.';return}if(!silent)out.textContent='Aapke orders load ho rahe hain...';try{const {data,error}=await supabase.rpc('get_customer_store_orders',{p_mobile:mobile});if(error)throw error;localStorage.setItem('yaseen_customer_mobile',mobile);const rows=Array.isArray(data)?data:[];const labels={new:'Order received · Store confirmation pending',accepted:'Accepted · Order confirmed',processing:'Preparing your order',out_for_delivery:'Out for Delivery · Live tracking',completed:'Completed',cancelled:'Cancelled'};clearCustomerMaps();out.innerHTML=rows.length?rows.map(o=>'<div class="order-status-card"><h3>Order #'+o.order_number+' · ₹'+Number(o.total).toFixed(2)+'</h3><p><b>Status:</b> '+esc(labels[o.order_status]||o.order_status)+'<br><b>Date:</b> '+new Date(o.created_at).toLocaleString('en-IN')+'<br><b>Payment:</b> '+esc(o.payment_method)+' · '+esc(o.payment_status)+'<br><b>Items:</b> '+(o.items||[]).map(i=>esc(i.product_name)+' × '+i.quantity+' = ₹'+Number(i.line_total).toFixed(2)).join(', ')+'<br><b>Subtotal:</b> ₹'+Number(o.subtotal).toFixed(2)+' · <b>Delivery:</b> '+(Number(o.delivery_charge)===0?'FREE':'₹'+Number(o.delivery_charge).toFixed(2))+' · <b>Total:</b> ₹'+Number(o.total).toFixed(2)+(o.order_type==='pickup'?'<br><b>Pickup:</b> '+esc(o.pickup_time||'-'):'<br><b>Address:</b> '+esc(o.delivery_address||'-'))+'</p>'+(o.status_history?.length?'<div class="tracking-note"><b>Order Timeline:</b> '+o.status_history.map(h=>esc(labels[h.status]||h.status)+' · '+new Date(h.changed_at).toLocaleString('en-IN')).join(' → ')+'</div>':'')+(o.delivery_otp?'<div class="otp-box">Delivery OTP: '+esc(o.delivery_otp)+'<div class="tracking-note">Delivery complete karte waqt delivery person ko ye OTP batayein. SMS nahi bheja gaya hai.</div></div>':'')+(o.order_status==='out_for_delivery'&&o.order_type==='home_delivery'?'<h4 style="margin:12px 0 5px">Live Delivery Map</h4><div class="order-map" id="order-map-'+o.id+'"></div><div class="tracking-note">'+(o.delivery_location?'Last location update: '+new Date(o.delivery_location.updated_at).toLocaleString('en-IN'):'Delivery person ki location abhi share nahi hui.')+'</div>':'')+(['accepted','processing'].includes(o.order_status)&&Date.now()-new Date(o.created_at).getTime()<=900000?'<button type="button" class="add-cart" data-cancel-order="'+o.id+'" style="background:#9c3d35;margin-top:10px">Cancel Order (15 min window)</button>':'')+'</div>').join(''):'<div class="empty">Is mobile number par abhi koi order nahi mila.</div>';renderCustomerMaps(rows)}catch(err){if(!silent)out.textContent='Orders load nahi hue: '+(err.message||'Please try again.')}}
 function startMyOrdersPolling(){if(myOrdersPoll)clearInterval(myOrdersPoll);myOrdersPoll=setInterval(()=>{if($('myOrdersPanel').classList.contains('open')&&localStorage.getItem('yaseen_customer_mobile'))showMyOrders(true)},15000)}
 $('myOrdersBtn').onclick=()=>{$('myOrdersPanel').classList.add('open');$('myOrdersMobile').value=localStorage.getItem('yaseen_customer_mobile')||'';$('myOrdersResults').innerHTML='';if($('myOrdersMobile').value){showMyOrders();startMyOrdersPolling()}};
+$('trackMyOrdersBtn').onclick=()=>$('myOrdersBtn').click();
 $('closeMyOrders').onclick=()=>{$('myOrdersPanel').classList.remove('open');if(myOrdersPoll)clearInterval(myOrdersPoll);clearCustomerMaps()};
 $('myOrdersPanel').addEventListener('click',e=>{if(e.target===$('myOrdersPanel'))$('myOrdersPanel').classList.remove('open')});
 $('myOrdersForm').onsubmit=async e=>{e.preventDefault();localStorage.setItem('yaseen_customer_mobile',$('myOrdersMobile').value.trim());if(window.yaseenFcmSyncMobile)window.yaseenFcmSyncMobile($('myOrdersMobile').value.trim()).catch(e=>console.warn('FCM mobile link:',e));await showMyOrders();startMyOrdersPolling()};
