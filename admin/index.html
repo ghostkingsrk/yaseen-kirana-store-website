@@ -100,7 +100,7 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
 const $=id=>document.getElementById(id);let categories=[],products=[],editingProduct=null,editingCategory=null;const deliveryLocationWatches=new Map(),deliveryLocationLastSent=new Map();
 function msg(id,text,ok=false){$(id).textContent=text;$(id).style.color=ok?'#286341':'#a33b32'}
-const DEFAULT_THEME={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial',headerTagline:'EVERYDAY ESSENTIALS · TRUSTED SHOPPING',headerTaglineEnabled:true,headerNote:'Aapki apni\\nneighbourhood store',headerNoteEnabled:true};
+const DEFAULT_THEME={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial',headerTagline:'EVERYDAY ESSENTIALS · TRUSTED SHOPPING',headerTaglineEnabled:true,headerNote:'Aapki apni neighbourhood store',headerNoteEnabled:true};
 const THEME_PRESETS={
  classic:{...DEFAULT_THEME},
  ocean:{...DEFAULT_THEME,primary:'#2364aa',accent:'#79c8e8',background:'#f1f7fc',pattern:'gradient'},
