@@ -6,7 +6,7 @@ const SUPABASE_KEY="sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8";
 const VAPID_KEY="BGHU3M5AXCEzjr9vfHMaOssxjGYTR-ocbbFCwm1oJnVCR3-9HlmG2EiULgX8pjJo2_lQa9-4iCCiUomnHFBbYjA";
 const role=location.pathname.startsWith("/admin")?"admin":"customer";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-const app=initializeApp({apiKey:"AIzaSyAsI5t1O3LHrf3HGZuvTRAtoaFNlA6S7nc",authDomain:"yaseen-kirana-store-2ef24.firebaseapp.com",projectId:"yaseen-kirana-store-2ef24",storageBucket:"yaseen-kirana-store-2ef24.firebasestorage.app",messagingSenderId:"398082351936",appId:"1:398082351936:web:a313eb1854a6ba96ad50a5",measurementId:"G-Y4ECG3HC7W"});
+const app=initializeApp({apiKey:"AIzaSyAsI5t1O3LHrf3HGZuvtRAtoaFNlA6S7nc",authDomain:"yaseen-kirana-store-2ef24.firebaseapp.com",projectId:"yaseen-kirana-store-2ef24",storageBucket:"yaseen-kirana-store-2ef24.firebasestorage.app",messagingSenderId:"398082351936",appId:"1:398082351936:web:a313eb1854a6ba96ad50a5",measurementId:"G-Y4ECG3HC7W"});
 let messaging=null;
 const button=document.createElement("button");
 button.type="button";button.textContent="🔔";button.title="Enable notifications";
