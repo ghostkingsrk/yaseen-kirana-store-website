@@ -9,7 +9,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=initializeApp({apiKey:"AIzaSyAsI5t1O3LHrf3HGZuvTRAtoaFNlA6S7nc",authDomain:"yaseen-kirana-store-2ef24.firebaseapp.com",projectId:"yaseen-kirana-store-2ef24",storageBucket:"yaseen-kirana-store-2ef24.firebasestorage.app",messagingSenderId:"398082351936",appId:"1:398082351936:web:a313eb1854a6ba96ad50a5",measurementId:"G-Y4ECG3HC7W"});
 let messaging=null;
 const button=document.createElement("button");
-button.type="button";button.textContent="🔔 Enable Notifications";
+button.type="button";button.textContent="🔔";button.title="Enable notifications";
 button.style.cssText="border:1px solid #d7bd83;background:#fff;color:#173d32;border-radius:9px;padding:9px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;margin:0 8px";
 const header=document.querySelector("header");
 if(header){if(role==="customer"){const actions=header.lastElementChild;if(actions)actions.insertBefore(button,actions.firstChild);else header.appendChild(button);}else{const logout=document.getElementById("logout");if(logout?.parentElement===header)header.insertBefore(button,logout);else header.appendChild(button);}}
@@ -23,11 +23,11 @@ let auth=SUPABASE_KEY;
 if(role==="admin"){const {data}=await supabase.auth.getSession();auth=data.session?.access_token||"";if(!auth)throw new Error("Pehle Admin login karein, phir notifications enable karein.");}
 const result=await invoke({action:"register",role,token,customer_mobile:role==="customer"?(mobileOverride||mobile()):null},auth);
 localStorage.setItem("yaseen_fcm_enabled","1");
-button.textContent="✓ Notifications On";button.disabled=true;button.style.opacity=".75";
+button.textContent="✓";button.title="Notifications enabled";button.disabled=true;button.style.opacity=".75";
 return result;
 }
-button.addEventListener("click",async()=>{button.disabled=true;button.textContent="Please wait...";try{if(!("Notification"in window)||!("serviceWorker"in navigator))throw new Error("Is browser mein push notifications supported nahi hain.");const permission=await Notification.requestPermission();if(permission!=="granted"){button.textContent=permission==="denied"?"Notifications Blocked":"🔔 Enable Notifications";throw new Error("Notifications Allow karein. Block ho gaya ho to browser site settings mein Allow karein.");}await enableAndRegister();}catch(e){button.disabled=false;alert(e.message||"Notifications enable nahi ho payi.");}});
-window.yaseenFcmSyncMobile=async value=>{if(role==="customer"&&Notification.permission==="granted")return enableAndRegister(value);};
+button.addEventListener("click",async()=>{button.disabled=true;button.textContent="Please wait...";try{if(!("Notification"in window)||!("serviceWorker"in navigator))throw new Error("Is browser mein push notifications supported nahi hain.");const permission=await Notification.requestPermission();if(permission!=="granted"){button.textContent=permission==="denied"?"🔕":"🔔";throw new Error("Notifications Allow karein. Block ho gaya ho to browser site settings mein Allow karein.");}await enableAndRegister();}catch(e){button.disabled=false;alert(e.message||"Notifications enable nahi ho payi.");}});
+window.yaseenFcmSyncMobile=async value=>{if(role==="customer"&&"Notification" in window&&Notification.permission==="granted")return enableAndRegister(value);};
 if("Notification"in window&&Notification.permission==="granted"&&localStorage.getItem("yaseen_fcm_enabled")==="1")enableAndRegister().catch(e=>console.warn("FCM token refresh:",e));
 const campaign=document.getElementById("fcmCampaignForm");
 if(campaign)campaign.addEventListener("submit",async e=>{e.preventDefault();const submit=campaign.querySelector('button[type="submit"]');const status=document.getElementById("fcmCampaignMsg");submit.disabled=true;status.textContent="Notification bheji ja rahi hai...";try{const {data,error}=await supabase.functions.invoke("yaseen-fcm",{body:{action:"campaign",title:document.getElementById("fcmCampaignTitle").value.trim(),body:document.getElementById("fcmCampaignBody").value.trim()}});if(error)throw error;if(data?.error)throw new Error(data.error);status.textContent="Complete: "+data.sent+" devices par bheji, "+data.failed+" failed. Audience: "+data.audience+".";status.style.color="#286341";campaign.reset();}catch(err){status.textContent=err.message||"Notification send nahi hui.";status.style.color="#a33b32";}finally{submit.disabled=false;}});
