@@ -21,6 +21,11 @@ function applyTheme(theme){
  document.body.style.fontFamily='var(--theme-font)';
  document.body.style.background=t.mode==='dark'?'#202923':'var(--paper)';
  document.body.style.color='var(--ink)';
+ const brandTag=document.querySelector('header .brand small');
+ if(brandTag){brandTag.textContent=typeof t.headerTagline==='string'?t.headerTagline:'';brandTag.style.display=t.headerTaglineEnabled===false||!t.headerTagline?'none':'block'}
+ const headerNote=document.querySelector('header .header-note');
+ if(headerNote){headerNote.textContent=typeof t.headerNote==='string'?t.headerNote:'';headerNote.style.whiteSpace='pre-line';headerNote.style.display=t.headerNoteEnabled===false||!t.headerNote?'none':'block'}
+
 }
 async function loadTheme(){
  try{const {data,error}=await supabase.from('store_site_theme').select('theme').eq('id',1).maybeSingle();if(!error&&data?.theme)applyTheme(data.theme)}
