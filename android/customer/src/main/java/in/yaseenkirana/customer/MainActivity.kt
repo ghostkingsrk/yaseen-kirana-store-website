@@ -1,32 +1,151 @@
 package `in`.yaseenkirana.customer
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.google.firebase.messaging.FirebaseMessaging
+import `in`.yaseenkirana.core.StoreFcmRegistration
+import `in`.yaseenkirana.core.StoreRepository
+import `in`.yaseenkirana.core.SupabaseRestClient
+import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 class MainActivity : ComponentActivity() {
+    private var orderId by mutableStateOf("")
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { CustomerHome() }
+        orderId = intent?.getStringExtra("order_id").orEmpty()
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        registerFcm()
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF173D32), secondary = androidx.compose.ui.graphics.Color(0xFFC9A96E))) {
+                CustomerApp(orderId)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        orderId = intent.getStringExtra("order_id").orEmpty()
+    }
+
+    private fun registerFcm() {
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            StoreFcmRegistration.register(this, token, "customer")
+        }
     }
 }
 
+private data class ProductRow(val id: String, val name: String, val detail: String, val price: String)
+private data class CategoryRow(val id: String, val name: String)
+
 @Composable
-private fun CustomerHome() {
-    MaterialTheme {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Yaseen Kirana Store", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(8.dp))
-                Text("Customer app foundation")
-                Text("Native Android • Kotlin • Jetpack Compose", style = MaterialTheme.typography.bodySmall)
+private fun CustomerApp(orderId: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var mobile by remember { mutableStateOf(context.getSharedPreferences("yaseen_store_session", 0).getString("customer_mobile", "").orEmpty()) }
+    var search by remember { mutableStateOf("") }
+    var categories by remember { mutableStateOf<List<CategoryRow>>(emptyList()) }
+    var products by remember { mutableStateOf<List<ProductRow>>(emptyList()) }
+    var selectedCategory by remember { mutableStateOf("") }
+    var cartCount by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var message by remember { mutableStateOf("Store se products load ho rahe hain...") }
+
+    LaunchedEffect(Unit) {
+        try {
+            val repository = StoreRepository(SupabaseRestClient())
+            val cats = repository.categories()
+            categories = (0 until cats.length()).map { i ->
+                val row = cats.getJSONObject(i)
+                CategoryRow(row.optString("id"), row.optString("name_hi").ifBlank { row.optString("name_en") })
             }
+            val rows = repository.products()
+            products = (0 until rows.length()).map { i ->
+                val row = rows.getJSONObject(i)
+                ProductRow(row.optString("id"), row.optString("name_hi").ifBlank { row.optString("name_en") },
+                    row.optString("description_hi"), "₹" + row.optString("price", "0") + " / " + row.optString("unit", "piece"))
+            }
+            message = if (products.isEmpty()) "Abhi products available nahi hain." else "Fresh products aapke store se load hue."
+        } catch (e: Exception) {
+            message = "Store data load nahi hua: " + (e.message ?: "Connection check karein.")
+        } finally { loading = false }
+    }
+
+    val visible = products.filter { p ->
+        (search.isBlank() || p.name.contains(search, true) || p.detail.contains(search, true)) &&
+            (selectedCategory.isBlank() || runCatching {
+                // Product-category filtering will use category_id once mapped in the product model.
+                true
+            }.getOrDefault(true))
+    }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("Yaseen Kirana Store", style = MaterialTheme.typography.headlineSmall)
+                    Text("Ghar ka ration, ab aasani se", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                }
+                AssistChip(onClick = { }, label = { Text("Cart $cartCount") })
+            }
+            if (orderId.isNotBlank()) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Order notification", style = MaterialTheme.typography.titleMedium)
+                        Text("Order ID: $orderId")
+                    }
+                }
+            }
+            OutlinedTextField(search, { search = it }, label = { Text("Atta, dal, oil ya product search karein") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Text("Shop by Category", style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = selectedCategory.isBlank(), onClick = { selectedCategory = "" }, label = { Text("All") })
+                categories.forEach { category ->
+                    FilterChip(selected = selectedCategory == category.id, onClick = { selectedCategory = category.id }, label = { Text(category.name) })
+                }
+            }
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            Text("Popular Products", style = MaterialTheme.typography.titleLarge)
+            visible.forEach { product ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(product.name, style = MaterialTheme.typography.titleMedium)
+                            if (product.detail.isNotBlank()) Text(product.detail, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                            Text(product.price, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                        }
+                        Button(onClick = { cartCount++ }) { Text("Add") }
+                    }
+                }
+            }
+            if (loading) CircularProgressIndicator()
+            Divider()
+            Text("My Orders / Track Order", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(mobile, { mobile = it }, label = { Text("Registered mobile number") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                StoreFcmRegistration.saveCustomerMobile(context, mobile)
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token -> StoreFcmRegistration.register(context, token, "customer") }
+                message = "Mobile number is device par save ho gaya. Order lookup integration next step mein connect hoga."
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save mobile for order updates") }
+            Text("Native Customer app foundation • Kotlin + Jetpack Compose", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
