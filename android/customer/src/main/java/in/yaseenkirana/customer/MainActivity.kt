@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import coil.compose.AsyncImage
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +55,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class ProductRow(val id: String, val categoryId: String, val name: String, val detail: String, val price: Double, val unit: String)
+private data class ProductRow(val id: String, val categoryId: String, val name: String, val detail: String, val price: Double, val mrp: Double, val unit: String, val image: String, val featured: Boolean)
+private data class StoreBanner(val title: String, val subtitle: String, val image: String)
+private data class StoreOffer(val title: String, val description: String, val minimum: Double, val kind: String, val rewardPrice: Double)
 private data class CategoryRow(val id: String, val name: String)
 private data class CustomerOrder(val id: String, val number: String, val total: String, val status: String, val paymentStatus: String, val items: String)
 
@@ -68,6 +71,12 @@ private fun CustomerApp(orderId: String) {
     var customerName by remember { mutableStateOf(prefs.getString("customer_name", "").orEmpty()) }
     var search by remember { mutableStateOf("") }
     var categories by remember { mutableStateOf<List<CategoryRow>>(emptyList()) }
+    var banners by remember { mutableStateOf<List<StoreBanner>>(emptyList()) }
+    var offers by remember { mutableStateOf<List<StoreOffer>>(emptyList()) }
+    var shopOpen by remember { mutableStateOf(true) }
+    var deliveryEnabled by remember { mutableStateOf(true) }
+    var pickupEnabled by remember { mutableStateOf(true) }
+    var shopNotice by remember { mutableStateOf("") }
     var products by remember { mutableStateOf<List<ProductRow>>(emptyList()) }
     var selectedCategory by remember { mutableStateOf("") }
     var cart by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -130,7 +139,24 @@ private fun CustomerApp(orderId: String) {
             products = (0 until rows.length()).map { i ->
                 val row = rows.getJSONObject(i)
                 ProductRow(row.optString("id"), row.optString("category_id"), row.optString("name_hi").ifBlank { row.optString("name_en") },
-                    row.optString("description_hi"), row.optDouble("price", 0.0), row.optString("unit", "piece"))
+                    row.optString("description_hi"), row.optDouble("price", 0.0), row.optDouble("mrp", row.optDouble("price", 0.0)),
+                    row.optString("unit", "piece"), row.optString("image_url"), row.optBoolean("is_featured"))
+            }
+            val bannerRows = repository.banners()
+            banners = (0 until bannerRows.length()).map { i -> bannerRows.getJSONObject(i) }.map { row ->
+                StoreBanner(row.optString("title"), row.optString("subtitle"), row.optString("mobile_image_url").ifBlank { row.optString("image_url") })
+            }
+            val offerRows = repository.offers()
+            offers = (0 until offerRows.length()).map { i -> offerRows.getJSONObject(i) }.map { row ->
+                StoreOffer(row.optString("title"), row.optString("description"), row.optDouble("minimum_order"), row.optString("offer_kind"), row.optDouble("reward_price"))
+            }
+            val controlRows = repository.shopControl()
+            if (controlRows.length() > 0) {
+                val control = controlRows.getJSONObject(0)
+                shopOpen = control.optBoolean("shop_open", true)
+                deliveryEnabled = control.optBoolean("delivery_orders_enabled", true)
+                pickupEnabled = control.optBoolean("pickup_orders_enabled", true)
+                shopNotice = control.optString("customer_notice").ifBlank { control.optString("closed_message") }
             }
             message = if (products.isEmpty()) "Abhi products available nahi hain." else "Fresh products store se load hue."
         } catch (e: Exception) { message = "Store data load nahi hua: " + (e.message ?: "Connection check karein.") }
@@ -160,6 +186,35 @@ private fun CustomerApp(orderId: String) {
                 }
             }
             OutlinedTextField(search, { search = it }, label = { Text("Atta, dal, oil ya product search karein") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (shopOpen) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(if (shopOpen) "● Store Open" else "● Store Closed", style = MaterialTheme.typography.titleMedium)
+                    if (shopNotice.isNotBlank()) Text(shopNotice, style = MaterialTheme.typography.bodySmall)
+                    Text("Home delivery: ${if (deliveryEnabled) "Available" else "Paused"} · Pickup: ${if (pickupEnabled) "Available" else "Paused"}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            banners.forEach { banner ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (banner.image.isNotBlank()) AsyncImage(model = banner.image, contentDescription = banner.title, modifier = Modifier.fillMaxWidth().height(132.dp))
+                        Column(Modifier.padding(14.dp)) {
+                            if (banner.title.isNotBlank()) Text(banner.title, style = MaterialTheme.typography.titleLarge)
+                            if (banner.subtitle.isNotBlank()) Text(banner.subtitle, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            offers.firstOrNull()?.let { offer ->
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("SPECIAL OFFER", style = MaterialTheme.typography.labelSmall)
+                        Text(offer.title, style = MaterialTheme.typography.titleLarge)
+                        if (offer.description.isNotBlank()) Text(offer.description, style = MaterialTheme.typography.bodyMedium)
+                        if (offer.minimum > 0) Text("Minimum order ₹" + fmt(offer.minimum), style = MaterialTheme.typography.bodySmall)
+                        if (offer.kind == "reward_product") Text("Reward item available at ₹" + fmt(offer.rewardPrice) + " — manually claim/add karein.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             Text("Shop by Category", style = MaterialTheme.typography.titleLarge)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = selectedCategory.isBlank(), onClick = { selectedCategory = "" }, label = { Text("All") })
@@ -170,10 +225,16 @@ private fun CustomerApp(orderId: String) {
             visible.forEach { product ->
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (product.image.isNotBlank()) AsyncImage(model = product.image, contentDescription = product.name, modifier = Modifier.size(88.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(product.name, style = MaterialTheme.typography.titleMedium)
                             if (product.detail.isNotBlank()) Text(product.detail, maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                            Text("₹" + fmt(product.price) + " / " + product.unit, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("₹" + fmt(product.price), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                                if (product.mrp > product.price) Text("₹" + fmt(product.mrp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("/ " + product.unit, style = MaterialTheme.typography.bodySmall)
+                            if (product.featured) Text("★ Featured", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
                         }
                         val qty = cart[product.id] ?: 0
                         if (qty == 0) Button(onClick = { persistCart(cart + (product.id to 1)) }) { Text("Add") }
@@ -207,8 +268,8 @@ private fun CustomerApp(orderId: String) {
                             OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             Text("Order Type", style = MaterialTheme.typography.titleSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = orderType == "home_delivery", onClick = { orderType = "home_delivery" }, label = { Text("Home Delivery") })
-                                FilterChip(selected = orderType == "pickup", onClick = { orderType = "pickup" }, label = { Text("Pickup") })
+                                if (deliveryEnabled) FilterChip(selected = orderType == "home_delivery", onClick = { orderType = "home_delivery" }, label = { Text("Home Delivery") })
+                                if (pickupEnabled) FilterChip(selected = orderType == "pickup", onClick = { orderType = "pickup" }, label = { Text("Pickup") })
                             }
                             if (orderType == "home_delivery") {
                                 OutlinedTextField(address, { address = it }, label = { Text("Full delivery address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -226,6 +287,8 @@ private fun CustomerApp(orderId: String) {
                                     try {
                                         require(customerName.trim().length >= 2) { "Customer name dalein." }
                                         require(mobile.filter(Char::isDigit).length in 10..15) { "Valid mobile number dalein." }
+                                        require(shopOpen) { "Store abhi orders accept nahi kar raha." }
+                                        require(if (orderType == "home_delivery") deliveryEnabled else pickupEnabled) { "Selected order type abhi available nahi hai." }
                                         require(cart.isNotEmpty()) { "Cart khaali hai." }
                                         if (orderType == "home_delivery") require(address.trim().length >= 8) { "Complete delivery address dalein." }
                                         if (orderType == "pickup") require(pickupTime.trim().length >= 2) { "Pickup arrival time dalein." }
