@@ -55,3 +55,39 @@ Authentication/admin authorization, dashboard, categories/products/pricing/stock
 - Implement Android source and CI on this isolated branch.
 - Prepare a reviewed, backward-compatible Edge Function update; deploy only after local/build checks and a clear rollback copy exist.
 - Run end-to-end tests for both roles and verify actual Android tokens/events before declaring FCM working.
+
+
+## Live source audit addendum — 2026-12-03
+
+Audited branch HEAD: `c999f3a06b8a4eae4c6f837ee84a4f83847f958d` (commit: "Show customer bill payment QR in admin order details").
+
+### Verified CI state
+- Workflow `.github/workflows/android-native-build.yml` run #60 (run ID `47094541045`) completed successfully.
+- This workflow currently runs only `assembleDebug` for Customer and Admin and uploads debug APKs. It does not configure release signing or produce a Play Store AAB.
+- The workflow restores Firebase config JSON from `CUSTOMER_GOOGLE_SERVICES_JSON` and `ADMIN_GOOGLE_SERVICES_JSON` secrets.
+- No release-keystore secrets are referenced by the current workflow.
+
+### Current source gaps confirmed
+- Customer cart is stored as `Map<String, Int>` keyed only by product ID. Checkout sends only `product_id` and `quantity`; product option IDs and custom-weight grams are not represented. This does not yet support the website's pack/weight pricing model.
+- Customer app UI is a single Compose screen/scrolling layout. It has basic catalog, cart, checkout, orders, cancellation and UPI QR paths, but is not yet a complete parity implementation of the live website.
+- Customer checkout currently sends customer latitude/longitude as null; location selection/live tracking is not implemented in this activity.
+- Admin source includes order listing/details and exact-amount UPI QR generation for unpaid orders, plus barcode lookup/counter sale flow.
+- Admin counter barcode lookup and sale save are network-dependent. Durable offline bill queue/autosync is not implemented.
+- Admin source has module labels for multiple management areas, but the inspected activity does not implement the full product/category/offer/banner/delivery/stock/report/support control set.
+- Delivery OTP/live location controls and end-to-end notification-to-specific-order navigation need implementation/verification; carrying an `order_id` extra alone is not proof that the exact order detail is opened.
+
+### Documentation inconsistency to resolve before backend changes
+- `android/README.md` says the live `yaseen-fcm` Edge Function is version 4 and supports Android.
+- `docs/ANDROID_NATIVE_MIGRATION_AUDIT.md` and `docs/FCM_ANDROID_IMPLEMENTATION.md` describe version 2 behavior (web-only registration/origin restriction).
+- Do not modify or deploy the production Edge Function until its actual deployed source/version is inspected and this discrepancy is reconciled.
+
+### Signing decision gate
+- Current CI does not use any signing secrets. Secret values cannot be read through GitHub API.
+- Before configuring Release signing, confirm the intended new release keystore and package-ID continuity. Never commit the keystore or passwords. Configure the workflow to fail closed if any required signing secret is missing; never fall back to debug for a release artifact.
+
+### Next steps
+1. Complete source-to-website feature mapping and identify implementation order without changing production website/backend.
+2. Reconcile the deployed FCM function version/source and confirm both Firebase Android app configurations.
+3. Implement missing native features and polish the Compose UI on this branch; test CI after each coherent change.
+4. Configure release signing only after package IDs and keystore decision are final; then produce signed APKs and a signed AAB.
+5. Add Customer and Admin website download buttons only after stable release artifacts and download URLs exist.
