@@ -28,8 +28,11 @@ class StoreRepository(private val api: SupabaseRestClient) {
     suspend fun paymentSettings(): JSONArray =
         api.select("store_payment_settings", "select=*", limit = 1)
 
+    suspend fun customerOrders(mobile: String): JSONArray =
+        api.rpcArray("get_customer_store_orders", org.json.JSONObject().put("p_mobile", mobile))
+
     suspend fun adminOrders(): JSONArray =
-        api.select("store_orders", "select=*", "created_at.desc", 200)
+        api.rpcArray("admin_list_store_orders")
 
     suspend fun adminNotifications(): JSONArray =
         api.select("store_notifications", "select=*", "created_at.desc", 100)
