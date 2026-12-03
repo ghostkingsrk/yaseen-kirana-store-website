@@ -238,7 +238,7 @@ private fun CustomerApp(orderId: String) {
                                             .put("p_delivery_address", if (orderType == "home_delivery") address.trim() else JSONObject.NULL)
                                             .put("p_pickup_time", if (orderType == "pickup") pickupTime.trim() else JSONObject.NULL)
                                             .put("p_payment_method", paymentMethod)
-                                            .put("p_customer_note", note.trim().ifBlank { JSONObject.NULL })
+                                            .put("p_customer_note", if (note.trim().isBlank()) JSONObject.NULL else note.trim())
                                             .put("p_items", items)
                                             .put("p_customer_latitude", JSONObject.NULL)
                                             .put("p_customer_longitude", JSONObject.NULL)
