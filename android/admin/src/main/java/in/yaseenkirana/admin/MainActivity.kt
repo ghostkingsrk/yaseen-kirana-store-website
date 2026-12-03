@@ -105,6 +105,7 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
     var counterCustomer by remember { mutableStateOf("") }
     var counterMobile by remember { mutableStateOf("") }
     var counterNotes by remember { mutableStateOf("") }
+    var savedCounterBill by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
     val repository = remember(auth) { StoreRepository(SupabaseRestClient(accessToken = { auth.currentAccessToken() })) }
 
@@ -327,13 +328,30 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                                         .put("unit", item.unit).put("quantity", item.quantity).put("unit_price", item.price)
                                         .put("line_total", item.price * item.quantity).put("is_custom", false))
                                 }
-                                repository.createCounterSale(UUID.randomUUID().toString(), if (counterCustomer.isBlank()) JSONObject.NULL else counterCustomer, if (counterMobile.isBlank()) JSONObject.NULL else counterMobile, counterPayment, "paid", if (counterNotes.isBlank()) JSONObject.NULL else counterNotes, items)
+                                val sale = repository.createCounterSale(UUID.randomUUID().toString(), if (counterCustomer.isBlank()) JSONObject.NULL else counterCustomer, if (counterMobile.isBlank()) JSONObject.NULL else counterMobile, counterPayment, "paid", if (counterNotes.isBlank()) JSONObject.NULL else counterNotes, items)
+                                savedCounterBill = sale
                                 counterItems = emptyList(); counterCustomer = ""; counterMobile = ""; counterNotes = ""
-                                barcodeMessage = "Counter sale successfully save ho gayi."
+                                barcodeMessage = "Counter bill #${sale.optString("counter_number")} successfully save ho gaya. Bill barcode ready hai."
                             } catch (e: Exception) { barcodeMessage = e.message ?: "Sale save nahi hui." }
                             finally { counterBusy = false }
                         }
                     }, enabled = counterItems.isNotEmpty() && !counterBusy, modifier = Modifier.fillMaxWidth()) { Text(if (counterBusy) "Saving..." else "Save Counter Bill") }
+                    savedCounterBill?.let { bill ->
+                        val billNo = bill.optString("counter_number")
+                        val billCode = "YKS-BILL-$billNo"
+                        val barcode = remember(billCode) { createBillBarcodeBitmap(billCode) }
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Saved Counter Bill", style = MaterialTheme.typography.titleLarge)
+                                Text("Bill #$billNo", style = MaterialTheme.typography.titleMedium)
+                                Text("Total: ₹${money(bill.optString("total"))}", style = MaterialTheme.typography.headlineSmall)
+                                if (barcode != null) Image(bitmap = barcode.asImageBitmap(), contentDescription = "Barcode for counter bill $billNo", modifier = Modifier.fillMaxWidth().height(110.dp))
+                                Text(billCode, style = MaterialTheme.typography.labelLarge)
+                                Text("Bill ID: ${bill.optString("id")}", style = MaterialTheme.typography.bodySmall)
+                                Text("Is unique barcode ko receipt par print/attach karke bill reference ke liye use kar sakte hain.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                     TextButton(onClick = { counterItems = emptyList(); barcodeMessage = "Current bill clear ho gaya." }) { Text("Clear Bill") }
                     Text("Note: is build mein scan aur online sale-save working hain. Network na hone par sale queue/sync abhi add nahi hui.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
@@ -351,6 +369,15 @@ private fun money(value: String): String {
     val amount = value.toDoubleOrNull() ?: 0.0
     return String.format(Locale.US, "%.2f", amount)
 }
+
+private fun createBillBarcodeBitmap(contents: String): Bitmap? = try {
+    val matrix = com.google.zxing.oned.Code128Writer().encode(contents, BarcodeFormat.CODE_128, 1000, 240)
+    Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).also { bitmap ->
+        for (x in 0 until matrix.width) for (y in 0 until matrix.height) {
+            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+    }
+} catch (_: Exception) { null }
 
 private fun createQrBitmap(contents: String): Bitmap? = try {
     val hints = mapOf(
