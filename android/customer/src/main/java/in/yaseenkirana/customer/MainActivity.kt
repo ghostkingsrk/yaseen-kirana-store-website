@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
 private data class ProductRow(val id: String, val categoryId: String, val name: String, val detail: String, val price: String)
 private data class CategoryRow(val id: String, val name: String)
+private data class CustomerOrder(val id: String, val number: String, val total: String, val status: String)
 
 @Composable
 private fun CustomerApp(orderId: String) {
@@ -68,7 +69,7 @@ private fun CustomerApp(orderId: String) {
     var selectedCategory by remember { mutableStateOf("") }
     var cartCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
-    var orders by remember { mutableStateOf<List<String>>(emptyList()) }
+    var orders by remember { mutableStateOf<List<CustomerOrder>>(emptyList()) }
     var orderLoading by remember { mutableStateOf(false) }
     val repository = remember { StoreRepository(SupabaseRestClient()) }
     var message by remember { mutableStateOf("Store se products load ho rahe hain...") }
@@ -149,7 +150,7 @@ private fun CustomerApp(orderId: String) {
                         val found = repository.customerOrders(mobile)
                         orders = (0 until found.length()).map { i ->
                             val order = found.getJSONObject(i)
-                            "Order #${order.optString("order_number")} • ₹${order.optString("total")} • ${order.optString("order_status")}"
+                            CustomerOrder(order.optString("id"), order.optString("order_number"), order.optString("total"), order.optString("order_status"))
                         }
                         message = if (orders.isEmpty()) "Is mobile par abhi order nahi mila." else "Aapke orders load ho gaye."
                     } catch (e: Exception) { message = "Orders load nahi hue: ${e.message ?: "Try again."}" }
@@ -159,7 +160,28 @@ private fun CustomerApp(orderId: String) {
                 Text(if (orderLoading) "Orders load ho rahe hain..." else "My Orders / Track Order")
             }
             orders.forEach { order ->
-                Card(Modifier.fillMaxWidth()) { Text(order, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Order #${order.number} • ₹${order.total}", style = MaterialTheme.typography.titleMedium)
+                        Text("Status: ${order.status}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Order ID: ${order.id}", style = MaterialTheme.typography.bodySmall)
+                        if (order.status in listOf("accepted", "processing")) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        repository.cancelCustomerOrder(order.id, mobile)
+                                        val refreshed = repository.customerOrders(mobile)
+                                        orders = (0 until refreshed.length()).map { i ->
+                                            val row = refreshed.getJSONObject(i)
+                                            CustomerOrder(row.optString("id"), row.optString("order_number"), row.optString("total"), row.optString("order_status"))
+                                        }
+                                        message = "Order cancellation request process ho gaya."
+                                    } catch (e: Exception) { message = e.message ?: "Order cancel nahi hua." }
+                                }
+                            }) { Text("Cancel Order (15 min window)") }
+                        }
+                    }
+                }
             }
             Text("Native Customer app foundation • Kotlin + Jetpack Compose", style = MaterialTheme.typography.bodySmall)
         }
