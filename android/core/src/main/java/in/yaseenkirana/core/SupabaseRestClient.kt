@@ -1,4 +1,4 @@
-package in.yaseenkirana.core
+package `in`.yaseenkirana.core
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
