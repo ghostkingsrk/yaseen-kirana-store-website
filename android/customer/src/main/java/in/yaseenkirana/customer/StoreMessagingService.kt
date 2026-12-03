@@ -1,4 +1,4 @@
-package in.yaseenkirana.customer
+package `in`.yaseenkirana.customer
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,7 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import in.yaseenkirana.core.StoreFcmRegistration
+import `in`.yaseenkirana.core.StoreFcmRegistration
 
 class StoreMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
