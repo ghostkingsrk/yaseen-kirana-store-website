@@ -1,4 +1,4 @@
-package in.yaseenkirana.admin
+package `in`.yaseenkirana.admin
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
