@@ -7,6 +7,10 @@ on:
       - "android/**"
       - ".github/workflows/android-native-build.yml"
 
+concurrency:
+  group: android-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
