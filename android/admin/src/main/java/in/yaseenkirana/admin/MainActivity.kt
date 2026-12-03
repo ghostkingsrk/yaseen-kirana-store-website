@@ -238,10 +238,12 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                         settingsError.isNotBlank() -> Text("UPI settings error: $settingsError", color = MaterialTheme.colorScheme.error)
                         paymentSettings != null -> {
                             val settings = paymentSettings!!
+                            val upiEnabled = settings.optBoolean("upi_enabled", false)
                             val upiId = settings.optString("upi_id").trim()
                             val payee = settings.optString("payee_name").ifBlank { "Yaseen Kirana Store" }
                             val amount = order.optDouble("total", 0.0)
                             when {
+                                !upiEnabled -> Text("Customer app mein UPI payment disabled hai; QR available nahi hai.", color = MaterialTheme.colorScheme.error)
                                 upiId.isBlank() -> Text("Customer bill ka payment QR banane ke liye Admin UPI Settings mein UPI ID save karein.", color = MaterialTheme.colorScheme.error)
                                 amount <= 0.0 -> Text("Order amount valid nahi hai; QR generate nahi hua.", color = MaterialTheme.colorScheme.error)
                                 else -> {
