@@ -326,7 +326,7 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                                         .put("unit", item.unit).put("quantity", item.quantity).put("unit_price", item.price)
                                         .put("line_total", item.price * item.quantity).put("is_custom", false))
                                 }
-                                repository.createCounterSale(UUID.randomUUID().toString(), counterCustomer.ifBlank { JSONObject.NULL }, counterMobile.ifBlank { JSONObject.NULL }, counterPayment, "paid", counterNotes.ifBlank { JSONObject.NULL }, items)
+                                repository.createCounterSale(UUID.randomUUID().toString(), if (counterCustomer.isBlank()) JSONObject.NULL else counterCustomer, if (counterMobile.isBlank()) JSONObject.NULL else counterMobile, counterPayment, "paid", if (counterNotes.isBlank()) JSONObject.NULL else counterNotes, items)
                                 counterItems = emptyList(); counterCustomer = ""; counterMobile = ""; counterNotes = ""
                                 barcodeMessage = "Counter sale successfully save ho gayi."
                             } catch (e: Exception) { barcodeMessage = e.message ?: "Sale save nahi hui." }
