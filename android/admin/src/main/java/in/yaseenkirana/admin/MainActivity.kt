@@ -253,6 +253,8 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
     }
 }
 
+private fun money(value: Double): String = String.format(Locale.US, "%.2f", value)
+
 private fun money(value: String): String {
     val amount = value.toDoubleOrNull() ?: 0.0
     return String.format(Locale.US, "%.2f", amount)
