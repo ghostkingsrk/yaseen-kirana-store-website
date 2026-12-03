@@ -341,7 +341,7 @@ private fun CustomerApp(orderId: String) {
                         if (order.items.isNotBlank()) Text(order.items, style = MaterialTheme.typography.bodySmall)
                         if (!order.paymentStatus.equals("paid", true)) {
                             val settings = paymentSettings
-                            val upiId = settings?.optString("upi_id").orEmpty()
+                            val upiId = settings?.optString("upi_id").orEmpty().trim()
                             val payee = settings?.optString("payee_name").orEmpty().ifBlank { "Yaseen Kirana Store" }
                             val enabled = settings?.optBoolean("upi_enabled", false) ?: false
                             val amount = order.total.toDoubleOrNull() ?: 0.0
