@@ -23,6 +23,15 @@ function applyTheme(theme){
  document.body.style.color='var(--ink)';
  const brandTag=document.querySelector('header .brand small');
  if(brandTag){brandTag.textContent=typeof t.headerTagline==='string'?t.headerTagline:'';brandTag.style.display=t.headerTaglineEnabled===false||!t.headerTagline?'none':'block'}
+ const intro=document.querySelector('#hero .hero-copy');
+ if(intro){
+  const eyebrow=intro.querySelector('small'),heading=intro.querySelector('h1'),description=intro.querySelector('p');
+  if(eyebrow)eyebrow.textContent=typeof t.homeIntroEyebrow==='string'?t.homeIntroEyebrow:'YOUR NEIGHBOURHOOD STORE';
+  if(heading)heading.textContent=typeof t.homeIntroTitle==='string'?t.homeIntroTitle:'Roz ki zaroorat, ab aasaan shopping.';
+  if(description)description.textContent=typeof t.homeIntroDescription==='string'?t.homeIntroDescription:'Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.';
+  const section=intro.closest('section');
+  if(section)section.style.display=t.homeIntroEnabled===false?'none':'';
+ }
  const headerNote=document.querySelector('header .header-note');
  if(headerNote){headerNote.textContent=typeof t.headerNote==='string'?t.headerNote:'';headerNote.style.whiteSpace='pre-line';headerNote.style.display=t.headerNoteEnabled===false||!t.headerNote?'none':'block'}
 
