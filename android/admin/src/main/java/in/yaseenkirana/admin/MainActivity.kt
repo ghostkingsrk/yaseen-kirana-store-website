@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.barcode.common.Barcode
+import java.util.UUID
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -37,6 +41,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     private lateinit var auth: SupabaseAuthClient
     private var pendingOrderId by mutableStateOf("")
+    private var scannedBarcode by mutableStateOf("")
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -50,7 +55,7 @@ class MainActivity : ComponentActivity() {
         if (!auth.currentAccessToken().isNullOrBlank()) registerFcm()
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF173D32), secondary = androidx.compose.ui.graphics.Color(0xFFC9A96E))) {
-                AdminApp(auth, pendingOrderId, onSignedIn = { registerFcm() }, onSignOut = { auth.signOut(); pendingOrderId = "" })
+                AdminApp(auth, pendingOrderId, scannedBarcode, onScanBarcode = { launchBarcodeScanner() }, onSignedIn = { registerFcm() }, onSignOut = { auth.signOut(); pendingOrderId = ""; scannedBarcode = "" })
             }
         }
     }
@@ -65,6 +70,11 @@ class MainActivity : ComponentActivity() {
         pendingOrderId = intent?.getStringExtra("order_id").orEmpty()
     }
 
+    private fun launchBarcodeScanner() {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS).build()
+        GmsBarcodeScanning.getClient(this, options).startScan().addOnSuccessListener { barcode -> scannedBarcode = barcode.rawValue.orEmpty() }
+    }
+
     private fun registerFcm() {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             StoreFcmRegistration.register(this, token, "admin")
@@ -73,7 +83,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -> Unit, onSignOut: () -> Unit) {
+private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: String, onScanBarcode: () -> Unit, onSignedIn: () -> Unit, onSignOut: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(!auth.currentAccessToken().isNullOrBlank()) }
@@ -86,6 +96,14 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
     var paymentSettings by remember { mutableStateOf<JSONObject?>(null) }
     var settingsLoading by remember { mutableStateOf(false) }
     var settingsError by remember { mutableStateOf("") }
+    var selectedModule by remember { mutableStateOf("") }
+    var barcodeMessage by remember { mutableStateOf("") }
+    var counterItems by remember { mutableStateOf<List<CounterCartItem>>(emptyList()) }
+    var counterBusy by remember { mutableStateOf(false) }
+    var counterPayment by remember { mutableStateOf("cash") }
+    var counterCustomer by remember { mutableStateOf("") }
+    var counterMobile by remember { mutableStateOf("") }
+    var counterNotes by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(auth) { StoreRepository(SupabaseRestClient(accessToken = { auth.currentAccessToken() })) }
 
@@ -107,6 +125,22 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
 
     LaunchedEffect(loggedIn) {
         if (loggedIn) refreshOrders()
+    }
+
+    LaunchedEffect(scannedBarcode) {
+        if (scannedBarcode.isNotBlank() && loggedIn) {
+            try {
+                val row = repository.findCounterBarcode(scannedBarcode)
+                if (row == null) barcodeMessage = "Barcode $scannedBarcode catalog mein nahi mila. Barcode mapping add karein."
+                else {
+                    val id = row.optString("id")
+                    val existing = counterItems.indexOfFirst { it.barcodeId == id }
+                    counterItems = if (existing >= 0) counterItems.mapIndexed { i, item -> if (i == existing) item.copy(quantity = item.quantity + 1.0) else item }
+                    else counterItems + CounterCartItem(id, scannedBarcode, row.optString("product_name"), row.optString("unit"), row.optDouble("unit_price"), 1.0)
+                    barcodeMessage = "${row.optString("product_name")} bill mein add ho gaya."
+                }
+            } catch (e: Exception) { barcodeMessage = e.message ?: "Barcode lookup fail hua." }
+        }
     }
 
     LaunchedEffect(selectedOrder?.optString("id")) {
@@ -242,16 +276,73 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                 }
                 val modules = listOf("Products & Pricing", "Categories", "Offers & Banners", "Delivery Management", "Offline Barcode Billing", "Inventory & Sales", "Customer Complaints", "Shop Control", "UPI Payment Settings", "Notification History")
                 modules.forEach { name ->
-                    Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(name, style = MaterialTheme.typography.titleMedium)
-                        Text("›", color = MaterialTheme.colorScheme.primary)
-                    } }
+                    Card(Modifier.fillMaxWidth().clickable { selectedModule = if (selectedModule == name) "" else name }) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(name, style = MaterialTheme.typography.titleMedium)
+                            Text(if (selectedModule == name) "⌄" else "›", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                if (selectedModule == "Offline Barcode Billing") {
+                    Divider()
+                    Text("Counter Barcode Billing", style = MaterialTheme.typography.titleLarge)
+                    Text("Phone camera se product barcode scan karein. Scanned item bill mein add hoga; quantity aur payment confirm karke sale save karein.", style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = onScanBarcode, modifier = Modifier.fillMaxWidth()) { Text("Scan Product Barcode") }
+                    if (barcodeMessage.isNotBlank()) Text(barcodeMessage, color = MaterialTheme.colorScheme.primary)
+                    if (counterItems.isEmpty()) Text("Bill abhi khaali hai.")
+                    counterItems.forEachIndexed { index, item ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(item.name, style = MaterialTheme.typography.titleMedium)
+                                Text("₹\${money(item.price)} / \${item.unit}  •  \${item.barcode}")
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { counterItems = counterItems.mapIndexed { i, it -> if (i == index) it.copy(quantity = (it.quantity - 1).coerceAtLeast(0.0)) else it }.filter { it.quantity > 0 } }) { Text("−") }
+                                    Text(item.quantity.toString())
+                                    TextButton(onClick = { counterItems = counterItems.mapIndexed { i, it -> if (i == index) it.copy(quantity = it.quantity + 1.0) else it } }) { Text("+") }
+                                    Spacer(Modifier.weight(1f))
+                                    Text("₹\${money(item.price * item.quantity)}")
+                                }
+                            }
+                        }
+                    }
+                    val billTotal = counterItems.sumOf { it.price * it.quantity }
+                    OutlinedTextField(counterCustomer, { counterCustomer = it }, label = { Text("Customer name (optional)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(counterMobile, { counterMobile = it }, label = { Text("Mobile (optional)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(counterNotes, { counterNotes = it }, label = { Text("Bill notes (optional)") }, modifier = Modifier.fillMaxWidth())
+                    Text("Payment method", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("cash", "upi", "card").forEach { method ->
+                            FilterChip(selected = counterPayment == method, onClick = { counterPayment = method }, label = { Text(method.uppercase(Locale.ROOT)) })
+                        }
+                    }
+                    Text("Total: ₹\${money(billTotal)}", style = MaterialTheme.typography.headlineSmall)
+                    Button(onClick = {
+                        counterBusy = true
+                        scope.launch {
+                            try {
+                                val items = JSONArray()
+                                counterItems.forEach { item ->
+                                    items.put(JSONObject().put("product_id", JSONObject.NULL).put("product_name", item.name)
+                                        .put("unit", item.unit).put("quantity", item.quantity).put("unit_price", item.price)
+                                        .put("line_total", item.price * item.quantity).put("is_custom", false))
+                                }
+                                repository.createCounterSale(UUID.randomUUID().toString(), counterCustomer.ifBlank { JSONObject.NULL }, counterMobile.ifBlank { JSONObject.NULL }, counterPayment, "paid", counterNotes.ifBlank { JSONObject.NULL }, items)
+                                counterItems = emptyList(); counterCustomer = ""; counterMobile = ""; counterNotes = ""
+                                barcodeMessage = "Counter sale successfully save ho gayi."
+                            } catch (e: Exception) { barcodeMessage = e.message ?: "Sale save nahi hui." }
+                            finally { counterBusy = false }
+                        }
+                    }, enabled = counterItems.isNotEmpty() && !counterBusy, modifier = Modifier.fillMaxWidth()) { Text(if (counterBusy) "Saving..." else "Save Counter Bill") }
+                    TextButton(onClick = { counterItems = emptyList(); barcodeMessage = "Current bill clear ho gaya." }) { Text("Clear Bill") }
+                    Text("Note: is build mein scan aur online sale-save working hain. Network na hone par sale queue/sync abhi add nahi hui.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 Text("Admin order details now include the exact-amount UPI payment QR for unpaid UPI orders.", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
+
+private data class CounterCartItem(val barcodeId: String, val barcode: String, val name: String, val unit: String, val price: Double, val quantity: Double)
 
 private fun money(value: Double): String = String.format(Locale.US, "%.2f", value)
 
