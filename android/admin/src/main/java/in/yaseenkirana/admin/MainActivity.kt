@@ -242,8 +242,7 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                             val payee = settings.optString("payee_name").ifBlank { "Yaseen Kirana Store" }
                             val amount = order.optDouble("total", 0.0)
                             when {
-                                !settings.optBoolean("upi_enabled", false) -> Text("UPI payment settings mein disabled hai; QR generate nahi kiya gaya.", style = MaterialTheme.typography.bodySmall)
-                                upiId.isBlank() -> Text("Saved UPI ID nahi mili. Admin website ke UPI Payment Settings check karein.", color = MaterialTheme.colorScheme.error)
+                                upiId.isBlank() -> Text("Customer bill ka payment QR banane ke liye Admin UPI Settings mein UPI ID save karein.", color = MaterialTheme.colorScheme.error)
                                 amount <= 0.0 -> Text("Order amount valid nahi hai; QR generate nahi hua.", color = MaterialTheme.colorScheme.error)
                                 else -> {
                                     val upiUri = remember(order.optString("id"), upiId, payee, amount) {
@@ -258,14 +257,14 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                                     val qr = remember(upiUri) { createQrBitmap(upiUri) }
                                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("Payment QR", style = MaterialTheme.typography.titleLarge)
-                                            Text("Customer ko dikhane ke liye scan karwayein", style = MaterialTheme.typography.bodySmall)
+                                            Text("Customer Bill Payment QR", style = MaterialTheme.typography.titleLarge)
+                                            Text("Customer ke bill wala same QR · exact order amount", style = MaterialTheme.typography.bodySmall)
                                             if (qr != null) {
                                                 Image(bitmap = qr.asImageBitmap(), contentDescription = "UPI payment QR for ₹${money(amount)}", modifier = Modifier.size(240.dp))
                                                 Text("₹${money(amount)}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                                                 Text(payee, style = MaterialTheme.typography.titleMedium)
                                                 Text(upiId, style = MaterialTheme.typography.bodySmall)
-                                                Text("QR mein isi order ki exact payable amount set hai.", style = MaterialTheme.typography.bodySmall)
+                                                Text("Customer bill ki tarah isi order ka exact ₹${money(amount)} UPI QR.", style = MaterialTheme.typography.bodySmall)
                                             } else {
                                                 Text("QR generate nahi ho paya. Order refresh karke dobara dekhein.", color = MaterialTheme.colorScheme.error)
                                             }
