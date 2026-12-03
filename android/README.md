@@ -33,5 +33,9 @@ Download each app's matching `google-services.json` into its respective module d
 ## Release signing
 A new release keystore must be created and stored securely as GitHub Actions secrets. Never commit a keystore, passwords, Firebase service-account private key, or Supabase service-role key. The current workflow builds debug APKs only; do not distribute them as production releases.
 
+## Native Admin barcode billing progress
+- Admin app now includes a Google Play services barcode scanner entry point, looks up scanned values in `store_counter_barcode_items`, adds matching products to a counter bill, supports quantity adjustments and payment method selection, and saves the bill through the existing `create_counter_sale_idempotent` RPC.
+- This scanner flow currently requires network access for barcode lookup and sale save. A durable offline bill queue and automatic reconnect sync are still pending; do not treat offline sync as complete.
+
 ## Remaining implementation
 This is not yet feature-complete. Remaining work includes full cart/checkout/payment, complete customer profile/address and order tracking UI, all admin product/category/banner/offer/settings controls, barcode scanning and offline counter billing/sync, delivery GPS/OTP controls, notification history, and end-to-end device tests. Customer order lookup currently follows the website's existing mobile-number RPC model and does not add a new OTP verification layer.
