@@ -2,25 +2,37 @@ package `in`.yaseenkirana.admin
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import `in`.yaseenkirana.core.SupabaseAuthClient
 import `in`.yaseenkirana.core.StoreFcmRegistration
 import `in`.yaseenkirana.core.StoreRepository
 import `in`.yaseenkirana.core.SupabaseRestClient
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var auth: SupabaseAuthClient
@@ -67,24 +79,49 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
     var loggedIn by remember { mutableStateOf(!auth.currentAccessToken().isNullOrBlank()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var orderRows by remember { mutableStateOf<List<String>>(emptyList()) }
+    var orders by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var orderError by remember { mutableStateOf("") }
     var ordersLoading by remember { mutableStateOf(false) }
+    var selectedOrder by remember { mutableStateOf<JSONObject?>(null) }
+    var paymentSettings by remember { mutableStateOf<JSONObject?>(null) }
+    var settingsLoading by remember { mutableStateOf(false) }
+    var settingsError by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repository = remember(auth) { StoreRepository(SupabaseRestClient(accessToken = { auth.currentAccessToken() })) }
 
+    suspend fun refreshOrders() {
+        ordersLoading = true
+        try {
+            val rows = repository.adminOrders()
+            orders = (0 until rows.length()).map { rows.getJSONObject(it) }
+            selectedOrder?.let { old ->
+                selectedOrder = orders.firstOrNull { it.optString("id") == old.optString("id") }
+            }
+            orderError = ""
+        } catch (e: Exception) {
+            orderError = e.message ?: "Orders load nahi hue."
+        } finally {
+            ordersLoading = false
+        }
+    }
+
     LaunchedEffect(loggedIn) {
-        if (loggedIn) {
-            ordersLoading = true
+        if (loggedIn) refreshOrders()
+    }
+
+    LaunchedEffect(selectedOrder?.optString("id")) {
+        paymentSettings = null
+        settingsError = ""
+        if (selectedOrder != null) {
+            settingsLoading = true
             try {
-                val rows = repository.adminOrders()
-                orderRows = (0 until rows.length()).map { i ->
-                    val row = rows.getJSONObject(i)
-                    "Order #${row.optString("order_number")} • ${row.optString("customer_name")} • ₹${row.optString("total")} • ${row.optString("order_status")} • ${row.optString("id")}"
-                }
-                orderError = ""
-            } catch (e: Exception) { orderError = e.message ?: "Orders load nahi hue." }
-            finally { ordersLoading = false }
+                val rows = repository.paymentSettings()
+                paymentSettings = if (rows.length() > 0) rows.getJSONObject(0) else JSONObject()
+            } catch (e: Exception) {
+                settingsError = e.message ?: "UPI settings load nahi hui."
+            } finally {
+                settingsLoading = false
+            }
         }
     }
 
@@ -107,9 +144,9 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Please wait..." else "Secure Login") }
                 Text("Sirf store_admin_users mein registered Supabase admin account ko access milega.", style = MaterialTheme.typography.bodySmall)
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Store Dashboard", style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = { loggedIn = false; onSignOut() }) { Text("Logout") }
+                    TextButton(onClick = { loggedIn = false; selectedOrder = null; onSignOut() }) { Text("Logout") }
                 }
                 if (orderId.isNotBlank()) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
@@ -120,23 +157,92 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                     }
                 }
                 Text("Customer Orders", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = {
-                    scope.launch {
-                        ordersLoading = true
-                        try {
-                            val rows = repository.adminOrders()
-                            orderRows = (0 until rows.length()).map { i ->
-                                val row = rows.getJSONObject(i)
-                                "Order #${row.optString("order_number")} • ${row.optString("customer_name")} • ₹${row.optString("total")} • ${row.optString("order_status")} • ${row.optString("id")}"
-                            }
-                            orderError = ""
-                        } catch (e: Exception) { orderError = e.message ?: "Orders load nahi hue." }
-                        finally { ordersLoading = false }
-                    }
-                }, enabled = !ordersLoading) { Text(if (ordersLoading) "Refreshing..." else "Refresh Orders") }
+                Button(onClick = { scope.launch { refreshOrders() } }, enabled = !ordersLoading) {
+                    Text(if (ordersLoading) "Refreshing..." else "Refresh Orders")
+                }
                 if (orderError.isNotBlank()) Text(orderError, color = MaterialTheme.colorScheme.error)
-                if (orderRows.isEmpty() && !ordersLoading) Text("Abhi koi order nahi mila.", style = MaterialTheme.typography.bodySmall)
-                orderRows.forEach { row -> Card(Modifier.fillMaxWidth()) { Text(row, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) } }
+                if (orders.isEmpty() && !ordersLoading) Text("Abhi koi order nahi mila.", style = MaterialTheme.typography.bodySmall)
+                orders.forEach { order ->
+                    val id = order.optString("id")
+                    val isSelected = selectedOrder?.optString("id") == id
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedOrder = order },
+                        colors = CardDefaults.cardColors(containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Order #${order.optString("order_number")}", style = MaterialTheme.typography.titleMedium)
+                            Text("${order.optString("customer_name")} • ₹${money(order.optString("total"))}")
+                            Text("${order.optString("order_status")} • ${order.optString("payment_method").uppercase(Locale.ROOT)} • ${order.optString("payment_status").uppercase(Locale.ROOT)}", style = MaterialTheme.typography.bodySmall)
+                            Text(if (isSelected) "Order details neeche khule hain" else "Tap karke order details dekhein", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+
+                selectedOrder?.let { order ->
+                    Divider()
+                    Text("Order Details · #${order.optString("order_number")}", style = MaterialTheme.typography.titleLarge)
+                    Text("Customer: ${order.optString("customer_name")}")
+                    Text("Mobile: ${order.optString("customer_mobile")}")
+                    Text("Order total: ₹${money(order.optString("total"))}", style = MaterialTheme.typography.titleMedium)
+                    Text("Payment: ${order.optString("payment_method").uppercase(Locale.ROOT)} · ${order.optString("payment_status").uppercase(Locale.ROOT)}")
+                    val items = order.optJSONArray("items")
+                    if (items != null) {
+                        for (i in 0 until items.length()) {
+                            val item = items.optJSONObject(i) ?: continue
+                            Text("• ${item.optString("product_name")}  × ${item.optString("quantity")}  — ₹${money(item.optString("line_total"))}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    when {
+                        order.optString("payment_status").equals("paid", ignoreCase = true) -> {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+                                Text("✓ Payment Paid — QR ki zaroorat nahi hai.", Modifier.padding(14.dp), color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        !order.optString("payment_method").equals("upi", ignoreCase = true) -> {
+                            Text("Is order ka payment method UPI nahi hai, isliye UPI QR nahi dikhaya jayega.", style = MaterialTheme.typography.bodySmall)
+                        }
+                        settingsLoading -> CircularProgressIndicator()
+                        settingsError.isNotBlank() -> Text("UPI settings error: $settingsError", color = MaterialTheme.colorScheme.error)
+                        paymentSettings != null -> {
+                            val settings = paymentSettings!!
+                            val upiId = settings.optString("upi_id").trim()
+                            val payee = settings.optString("payee_name").ifBlank { "Yaseen Kirana Store" }
+                            val amount = order.optDouble("total", 0.0)
+                            when {
+                                !settings.optBoolean("upi_enabled", false) -> Text("UPI payment settings mein disabled hai; QR generate nahi kiya gaya.", style = MaterialTheme.typography.bodySmall)
+                                upiId.isBlank() -> Text("Saved UPI ID nahi mili. Admin website ke UPI Payment Settings check karein.", color = MaterialTheme.colorScheme.error)
+                                amount <= 0.0 -> Text("Order amount valid nahi hai; QR generate nahi hua.", color = MaterialTheme.colorScheme.error)
+                                else -> {
+                                    val upiUri = remember(order.optString("id"), upiId, payee, amount) {
+                                        Uri.Builder().scheme("upi").authority("pay")
+                                            .appendQueryParameter("pa", upiId)
+                                            .appendQueryParameter("pn", payee)
+                                            .appendQueryParameter("am", String.format(Locale.US, "%.2f", amount))
+                                            .appendQueryParameter("cu", "INR")
+                                            .appendQueryParameter("tn", "Yaseen Order ${order.optString("order_number")}")
+                                            .build().toString()
+                                    }
+                                    val qr = remember(upiUri) { createQrBitmap(upiUri) }
+                                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("Customer Payment QR", style = MaterialTheme.typography.titleLarge)
+                                            Text("Customer ko dikhane ke liye scan karwayein", style = MaterialTheme.typography.bodySmall)
+                                            if (qr != null) {
+                                                Image(bitmap = qr.asImageBitmap(), contentDescription = "UPI payment QR for ₹${money(amount)}", modifier = Modifier.size(240.dp))
+                                                Text("₹${money(amount)}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                                Text(payee, style = MaterialTheme.typography.titleMedium)
+                                                Text(upiId, style = MaterialTheme.typography.bodySmall)
+                                                Text("QR mein isi order ki exact payable amount set hai.", style = MaterialTheme.typography.bodySmall)
+                                            } else {
+                                                Text("QR generate nahi ho paya. Order refresh karke dobara dekhein.", color = MaterialTheme.colorScheme.error)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 val modules = listOf("Products & Pricing", "Categories", "Offers & Banners", "Delivery Management", "Offline Barcode Billing", "Inventory & Sales", "Customer Complaints", "Shop Control", "UPI Payment Settings", "Notification History")
                 modules.forEach { name ->
                     Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -144,8 +250,30 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                         Text("›", color = MaterialTheme.colorScheme.primary)
                     } }
                 }
-                Text("Native Admin foundation ready. Feature screens and live data connections are being added.", style = MaterialTheme.typography.bodySmall)
+                Text("Admin order details now include the exact-amount UPI payment QR for unpaid UPI orders.", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
+}
+
+private fun money(value: String): String {
+    val amount = value.toDoubleOrNull() ?: 0.0
+    return String.format(Locale.US, "%.2f", amount)
+}
+
+private fun createQrBitmap(contents: String): Bitmap? = try {
+    val hints = mapOf(
+        EncodeHintType.MARGIN to 2,
+        EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M
+    )
+    val matrix = QRCodeWriter().encode(contents, BarcodeFormat.QR_CODE, 720, 720, hints)
+    val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+    for (x in 0 until matrix.width) {
+        for (y in 0 until matrix.height) {
+            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+    }
+    bitmap
+} catch (_: Exception) {
+    null
 }
