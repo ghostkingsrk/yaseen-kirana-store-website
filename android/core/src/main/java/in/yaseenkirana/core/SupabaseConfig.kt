@@ -1,4 +1,4 @@
-package in.yaseenkirana.core
+package `in`.yaseenkirana.core
 
 /**
  * Supabase publishable key is intended for client apps.
