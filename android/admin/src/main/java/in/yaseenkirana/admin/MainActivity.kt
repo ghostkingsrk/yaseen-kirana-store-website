@@ -18,6 +18,8 @@ import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
 import `in`.yaseenkirana.core.SupabaseAuthClient
 import `in`.yaseenkirana.core.StoreFcmRegistration
+import `in`.yaseenkirana.core.StoreRepository
+import `in`.yaseenkirana.core.SupabaseRestClient
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -65,7 +67,26 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
     var loggedIn by remember { mutableStateOf(!auth.currentAccessToken().isNullOrBlank()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var orderRows by remember { mutableStateOf<List<String>>(emptyList()) }
+    var orderError by remember { mutableStateOf("") }
+    var ordersLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val repository = remember(auth) { StoreRepository(SupabaseRestClient(accessToken = { auth.currentAccessToken() })) }
+
+    LaunchedEffect(loggedIn) {
+        if (loggedIn) {
+            ordersLoading = true
+            try {
+                val rows = repository.adminOrders()
+                orderRows = (0 until rows.length()).map { i ->
+                    val row = rows.getJSONObject(i)
+                    "Order #${row.optString("order_number")} • ${row.optString("customer_name")} • ₹${row.optString("total")} • ${row.optString("order_status")} • ${row.optString("id")}"
+                }
+                orderError = ""
+            } catch (e: Exception) { orderError = e.message ?: "Orders load nahi hue." }
+            finally { ordersLoading = false }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -98,7 +119,25 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                         }
                     }
                 }
-                val modules = listOf("Customer Orders", "Products & Pricing", "Categories", "Offers & Banners", "Delivery Management", "Offline Barcode Billing", "Inventory & Sales", "Customer Complaints", "Shop Control", "UPI Payment Settings", "Notification History")
+                Text("Customer Orders", style = MaterialTheme.typography.titleLarge)
+                Button(onClick = {
+                    scope.launch {
+                        ordersLoading = true
+                        try {
+                            val rows = repository.adminOrders()
+                            orderRows = (0 until rows.length()).map { i ->
+                                val row = rows.getJSONObject(i)
+                                "Order #${row.optString("order_number")} • ${row.optString("customer_name")} • ₹${row.optString("total")} • ${row.optString("order_status")} • ${row.optString("id")}"
+                            }
+                            orderError = ""
+                        } catch (e: Exception) { orderError = e.message ?: "Orders load nahi hue." }
+                        finally { ordersLoading = false }
+                    }
+                }, enabled = !ordersLoading) { Text(if (ordersLoading) "Refreshing..." else "Refresh Orders") }
+                if (orderError.isNotBlank()) Text(orderError, color = MaterialTheme.colorScheme.error)
+                if (orderRows.isEmpty() && !ordersLoading) Text("Abhi koi order nahi mila.", style = MaterialTheme.typography.bodySmall)
+                orderRows.forEach { row -> Card(Modifier.fillMaxWidth()) { Text(row, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) } }
+                val modules = listOf("Products & Pricing", "Categories", "Offers & Banners", "Delivery Management", "Offline Barcode Billing", "Inventory & Sales", "Customer Complaints", "Shop Control", "UPI Payment Settings", "Notification History")
                 modules.forEach { name ->
                     Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(name, style = MaterialTheme.typography.titleMedium)
