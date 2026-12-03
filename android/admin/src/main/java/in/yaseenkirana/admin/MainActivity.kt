@@ -294,13 +294,13 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(item.name, style = MaterialTheme.typography.titleMedium)
-                                Text("₹\${money(item.price)} / \${item.unit}  •  \${item.barcode}")
+                                Text("₹${money(item.price)} / ${item.unit}  •  ${item.barcode}")
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(onClick = { counterItems = counterItems.mapIndexed { i, it -> if (i == index) it.copy(quantity = (it.quantity - 1).coerceAtLeast(0.0)) else it }.filter { it.quantity > 0 } }) { Text("−") }
                                     Text(item.quantity.toString())
                                     TextButton(onClick = { counterItems = counterItems.mapIndexed { i, it -> if (i == index) it.copy(quantity = it.quantity + 1.0) else it } }) { Text("+") }
                                     Spacer(Modifier.weight(1f))
-                                    Text("₹\${money(item.price * item.quantity)}")
+                                    Text("₹${money(item.price * item.quantity)}")
                                 }
                             }
                         }
@@ -315,7 +315,7 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, scannedBarcode: 
                             FilterChip(selected = counterPayment == method, onClick = { counterPayment = method }, label = { Text(method.uppercase(Locale.ROOT)) })
                         }
                     }
-                    Text("Total: ₹\${money(billTotal)}", style = MaterialTheme.typography.headlineSmall)
+                    Text("Total: ₹${money(billTotal)}", style = MaterialTheme.typography.headlineSmall)
                     Button(onClick = {
                         counterBusy = true
                         scope.launch {
