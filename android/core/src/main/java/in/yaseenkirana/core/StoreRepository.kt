@@ -40,6 +40,22 @@ class StoreRepository(private val api: SupabaseRestClient) {
     suspend fun adminOrders(): JSONArray =
         api.rpcArray("admin_list_store_orders")
 
+    suspend fun findCounterBarcode(barcode: String): org.json.JSONObject? {
+        val encoded = java.net.URLEncoder.encode(barcode, "UTF-8")
+        val rows = api.select("store_counter_barcode_items", "select=id,barcode,product_name,unit,unit_price&barcode=eq.$encoded", limit = 1)
+        return if (rows.length() > 0) rows.getJSONObject(0) else null
+    }
+
+    suspend fun createCounterSale(clientBillId: String, customerName: Any, customerMobile: Any, paymentMethod: String, paymentStatus: String, notes: Any, items: JSONArray): org.json.JSONObject =
+        api.rpc("create_counter_sale_idempotent", org.json.JSONObject()
+            .put("p_client_bill_id", clientBillId)
+            .put("p_customer_name", customerName)
+            .put("p_customer_mobile", customerMobile)
+            .put("p_payment_method", paymentMethod)
+            .put("p_payment_status", paymentStatus)
+            .put("p_notes", notes)
+            .put("p_items", items))
+
     suspend fun adminNotifications(): JSONArray =
         api.select("store_notifications", "select=*", "created_at.desc", 100)
 }
