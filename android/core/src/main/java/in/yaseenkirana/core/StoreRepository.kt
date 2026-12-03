@@ -31,6 +31,9 @@ class StoreRepository(private val api: SupabaseRestClient) {
     suspend fun customerOrders(mobile: String): JSONArray =
         api.rpcArray("get_customer_store_orders", org.json.JSONObject().put("p_mobile", mobile))
 
+    suspend fun cancelCustomerOrder(orderId: String, mobile: String): org.json.JSONObject =
+        api.rpc("customer_cancel_store_order", org.json.JSONObject().put("p_order_id", orderId).put("p_mobile", mobile))
+
     suspend fun adminOrders(): JSONArray =
         api.rpcArray("admin_list_store_orders")
 
