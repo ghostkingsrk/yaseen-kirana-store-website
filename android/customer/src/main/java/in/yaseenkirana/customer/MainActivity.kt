@@ -1,4 +1,4 @@
-package in.yaseenkirana.customer
+package `in`.yaseenkirana.customer
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
