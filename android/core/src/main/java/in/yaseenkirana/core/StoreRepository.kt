@@ -1,0 +1,36 @@
+package in.yaseenkirana.core
+
+import org.json.JSONArray
+
+/**
+ * Shared data access for both native apps.
+ * Admin mutations must use a valid Supabase Auth session and be enforced by RLS/admin checks.
+ */
+class StoreRepository(private val api: SupabaseRestClient) {
+    suspend fun categories(): JSONArray =
+        api.select("store_categories", "select=id,name_en,name_hi,slug,description_hi,image_url,sort_order,is_active&is_active=eq.true", "sort_order.asc")
+
+    suspend fun products(): JSONArray =
+        api.select("store_products", "select=*&is_available=eq.true", "sort_order.asc", 300)
+
+    suspend fun banners(): JSONArray =
+        api.select("store_banners", "select=*&is_active=eq.true", "sort_order.asc")
+
+    suspend fun offers(): JSONArray =
+        api.select("store_offers", "select=*&is_active=eq.true", "sort_order.asc")
+
+    suspend fun shopControl(): JSONArray =
+        api.select("store_shop_control", "select=*", limit = 1)
+
+    suspend fun deliverySettings(): JSONArray =
+        api.select("store_delivery_settings", "select=*", limit = 1)
+
+    suspend fun paymentSettings(): JSONArray =
+        api.select("store_payment_settings", "select=*", limit = 1)
+
+    suspend fun adminOrders(): JSONArray =
+        api.select("store_orders", "select=*", "created_at.desc", 200)
+
+    suspend fun adminNotifications(): JSONArray =
+        api.select("store_notifications", "select=*", "created_at.desc", 100)
+}
