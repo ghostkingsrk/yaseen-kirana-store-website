@@ -101,7 +101,7 @@ function renderProducts(){
  const all=products.filter(p=>p.is_available);
  let list=all;
  if(activeCategory)list=list.filter(p=>p.category_id===activeCategory);
- const terms=searchText.toLocaleLowerCase().split(/[\\s,،;]+/).map(x=>x.trim()).filter(Boolean);
+ const terms=searchText.toLocaleLowerCase().split(/[\s,،;]+/).map(x=>x.trim()).filter(Boolean);
  if(terms.length){
   const ranked=list.map(p=>{
    const haystack=[p.name_en,p.name_hi,p.description_hi,p.sku,...(p.search_keywords||[])].filter(Boolean).join(' ').toLocaleLowerCase();
