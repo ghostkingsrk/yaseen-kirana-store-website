@@ -198,9 +198,6 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                                 Text("✓ Payment Paid — QR ki zaroorat nahi hai.", Modifier.padding(14.dp), color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        !order.optString("payment_method").equals("upi", ignoreCase = true) -> {
-                            Text("Is order ka payment method UPI nahi hai, isliye UPI QR nahi dikhaya jayega.", style = MaterialTheme.typography.bodySmall)
-                        }
                         settingsLoading -> CircularProgressIndicator()
                         settingsError.isNotBlank() -> Text("UPI settings error: $settingsError", color = MaterialTheme.colorScheme.error)
                         paymentSettings != null -> {
@@ -225,7 +222,7 @@ private fun AdminApp(auth: SupabaseAuthClient, orderId: String, onSignedIn: () -
                                     val qr = remember(upiUri) { createQrBitmap(upiUri) }
                                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("Customer Payment QR", style = MaterialTheme.typography.titleLarge)
+                                            Text("Payment QR", style = MaterialTheme.typography.titleLarge)
                                             Text("Customer ko dikhane ke liye scan karwayein", style = MaterialTheme.typography.bodySmall)
                                             if (qr != null) {
                                                 Image(bitmap = qr.asImageBitmap(), contentDescription = "UPI payment QR for ₹${money(amount)}", modifier = Modifier.size(240.dp))
