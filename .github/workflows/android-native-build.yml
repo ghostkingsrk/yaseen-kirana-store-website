@@ -1,0 +1,31 @@
+name: Native Android Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-native-fcm-foundation]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-native-build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Customer and Admin debug APKs
+        run: gradle :customer:assembleDebug :admin:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaseen-kirana-native-debug-apks
+          path: |
+            android/customer/build/outputs/apk/debug/*.apk
+            android/admin/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
