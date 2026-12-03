@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="title desc">
+<title id="title">Yaseen Kirana Store</title><desc id="desc">Emerald green and gold grocery store wordmark with a sprouting leaf and wheat wreath.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7d978"/><stop offset=".5" stop-color="#c99528"/><stop offset="1" stop-color="#f4d47a"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#14583d"/><stop offset="1" stop-color="#073b2a"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round">
+ <path d="M115 148 A245 245 0 0 1 605 148"/>
+ <path d="M145 224 Q360 276 575 224" stroke-width="3"/>
+</g>
+<g transform="translate(360 66)">
+ <path d="M0 47 C-8 21 -9 -1 0 -31 C10 -1 9 21 0 47Z" fill="#ed8a24" stroke="url(#gold)" stroke-width="2"/>
+ <path d="M-5 42 C-46 33 -65 12 -72 -10 C-38 -9 -13 9 -5 42Z" fill="url(#green)" stroke="url(#gold)" stroke-width="2"/>
+ <path d="M5 42 C46 33 65 12 72 -10 C38 -9 13 9 5 42Z" fill="url(#green)" stroke="url(#gold)" stroke-width="2"/>
+ <path d="M0 42V62" stroke="#c99b37" stroke-width="3"/>
+</g>
+<text x="360" y="174" text-anchor="middle" fill="#0b4932" font-family="Georgia,serif" font-size="76" font-weight="bold" letter-spacing="1">YASEEN</text>
+<text x="360" y="215" text-anchor="middle" fill="#dc8122" font-family="Arial,sans-serif" font-size="29" font-weight="700" letter-spacing="4">KIRANA STORE</text>
+<g fill="none" stroke="url(#gold)" stroke-width="3" stroke-linecap="round">
+ <path d="M166 248 Q245 290 360 258 Q475 290 554 248"/>
+ <path d="M180 245 q-22 -8 -28 -25 m28 25 q-4 -18 -18 -30 m18 30 q13 -14 12 -29"/>
+ <path d="M540 245 q22 -8 28 -25 m-28 25 q4 -18 18 -30 m-18 30 q-13 -14 -12 -29"/>
+</g>
+<g fill="#c99b37">
+ <ellipse cx="202" cy="251" rx="5" ry="10" transform="rotate(-35 202 251)"/><ellipse cx="218" cy="258" rx="5" ry="10" transform="rotate(-35 218 258)"/><ellipse cx="235" cy="263" rx="5" ry="10" transform="rotate(-35 235 263)"/>
+ <ellipse cx="518" cy="251" rx="5" ry="10" transform="rotate(35 518 251)"/><ellipse cx="502" cy="258" rx="5" ry="10" transform="rotate(35 502 258)"/><ellipse cx="485" cy="263" rx="5" ry="10" transform="rotate(35 485 263)"/>
+</g>
+<text x="360" y="286" text-anchor="middle" fill="#254b3c" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">PURE • FRESH • TRUSTED</text>
+</svg>
