@@ -49,6 +49,14 @@ class SupabaseRestClient(
             JSONObject(execute(request))
         }
 
+    suspend fun rpcArray(name: String, body: JSONObject = JSONObject()): JSONArray =
+        withContext(Dispatchers.IO) {
+            require(name.matches(Regex("[a-z_]+"))) { "Invalid RPC name" }
+            val request = request("$BASE/rest/v1/rpc/$name")
+                .post(body.toString().toRequestBody(jsonType)).build()
+            JSONArray(execute(request))
+        }
+
     suspend fun insert(table: String, body: JSONObject): String =
         withContext(Dispatchers.IO) {
             require(table.matches(Regex("[a-z_]+"))) { "Invalid table name" }
