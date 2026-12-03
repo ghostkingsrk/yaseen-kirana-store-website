@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class ProductRow(val id: String, val name: String, val detail: String, val price: String)
+private data class ProductRow(val id: String, val categoryId: String, val name: String, val detail: String, val price: String)
 private data class CategoryRow(val id: String, val name: String)
 
 @Composable
@@ -68,11 +68,13 @@ private fun CustomerApp(orderId: String) {
     var selectedCategory by remember { mutableStateOf("") }
     var cartCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
+    var orders by remember { mutableStateOf<List<String>>(emptyList()) }
+    var orderLoading by remember { mutableStateOf(false) }
+    val repository = remember { StoreRepository(SupabaseRestClient()) }
     var message by remember { mutableStateOf("Store se products load ho rahe hain...") }
 
     LaunchedEffect(Unit) {
         try {
-            val repository = StoreRepository(SupabaseRestClient())
             val cats = repository.categories()
             categories = (0 until cats.length()).map { i ->
                 val row = cats.getJSONObject(i)
@@ -81,7 +83,7 @@ private fun CustomerApp(orderId: String) {
             val rows = repository.products()
             products = (0 until rows.length()).map { i ->
                 val row = rows.getJSONObject(i)
-                ProductRow(row.optString("id"), row.optString("name_hi").ifBlank { row.optString("name_en") },
+                ProductRow(row.optString("id"), row.optString("category_id"), row.optString("name_hi").ifBlank { row.optString("name_en") },
                     row.optString("description_hi"), "₹" + row.optString("price", "0") + " / " + row.optString("unit", "piece"))
             }
             message = if (products.isEmpty()) "Abhi products available nahi hain." else "Fresh products aapke store se load hue."
@@ -92,10 +94,7 @@ private fun CustomerApp(orderId: String) {
 
     val visible = products.filter { p ->
         (search.isBlank() || p.name.contains(search, true) || p.detail.contains(search, true)) &&
-            (selectedCategory.isBlank() || runCatching {
-                // Product-category filtering will use category_id once mapped in the product model.
-                true
-            }.getOrDefault(true))
+            (selectedCategory.isBlank() || p.categoryId == selectedCategory)
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -144,8 +143,24 @@ private fun CustomerApp(orderId: String) {
             Button(onClick = {
                 StoreFcmRegistration.saveCustomerMobile(context, mobile)
                 FirebaseMessaging.getInstance().token.addOnSuccessListener { token -> StoreFcmRegistration.register(context, token, "customer") }
-                message = "Mobile number is device par save ho gaya. Order lookup integration next step mein connect hoga."
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save mobile for order updates") }
+                orderLoading = true
+                scope.launch {
+                    try {
+                        val found = repository.customerOrders(mobile)
+                        orders = (0 until found.length()).map { i ->
+                            val order = found.getJSONObject(i)
+                            "Order #${order.optString("order_number")} • ₹${order.optString("total")} • ${order.optString("order_status")}"
+                        }
+                        message = if (orders.isEmpty()) "Is mobile par abhi order nahi mila." else "Aapke orders load ho gaye."
+                    } catch (e: Exception) { message = "Orders load nahi hue: ${e.message ?: "Try again."}" }
+                    finally { orderLoading = false }
+                }
+            }, enabled = !orderLoading && mobile.filter(Char::isDigit).length >= 10, modifier = Modifier.fillMaxWidth()) {
+                Text(if (orderLoading) "Orders load ho rahe hain..." else "My Orders / Track Order")
+            }
+            orders.forEach { order ->
+                Card(Modifier.fillMaxWidth()) { Text(order, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
+            }
             Text("Native Customer app foundation • Kotlin + Jetpack Compose", style = MaterialTheme.typography.bodySmall)
         }
     }
