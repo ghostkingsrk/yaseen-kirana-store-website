@@ -132,6 +132,8 @@ const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publi
 let qrCodeModulePromise=null;async function getQRCode(){if(!qrCodeModulePromise)qrCodeModulePromise=import('https://esm.sh/qrcode@1.5.4').then(m=>m.default||m).catch(e=>{qrCodeModulePromise=null;throw new Error('QR library load nahi hui: '+(e.message||e))});return qrCodeModulePromise}
 const $=id=>document.getElementById(id);let categories=[],products=[],editingProduct=null,editingCategory=null,bulkCategoryId=null;const deliveryLocationWatches=new Map(),deliveryLocationLastSent=new Map();
 function msg(id,text,ok=false){$(id).textContent=text;$(id).style.color=ok?'#286341':'#a33b32'}
+$('loginBtn').type='button';
+
 const DEFAULT_THEME={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial',headerTagline:'EVERYDAY ESSENTIALS · TRUSTED SHOPPING',headerTaglineEnabled:true,headerNote:'Aapki apni neighbourhood store',headerNoteEnabled:true,homeIntroEyebrow:'YOUR NEIGHBOURHOOD STORE',homeIntroTitle:'Roz ki zaroorat, ab aasaan shopping.',homeIntroDescription:'Quality groceries, daily essentials aur bharosemand shopping — sab ek jagah.',homeIntroEnabled:true};
 const THEME_PRESETS={
  classic:{...DEFAULT_THEME},
