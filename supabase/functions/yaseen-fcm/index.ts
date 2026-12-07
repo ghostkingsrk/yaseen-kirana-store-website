@@ -286,6 +286,36 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    if (action === "bill-revised") {
+      await requireAdmin(req);
+      const orderId = String(input.order_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId)) return json({ error: "Invalid order ID." }, 400);
+      const { data: order, error } = await db.from("store_orders")
+        .select("id,order_number,customer_mobile").eq("id", orderId).maybeSingle();
+      if (error) throw error;
+      if (!order) return json({ error: "Order not found." }, 404);
+      const { data: audit, error: auditError } = await db.from("store_order_bill_audit")
+        .select("reason,created_at").eq("order_id", orderId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (auditError) throw auditError;
+      const eventKey = "bill-revised:" + orderId + ":" + String(audit?.created_at || new Date().toISOString());
+      if (!await claimEvent(eventKey, "bill_revised", orderId)) return json({ ok: true, duplicate: true });
+      try {
+        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "" });
+        const reason = String(audit?.reason || "").trim();
+        const body = "Aapka order #" + order.order_number + " ka bill update hua hai." +
+          (reason ? " Reason: " + reason.slice(0, 180) : "");
+        const counts = await sendToRows(rows, "Yaseen Kirana Store · Bill revised", body,
+          "/?open=my-orders&order=" + orderId);
+        await finishEvent(eventKey, counts);
+        return json({ ok: true, sent: counts.sent, failed: counts.failed,
+          failures: (counts.failures || []).slice(0, 20) });
+      } catch (e) {
+        await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e?.message || e));
+        throw e;
+      }
+    }
+
     if (action === "restock-notify") {
       await requireAdmin(req);
       const productId = String(input.product_id || "");
