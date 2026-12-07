@@ -253,7 +253,7 @@ Deno.serve(async (req: Request) => {
         const customerCounts = await sendToRows(customerRows, "Order received", "Aapka order #" + order.order_number + " store ko mil gaya hai.", "/?open=my-orders&order=" + orderId);
         const counts = { sent: adminCounts.sent + customerCounts.sent, failed: adminCounts.failed + customerCounts.failed, failures: [...(adminCounts.failures || []), ...(customerCounts.failures || [])] };
         await finishEvent(eventKey, counts);
-        return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
+        return json({ ok: true, sent: counts.sent, failed: counts.failed });
       } catch (e) {
         await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e?.message || e));
         throw e;
