@@ -5,7 +5,7 @@ let cashbookDay = null;
 let cashbookRows = [];
 let cashbookLoading = false;
 
-function cashbookMoney(value) {
+function cashbookEscape(value) { return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch])); }\nfunction cashbookMoney(value) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value) || 0);
 }
 function cashbookMessage(text, ok = false) {
@@ -31,7 +31,7 @@ function cashbookRender() {
   cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
   cashbook$('cashbookSaleSummary').textContent = actualSale === null ? 'Closing cash save karein' : cashbookMoney(actualSale);
   cashbook$('cashbookExpenseList').innerHTML = cashbookRows.length
-    ? cashbookRows.map(row => '<div class="row"><div><b>' + escapeHtml(row.category || 'Expense') + '</b><small>' + escapeHtml(row.description || '') + '<br>' + escapeHtml((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:#a33b32">−' + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + escapeHtml(row.id) + '">Void</button></div></div>').join('')
+    ? cashbookRows.map(row => '<div class="row"><div><b>' + cashbookEscape(row.category || 'Expense') + '</b><small>' + cashbookEscape(row.description || '') + '<br>' + cashbookEscape((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:#a33b32">−' + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + cashbookEscape(row.id) + '">Void</button></div></div>').join('')
     : '<p class="muted">Is date par abhi koi kharcha entry nahi hai.</p>';
 }
 async function cashbookLoad() {
