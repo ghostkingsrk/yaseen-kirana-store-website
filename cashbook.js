@@ -1,0 +1,152 @@
+const cashbookSupabase = window.__storeSupabase;
+const cashbook$ = id => document.getElementById(id);
+const indiaDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+let cashbookDay = null;
+let cashbookRows = [];
+let cashbookLoading = false;
+
+function cashbookMoney(value) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value) || 0);
+}
+function cashbookMessage(text, ok = false) {
+  const node = cashbook$('cashbookMsg');
+  if (!node) return;
+  node.textContent = text;
+  node.style.color = ok ? '#286341' : '#a33b32';
+}
+function cashbookActualSale() {
+  const opening = Number(cashbook$('cashbookOpening')?.value);
+  const closingText = cashbook$('cashbookClosing')?.value?.trim() ?? '';
+  const closing = Number(closingText);
+  const expenses = cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  return closingText !== '' && Number.isFinite(opening) && Number.isFinite(closing)
+    ? closing + expenses - opening
+    : null;
+}
+function cashbookRender() {
+  const opening = Number(cashbook$('cashbookOpening')?.value) || 0;
+  const expenses = cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const actualSale = cashbookActualSale();
+  cashbook$('cashbookOpeningSummary').textContent = cashbookMoney(opening);
+  cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
+  cashbook$('cashbookSaleSummary').textContent = actualSale === null ? 'Closing cash save karein' : cashbookMoney(actualSale);
+  cashbook$('cashbookExpenseList').innerHTML = cashbookRows.length
+    ? cashbookRows.map(row => '<div class="row"><div><b>' + escapeHtml(row.category || 'Expense') + '</b><small>' + escapeHtml(row.description || '') + '<br>' + escapeHtml((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:#a33b32">−' + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + escapeHtml(row.id) + '">Void</button></div></div>').join('')
+    : '<p class="muted">Is date par abhi koi kharcha entry nahi hai.</p>';
+}
+async function cashbookLoad() {
+  if (!cashbookSupabase || cashbookLoading) return;
+  const date = cashbook$('cashbookDate').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00'))) {
+    cashbookMessage('Valid date YYYY-MM-DD format mein bharein.');
+    return;
+  }
+  cashbookLoading = true;
+  cashbookMessage('Cashbook load ho raha hai…', true);
+  try {
+    const [{ data: day, error: dayError }, { data: expenses, error: expenseError }] = await Promise.all([
+      cashbookSupabase.from('store_cashbook_days').select('id,business_date,opening_cash,closing_cash').eq('business_date', date).maybeSingle(),
+      cashbookSupabase.from('store_cashbook_entries').select('id,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false })
+    ]);
+    if (dayError) throw dayError;
+    if (expenseError) throw expenseError;
+    cashbookDay = day || null;
+    cashbookRows = expenses || [];
+    if (cashbookDay) {
+      cashbook$('cashbookOpening').value = String(cashbookDay.opening_cash ?? 0);
+      cashbook$('cashbookClosing').value = cashbookDay.closing_cash == null ? '' : String(cashbookDay.closing_cash);
+    } else {
+      const { data: previous, error: previousError } = await cashbookSupabase.from('store_cashbook_days')
+        .select('business_date,closing_cash').lt('business_date', date).not('closing_cash', 'is', null)
+        .order('business_date', { ascending: false }).limit(1).maybeSingle();
+      if (previousError) throw previousError;
+      cashbook$('cashbookOpening').value = String(previous?.closing_cash ?? 0);
+      cashbook$('cashbookClosing').value = '';
+    }
+    cashbookRender();
+    cashbookMessage('Cashbook load ho gaya.', true);
+  } catch (error) {
+    cashbookMessage(error?.message || 'Cashbook load nahi hua. Retry karein.');
+  } finally {
+    cashbookLoading = false;
+  }
+}
+async function cashbookEnsureDay() {
+  if (cashbookDay?.id) return cashbookDay;
+  const opening = Number(cashbook$('cashbookOpening').value);
+  if (!Number.isFinite(opening) || opening < 0) throw new Error('Opening cash 0 ya positive amount hona chahiye.');
+  const { data, error } = await cashbookSupabase.from('store_cashbook_days')
+    .insert({ business_date: cashbook$('cashbookDate').value, opening_cash: opening }).select('id,business_date,opening_cash,closing_cash').single();
+  if (error) throw error;
+  cashbookDay = data;
+  return data;
+}
+cashbook$('cashbookDate').value = indiaDate();
+cashbook$('cashbookDate').addEventListener('change', cashbookLoad);
+cashbook$('cashbookOpening').addEventListener('input', cashbookRender);
+cashbook$('cashbookClosing').addEventListener('input', cashbookRender);
+cashbook$('cashbookRefresh').addEventListener('click', cashbookLoad);
+cashbook$('cashbookSaveClosing').addEventListener('click', async () => {
+  const button = cashbook$('cashbookSaveClosing');
+  button.disabled = true;
+  try {
+    const opening = Number(cashbook$('cashbookOpening').value);
+    const closing = Number(cashbook$('cashbookClosing').value);
+    if (!Number.isFinite(opening) || opening < 0 || !Number.isFinite(closing) || closing < 0 || cashbook$('cashbookClosing').value.trim() === '') {
+      throw new Error('Opening aur closing cash dono 0 ya positive valid amount hone chahiye.');
+    }
+    const user = (await cashbookSupabase.auth.getUser()).data.user;
+    const day = await cashbookEnsureDay();
+    const { data, error } = await cashbookSupabase.from('store_cashbook_days').update({
+      opening_cash: opening, closing_cash: closing, updated_by: user.id, updated_at: new Date().toISOString()
+    }).eq('id', day.id).select('id,business_date,opening_cash,closing_cash').single();
+    if (error) throw error;
+    cashbookDay = data;
+    cashbookRender();
+    cashbookMessage('Closing cash save ho gaya. Actual sale: ' + cashbookMoney(closing + cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0) - opening), true);
+  } catch (error) {
+    cashbookMessage(error?.message || 'Closing cash save nahi hua.');
+  } finally { button.disabled = false; }
+});
+cashbook$('cashbookExpenseForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = cashbook$('cashbookAddExpense');
+  button.disabled = true;
+  try {
+    const category = cashbook$('cashbookCategory').value.trim();
+    const description = cashbook$('cashbookDescription').value.trim() || category;
+    const amount = Number(cashbook$('cashbookAmount').value);
+    if (!category || !Number.isFinite(amount) || amount <= 0) throw new Error('Kharcha ka naam aur positive amount bharein.');
+    await cashbookEnsureDay();
+    const { error } = await cashbookSupabase.from('store_cashbook_entries').insert({
+      business_date: cashbook$('cashbookDate').value, entry_type: 'expense',
+      category, description, amount
+    });
+    if (error) throw error;
+    cashbook$('cashbookExpenseForm').reset();
+    cashbook$('cashbookCategory').value = 'Stock Purchase';
+    await cashbookLoad();
+    cashbookMessage('Kharcha entry save ho gayi.', true);
+  } catch (error) {
+    cashbookMessage(error?.message || 'Kharcha save nahi hua.');
+  } finally { button.disabled = false; }
+});
+cashbook$('cashbookExpenseList').addEventListener('click', async event => {
+  const button = event.target.closest('[data-cashbook-void]');
+  if (!button || !confirm('Is entry ko void karna hai? Record audit ke liye safe rahega.')) return;
+  button.disabled = true;
+  try {
+    const user = (await cashbookSupabase.auth.getUser()).data.user;
+    const { error } = await cashbookSupabase.from('store_cashbook_entries').update({
+      is_voided: true, voided_at: new Date().toISOString(), voided_by: user.id
+    }).eq('id', button.dataset.cashbookVoid);
+    if (error) throw error;
+    await cashbookLoad();
+    cashbookMessage('Entry void ho gayi; purana record audit ke liye safe hai.', true);
+  } catch (error) {
+    cashbookMessage(error?.message || 'Entry void nahi hui.');
+    button.disabled = false;
+  }
+});
+window.loadCashbook = cashbookLoad;
+document.querySelector('[data-tab="cashbook"]')?.addEventListener('click', cashbookLoad);
