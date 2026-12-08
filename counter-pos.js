@@ -105,6 +105,7 @@
  updatePendingCount();
  $('syncPendingCounterBillsBtn')?.addEventListener('click',async()=>{const b=$('syncPendingCounterBillsBtn');b.disabled=true;b.textContent='Syncing...';try{await syncPendingCounterBills();await syncSplit();updatePendingCount();msg('counterMsg','Pending bills sync check complete.',true)}catch(e){msg('counterMsg','Sync abhi complete nahi hua: '+(e.message||'Internet check karein.'))}finally{b.disabled=false;b.textContent='Sync Pending Bills Now';updatePendingCount()}});
  window.addEventListener('online',updatePendingCount);
+ setInterval(updatePendingCount,5000);
  msg('counterMsg','Bill device mein hold ho gaya.',true);
  };
  holdBox.addEventListener('click',e=>{
