@@ -5,7 +5,10 @@ let cashbookDay = null;
 let cashbookRows = [];
 let cashbookLoading = false;
 
-function cashbookEscape(value) { return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch])); }\nfunction cashbookMoney(value) {
+function cashbookEscape(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function cashbookMoney(value) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value) || 0);
 }
 function cashbookMessage(text, ok = false) {
