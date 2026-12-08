@@ -183,4 +183,18 @@
  }
  $('shareCounterReceiptImage')?.addEventListener('click',()=>imageAction(true).catch(e=>msg('counterMsg',e.message||'Image share nahi hui.')));
  $('downloadCounterReceiptImage')?.addEventListener('click',()=>imageAction(false).catch(e=>msg('counterMsg',e.message||'Image save nahi hui.')));
+
+ const qrButton = $('generateCounterUpiQr');
+ if (qrButton) qrButton.onclick = async () => {
+  try {
+   const isSplit = pay.value === 'split';
+   if (!isSplit && pay.value !== 'upi') pay.value = 'upi';
+   if (!activeUpiSettings.upi_enabled) throw new Error('UPI payment disabled hai.');
+   const amount = isSplit ? safeNumber($('splitUpiAmount').value) : counterTotal();
+   if (amount <= 0) throw new Error(isSplit ? 'Split payment mein UPI amount enter karein.' : 'Pehle bill mein items add karein.');
+   await (await getQRCode()).toCanvas($('counterUpiQrCanvas'), buildUpiUri(amount), {width:230, margin:2, errorCorrectionLevel:'M'});
+   $('counterUpiArea').classList.remove('hidden');
+   $('counterUpiQrCaption').textContent = '₹' + amount.toFixed(2) + ' · ' + activeUpiSettings.upi_id + (isSplit ? ' · Split UPI portion' : '');
+  } catch (error) { msg('counterMsg', error.message || 'UPI QR generate nahi hua.'); }
+ };
 })();
