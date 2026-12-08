@@ -29,7 +29,7 @@
  if (receipt) {
   const actions = document.createElement('div');
   actions.className = 'pos-actions no-print';
-  actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Print / Save PDF</button>';
+  actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Print / Save PDF</button><button type="button" class="btn light" id="shareCounterReceiptPdf">Share PDF (WhatsApp)</button>';
   $('printCounterReceipt').insertAdjacentElement('beforebegin',actions);
   $('printCounterReceipt').style.display='none';
   $('saveCounterReceiptPdf').onclick=()=>window.print();
@@ -100,7 +100,12 @@
  $('holdCounterBill').onclick=()=>{
   if(!counterCart.length){msg('counterMsg','Hold karne ke liye bill mein items add karein.');return}
   held.unshift({at:new Date().toISOString(),name:$('counterCustomerName').value,mobile:$('counterCustomerMobile').value,method:pay.value,status:$('counterPaymentStatus').value,breakdown:pay.value==='split'?breakdown():[],notes:$('counterNotes').value,items:counterCart.map(x=>({...x})),total:total()});
-  persistHeld();counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');splitBox.classList.add('hidden');renderHeld();msg('counterMsg','Bill device mein hold ho gaya.',true);
+  persistHeld();counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');splitBox.classList.add('hidden');renderHeld();
+ const updatePendingCount=()=>{let count=0;try{count=JSON.parse(localStorage.getItem('yks_counter_pending_bills_v1')||'[]').length+JSON.parse(localStorage.getItem(SPLIT_QUEUE_KEY)||'[]').length}catch(e){}const el=$('counterPendingCount');if(el)el.textContent=count+' pending';const hint=$('counterSyncHint');if(hint)hint.textContent=count?' '+count+' bills device par queued hain. Sync button dabayein ya internet aane par automatic sync hoga.':'Koi pending bill nahi hai.'};
+ updatePendingCount();
+ $('syncPendingCounterBillsBtn')?.addEventListener('click',async()=>{const b=$('syncPendingCounterBillsBtn');b.disabled=true;b.textContent='Syncing...';try{await syncPendingCounterBills();await syncSplit();updatePendingCount();msg('counterMsg','Pending bills sync check complete.',true)}catch(e){msg('counterMsg','Sync abhi complete nahi hua: '+(e.message||'Internet check karein.'))}finally{b.disabled=false;b.textContent='Sync Pending Bills Now';updatePendingCount()}});
+ window.addEventListener('online',updatePendingCount);
+ msg('counterMsg','Bill device mein hold ho gaya.',true);
  };
  holdBox.addEventListener('click',e=>{
   const r=e.target.closest('[data-resume-hold]'),d=e.target.closest('[data-delete-hold]');
@@ -182,6 +187,19 @@
   if(share)window.open('https://wa.me/?text='+encodeURIComponent('Yaseen Kirana Store ka bill image download ho gaya hai. Image attach karke bhejein.'),'_blank','noopener');
  }
  $('shareCounterReceiptImage')?.addEventListener('click',()=>imageAction(true).catch(e=>msg('counterMsg',e.message||'Image share nahi hui.')));
+ $('shareCounterReceiptPdf')?.addEventListener('click',async()=>{
+  try{
+   const {jsPDF}=await import('https://esm.sh/jspdf@2.5.2');
+   const doc=new jsPDF({unit:'pt',format:'a4'}),lines=($('counterReceiptBody').innerText||'').split(/\\n/).map(x=>x.trim()).filter(Boolean);
+   if(!lines.length)throw new Error('Pehle bill save karke receipt generate karein.');
+   let y=48;doc.setFont('helvetica','normal');doc.setFontSize(12);
+   for(const line of lines){const wrapped=doc.splitTextToSize(line,500);if(y+wrapped.length*16>790){doc.addPage();y=48}doc.text(wrapped,48,y);y+=wrapped.length*16+5}
+   const blob=doc.output('blob'),file=new File([blob],'Yaseen-Counter-Receipt.pdf',{type:'application/pdf'});
+   if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Yaseen Kirana Store Receipt',text:'Yaseen Kirana Store bill PDF'});return}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+   window.open('https://wa.me/?text='+encodeURIComponent('Yaseen Kirana Store ka bill PDF download ho gaya hai. Kripya PDF attach karke bhejein.'),'_blank','noopener');
+  }catch(e){msg('counterMsg',e.message||'PDF share nahi hui.')}
+ });
  $('downloadCounterReceiptImage')?.addEventListener('click',()=>imageAction(false).catch(e=>msg('counterMsg',e.message||'Image save nahi hui.')));
 
  const qrButton = $('generateCounterUpiQr');
@@ -190,7 +208,7 @@
    const isSplit = pay.value === 'split';
    if (!isSplit && pay.value !== 'upi') pay.value = 'upi';
    if (!activeUpiSettings.upi_enabled) throw new Error('UPI payment disabled hai.');
-   const amount = isSplit ? safeNumber($('splitUpiAmount').value) : counterTotal();
+   const amount = isSplit ? (Number($('splitUpiAmount').value)||0) : counterTotal();
    if (amount <= 0) throw new Error(isSplit ? 'Split payment mein UPI amount enter karein.' : 'Pehle bill mein items add karein.');
    await (await getQRCode()).toCanvas($('counterUpiQrCanvas'), buildUpiUri(amount), {width:230, margin:2, errorCorrectionLevel:'M'});
    $('counterUpiArea').classList.remove('hidden');
@@ -198,5 +216,5 @@
   } catch (error) { msg('counterMsg', error.message || 'UPI QR generate nahi hua.'); }
  };
 
- setTimeout(() => syncSplitQueue().catch(error => console.warn('Split bill startup sync:', error)), 900);
+ setTimeout(() => syncSplit().catch(error => console.warn('Split bill startup sync:', error)), 900);
 })();
