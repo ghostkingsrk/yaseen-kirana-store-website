@@ -86,7 +86,10 @@
   }else{
    const o=weightOptions.find(x=>x.id===selected);if(!o){msg('counterMsg','Weight option available nahi hai.');return}unit=o.label;price=Number(o.price);
   }
-  addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity:1,unit_price:price,is_custom:false});
+  const quantity=Number($('counterProductQty').value)||1;if(!Number.isFinite(quantity)||quantity<=0){msg('counterMsg','Valid quantity bharein.');return}
+  $('counterProductPrice').value=price.toFixed(2);$('counterProductUnit').value=unit;
+  addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity,unit_price:price,is_custom:false});
+  $('counterProductQty').value='1';
   $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.add('hidden');
  };
 
