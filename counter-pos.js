@@ -197,4 +197,6 @@
    $('counterUpiQrCaption').textContent = '₹' + amount.toFixed(2) + ' · ' + activeUpiSettings.upi_id + (isSplit ? ' · Split UPI portion' : '');
   } catch (error) { msg('counterMsg', error.message || 'UPI QR generate nahi hua.'); }
  };
+
+ setTimeout(() => syncSplitQueue().catch(error => console.warn('Split bill startup sync:', error)), 900);
 })();
