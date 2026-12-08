@@ -247,11 +247,10 @@ Deno.serve(async (req: Request) => {
       const eventKey = "order-created:" + orderId;
       if (!await claimEvent(eventKey, "order_created", orderId)) return json({ ok: true, duplicate: true });
       try {
+        // New-order alerts go to Admin only. Customer notifications are sent
+        // after an Admin changes the order status, per the store's notification policy.
         const adminRows = await getRows({ role: "admin" });
-        const customerRows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "" });
-        const adminCounts = await sendToRows(adminRows, "New Order #" + order.order_number, order.customer_name + " · ₹" + Number(order.total).toFixed(2), "/admin/?order=" + orderId);
-        const customerCounts = await sendToRows(customerRows, "Order received", "Aapka order #" + order.order_number + " store ko mil gaya hai.", "/?open=my-orders&order=" + orderId);
-        const counts = { sent: adminCounts.sent + customerCounts.sent, failed: adminCounts.failed + customerCounts.failed, failures: [...(adminCounts.failures || []), ...(customerCounts.failures || [])] };
+        const counts = await sendToRows(adminRows, "New Order #" + order.order_number, order.customer_name + " · ₹" + Number(order.total).toFixed(2), "/admin/?order=" + orderId);
         await finishEvent(eventKey, counts);
         return json({ ok: true, sent: counts.sent, failed: counts.failed });
       } catch (e) {
@@ -268,13 +267,17 @@ Deno.serve(async (req: Request) => {
         .select("id,order_number,customer_mobile,order_status").eq("id", orderId).maybeSingle();
       if (error) throw error;
       if (!order) return json({ error: "Order not found." }, 404);
+      const allowedCustomerNoticeStatuses = new Set(["accepted", "processing", "out_for_delivery", "completed", "cancelled", "rejected"]);
+      if (!allowedCustomerNoticeStatuses.has(order.order_status)) {
+        return json({ ok: true, skipped: true, reason: "No customer notification is sent for the initial received state." });
+      }
       const eventKey = "order-status:" + orderId + ":" + order.order_status;
       if (!await claimEvent(eventKey, "order_status", orderId)) return json({ ok: true, duplicate: true });
       try {
         const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "" });
         const labels: Record<string, string> = {
-          new: "Order received", accepted: "Order accepted", processing: "Order is being prepared",
-          out_for_delivery: "Order is out for delivery", completed: "Order completed", cancelled: "Order cancelled",
+          accepted: "Order accepted", processing: "Order is being prepared",
+          out_for_delivery: "Order is out for delivery", completed: "Order completed", cancelled: "Order cancelled", rejected: "Order rejected",
         };
         const label = labels[order.order_status] || "Order updated";
         const counts = await sendToRows(rows, "Yaseen Kirana Store", "Aapka order #" + order.order_number + ": " + label + ".", "/?open=my-orders&order=" + orderId);
@@ -332,7 +335,7 @@ Deno.serve(async (req: Request) => {
       let sent = 0, failed = 0;
       const failures: Array<{ token_id: string; platform: string; error_code: string; message: string }> = [];
       for (const alert of alerts || []) {
-        const rows = await getRows({ role: "customer", platform: "web", customer_mobile: normalizeMobile(alert.customer_mobile) || "" });
+        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(alert.customer_mobile) || "" });
         if (!rows.length) continue;
         const counts = await sendToRows(rows, "Product back in stock", (product.name_hi || product.name_en) + " ab Yaseen Kirana Store par available hai.", "/");
         sent += counts.sent; failed += counts.failed; failures.push(...(counts.failures || []));
