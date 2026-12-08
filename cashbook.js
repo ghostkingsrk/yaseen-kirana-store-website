@@ -75,9 +75,17 @@ async function cashbookLoad() {
   }
 }
 async function cashbookEnsureDay() {
-  if (cashbookDay?.id) return cashbookDay;
   const opening = Number(cashbook$('cashbookOpening').value);
   if (!Number.isFinite(opening) || opening < 0) throw new Error('Opening cash 0 ya positive amount hona chahiye.');
+  const user = (await cashbookSupabase.auth.getUser()).data.user;
+  if (cashbookDay?.id) {
+    const { data, error } = await cashbookSupabase.from('store_cashbook_days').update({
+      opening_cash: opening, updated_by: user.id, updated_at: new Date().toISOString()
+    }).eq('id', cashbookDay.id).select('id,business_date,opening_cash,closing_cash').single();
+    if (error) throw error;
+    cashbookDay = data;
+    return data;
+  }
   const { data, error } = await cashbookSupabase.from('store_cashbook_days')
     .insert({ business_date: cashbook$('cashbookDate').value, opening_cash: opening }).select('id,business_date,opening_cash,closing_cash').single();
   if (error) throw error;
