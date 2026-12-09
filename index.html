@@ -104,7 +104,7 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
 const $=id=>document.getElementById(id);
 let categories=[],products=[],priceOptions=[],pricingRows=[],activeCategory=null,searchText='';
-let cart=JSON.parse(localStorage.getItem('yaseen_cart')||'[]');
+let cart=JSON.parse(localStorage.getItem('yaseen_cart')||'[]');if(cart.some(x=>String(x.key||'').startsWith('groupbuy:'))){cart=cart.filter(x=>!String(x.key||'').startsWith('groupbuy:'));localStorage.setItem('yaseen_cart',JSON.stringify(cart));}
 let wishlistIds=JSON.parse(localStorage.getItem('yaseen_wishlist')||'[]').filter(x=>typeof x==='string');
 let myOrderIds=JSON.parse(localStorage.getItem('yaseen_my_order_ids')||'[]');
 let deliverySettings={delivery_enabled:true,delivery_charge:20,free_delivery_minimum:800,minimum_order_amount:null};
@@ -176,10 +176,10 @@ function closeProductDetails(){if(productDetailHistoryOpen){history.back()}else 
 
 function saveCart(){localStorage.setItem('yaseen_cart',JSON.stringify(cart));renderCart()}
 function cartKey(x){return x.key||x.id}
-function addCartLine(line){const key=cartKey(line),row=cart.find(x=>cartKey(x)===key);if(row)row.qty++;else cart.push(line);saveCart()}
+function addCartLine(line){if(activeGroupBuyClaim){alert('Group deal checkout mein sirf joined product ka order place karein.');return}const key=cartKey(line),row=cart.find(x=>cartKey(x)===key);if(row)row.qty++;else cart.push(line);saveCart()}
 function addToCart(id){const p=products.find(x=>x.id===id);if(!p)return;addCartLine({id:p.id,key:p.id,name:p.name_hi||p.name_en,price:Number(p.price||0),unit:p.unit||'piece',qty:1})}
 function addConfiguredToCart(id){const p=products.find(x=>x.id===id);if(!p)return;const choice=$('detailPriceChoice')?.value||'base';if(choice.startsWith('option:')){const optionId=choice.slice(7),o=priceOptions.find(x=>x.id===optionId&&x.product_id===id);if(!o){alert('Selected pack available nahi hai.');return}addCartLine({id:p.id,key:p.id+'|'+o.id,name:(p.name_hi||p.name_en)+' · '+o.label,price:Number(o.price),unit:o.label,qty:1,option_id:o.id})}else if(choice==='custom'){const pr=pricingRows.find(x=>x.product_id===id)||{},g=Number($('detailCustomWeight').value);if(!Number.isInteger(g)||g<Number(pr.custom_weight_min_grams||100)||(pr.custom_weight_max_grams&&g>Number(pr.custom_weight_max_grams))||((g-Number(pr.custom_weight_min_grams||100))%Number(pr.custom_weight_step_grams||50))!==0){alert('Allowed weight range aur step ke hisaab se grams dalein.');return}const price=Number(pr.custom_weight_rate_per_kg||0)*g/1000;addCartLine({id:p.id,key:p.id+'|custom|'+g,name:(p.name_hi||p.name_en)+' · '+g+'g',price,unit:g+'g',qty:1,custom_weight_grams:g})}else addToCart(id)}
-function changeQty(key,delta){const row=cart.find(x=>cartKey(x)===key);if(!row)return;row.qty+=delta;if(row.qty<=0)cart=cart.filter(x=>cartKey(x)!==key);saveCart()}
+function changeQty(key,delta){const row=cart.find(x=>cartKey(x)===key);if(!row)return;if(activeGroupBuyClaim&&row.id===activeGroupBuyClaim.productId){alert('Group buy quantity aapki joined quantity ke hisaab se fixed hai.');return}row.qty+=delta;if(row.qty<=0)cart=cart.filter(x=>cartKey(x)!==key);saveCart()}
 function cartLineTotal(x){if(activeGroupBuyClaim&&x.id===activeGroupBuyClaim.productId)return Math.round(activeGroupBuyClaim.groupPrice*Number(x.qty||0)*100)/100;const pr=pricingRows.find(p=>p.product_id===x.id)||{};if(!x.option_id&&!x.custom_weight_grams&&pr.pricing_mode==='quantity'&&pr.single_unit_price!==null&&pr.bundle_quantity&&pr.bundle_price&&Number.isInteger(Number(x.qty))){const q=Number(x.qty);return q>=Number(pr.bundle_quantity)?Math.round(q*Number(pr.bundle_price)/Number(pr.bundle_quantity)*100)/100:Math.round(q*Number(pr.single_unit_price)*100)/100}return Number(x.price||0)*Number(x.qty||0)}
 function cartSubtotal(){return cart.reduce((n,x)=>n+cartLineTotal(x),0)}
 function updateCheckoutTotals(){const subtotal=cartSubtotal(),pickup=$('checkoutType')?.value==='pickup';const raw=deliverySettings.free_delivery_minimum;const threshold=raw===null||raw===undefined?null:Number(raw);const free=threshold!==null&&subtotal>=threshold;const charge=!pickup&&deliverySettings.delivery_enabled&&!free?Number(deliverySettings.delivery_charge||0):0;const total=subtotal+charge;$('checkoutSubtotal').textContent='₹'+subtotal.toFixed(2);$('checkoutDelivery').textContent=charge?'₹'+charge.toFixed(2):(pickup?'₹0.00':'FREE');$('checkoutGrandTotal').textContent='₹'+total.toFixed(2);$('freeDeliveryHint').textContent=pickup?'Store pickup par delivery charge nahi lagega.':(!deliverySettings.delivery_enabled?'Home delivery filhaal available nahi hai.':(free?'Congratulations! Aapki delivery FREE hai.':(threshold===null?'Delivery charge ₹'+charge.toFixed(2)+' lagega.':'₹'+Math.max(0,threshold-subtotal).toFixed(2)+' aur add karein, delivery free ho jayegi.')));}
@@ -292,7 +292,7 @@ $('customerGroupBuyList').onclick=async e=>{
  if(join){
   const card=join.closest('[data-group-campaign]'),mobile=card.querySelector('[data-group-mobile]').value.trim(),quantity=Number(card.querySelector('[data-group-quantity]').value);
   const digits=mobile.replace(/[^0-9]/g,'');
-  if(!/^\\d{10,15}$/.test(digits)){alert('Valid 10–15 digit mobile number bharein.');return}
+  if(!/^[0-9]{10,15}$/.test(digits)){alert('Valid 10–15 digit mobile number bharein.');return}
   if(!Number.isInteger(quantity)||quantity<1||quantity>1000){alert('Quantity 1 se 1000 ke beech bharein.');return}
   join.disabled=true;join.textContent='Joining...';
   try{const {data,error}=await supabase.rpc('join_store_group_buy',{p_campaign_id:join.dataset.groupJoin,p_mobile:digits,p_quantity:quantity});if(error)throw error;localStorage.setItem('yaseen_customer_mobile',digits);$('myOrdersMobile').value=digits;alert(data?.status==='target_reached'?'Minimum group quantity complete! Admin purchase open karega.':'Group mein aapki quantity save ho gayi.');await loadCustomerGroupBuy()}
@@ -306,7 +306,7 @@ $('customerGroupBuyList').onclick=async e=>{
   const campaign=(Array.isArray(data)?data:[]).find(x=>x.id===claim.dataset.groupClaim&&x.can_claim);
   if(!campaign)throw new Error('Group claim ab available nahi hai. Refresh karke status check karein.');
   const product=products.find(p=>p.id===campaign.product_id);if(!product)throw new Error('Group product ab available nahi hai.');
-  activeGroupBuyClaim={campaignId:campaign.id,productId:campaign.product_id,groupPrice:Number(campaign.group_price),quantity:Number(campaign.member_quantity)};
+  activeGroupBuyClaim={campaignId:campaign.id,productId:campaign.product_id,groupPrice:Number(campaign.group_price),quantity:Number(campaign.member_quantity)};$('checkoutMobile').value=mobile;
   cart=[{id:product.id,key:'groupbuy:'+campaign.id,name:(product.name_hi||product.name_en)+' · Group Deal',price:Number(campaign.group_price),unit:product.unit||'unit',qty:Number(campaign.member_quantity),option_id:null}];
   saveCart();renderCart();$('cartPanel').classList.add('open');$('startCheckout').click();
  }catch(error){alert(error.message||'Group buy checkout open nahi hua.')}
