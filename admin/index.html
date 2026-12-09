@@ -199,11 +199,16 @@ async function loadDeliverySettings(){const {data,error}=await supabase.from('st
   ]);
   if(settingsError)throw settingsError;if(slotsError)throw slotsError;if(ordersError)throw ordersError;
   $('deliverySlotsEnabled').checked=!!settings?.enabled;
-  $('deliverySlotAdvanceDays').value=String(settings?.advance_days??7);
+  const advanceDays=Number(settings?.advance_days??7);
+  $('deliverySlotAdvanceDays').value=String(advanceDays);
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const maxDate=new Date(today+'T00:00:00Z');maxDate.setUTCDate(maxDate.getUTCDate()+advanceDays);
+  $('deliverySlotDate').min=today;$('deliverySlotDate').max=maxDate.toISOString().slice(0,10);
+  if(!$('deliverySlotDate').value)$('deliverySlotDate').value=today;
   const counts=new Map();(orders||[]).filter(o=>o.order_status!=='cancelled').forEach(o=>counts.set(o.delivery_slot_id,(counts.get(o.delivery_slot_id)||0)+1));
   list.innerHTML=(slots||[]).map(slot=>{
    const booked=counts.get(slot.id)||0,remaining=Math.max(0,Number(slot.capacity)-booked);
-   return '<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><div><b>'+new Date(slot.slot_date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})+' · '+String(slot.start_time).slice(0,5)+'–'+String(slot.end_time).slice(0,5)+'</b><small>'+booked+'/'+slot.capacity+' booked · '+remaining+' available · '+(slot.is_active?'Active':'Disabled')+'</small></div><button class="btn light tiny" type="button" data-slot-toggle="'+slot.id+'" data-active="'+slot.is_active+'">'+(slot.is_active?'Disable':'Enable')+'</button></div>';
+   return '<div class="panel" style="padding:10px;margin:8px 0"><div class="row"><div><b>'+new Date(slot.slot_date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})+' · '+String(slot.start_time).slice(0,5)+'–'+String(slot.end_time).slice(0,5)+'</b><small>'+booked+'/'+slot.capacity+' booked · '+remaining+' available · '+(slot.is_active?'Active':'Disabled')+'</small></div><button class="btn light tiny" type="button" data-slot-toggle="'+slot.id+'" data-active="'+slot.is_active+'">'+(slot.is_active?'Disable':'Enable')+'</button></div><div class="form-actions" style="margin-top:8px"><label style="margin:0">Capacity <input type="number" min="'+Math.max(1,booked)+'" max="500" step="1" value="'+slot.capacity+'" data-slot-capacity="'+slot.id+'" style="width:90px;margin-left:6px"></label><button class="btn light tiny" type="button" data-slot-save-capacity="'+slot.id+'">Save capacity</button></div></div>';
   }).join('')||'<p class="muted">Abhi koi delivery slot create nahi hua.</p>';
  }catch(error){list.textContent='Delivery slots load nahi hue: '+(error.message||'Retry karein.')}
 }
@@ -227,6 +232,17 @@ $('deliverySlotForm').onsubmit=async e=>{
  }catch(error){msg('deliverySlotMsg',error.message||'Slot create nahi hua.')}finally{button.disabled=false}
 };
 $('deliverySlotList').onclick=async e=>{
+ const capacityButton=e.target.closest('[data-slot-save-capacity]');
+ if(capacityButton){
+  const id=capacityButton.dataset.slotSaveCapacity,input=$('deliverySlotList').querySelector('[data-slot-capacity="'+id+'"]'),capacity=Number(input?.value);
+  const orders=await supabase.from('store_orders').select('id',{count:'exact',head:true}).eq('delivery_slot_id',id).neq('order_status','cancelled');
+  if(orders.error){alert('Booked count check nahi hua: '+orders.error.message);return}
+  if(!Number.isInteger(capacity)||capacity<Math.max(1,orders.count||0)||capacity>500){alert('Capacity kam se kam existing booked orders ('+(orders.count||0)+') ke barabar aur 500 ya usse kam honi chahiye.');return}
+  capacityButton.disabled=true;
+  try{const {error}=await supabase.from('store_delivery_slots').update({capacity}).eq('id',id);if(error)throw error;await loadDeliverySlotAdmin()}
+  catch(error){alert('Capacity update nahi hui: '+error.message);capacityButton.disabled=false}
+  return;
+ }
  const button=e.target.closest('[data-slot-toggle]');if(!button)return;button.disabled=true;
  try{const {error}=await supabase.from('store_delivery_slots').update({is_active:button.dataset.active!=='true'}).eq('id',button.dataset.slotToggle);if(error)throw error;await loadDeliverySlotAdmin()}
  catch(error){alert('Slot update nahi hua: '+error.message);button.disabled=false}
