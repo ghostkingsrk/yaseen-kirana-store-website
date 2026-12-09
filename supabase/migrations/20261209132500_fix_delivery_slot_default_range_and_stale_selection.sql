@@ -17,16 +17,19 @@ begin
     raise exception 'Delivery slot date range invalid hai.';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-    'id', s.id, 'slot_date', s.slot_date, 'start_time', s.start_time,
-    'end_time', s.end_time, 'capacity', s.capacity,
-    'remaining', greatest(s.capacity - count(o.id), 0)
-  ) order by s.slot_date, s.start_time), '[]'::jsonb)
+    'id', x.id, 'slot_date', x.slot_date, 'start_time', x.start_time,
+    'end_time', x.end_time, 'capacity', x.capacity,
+    'remaining', greatest(x.capacity - x.booked, 0)
+  ) order by x.slot_date, x.start_time), '[]'::jsonb)
   into v_slots
-  from public.store_delivery_slots s
-  left join public.store_orders o on o.delivery_slot_id = s.id and o.order_status <> 'cancelled'
-  where s.is_active and s.slot_date between p_from and p_to
-  group by s.id, s.slot_date, s.start_time, s.end_time, s.capacity
-  having s.capacity - count(o.id) > 0;
+  from (
+    select s.id, s.slot_date, s.start_time, s.end_time, s.capacity, count(o.id)::integer as booked
+    from public.store_delivery_slots s
+    left join public.store_orders o on o.delivery_slot_id = s.id and o.order_status <> 'cancelled'
+    where s.is_active and s.slot_date between p_from and p_to
+    group by s.id, s.slot_date, s.start_time, s.end_time, s.capacity
+    having s.capacity - count(o.id) > 0
+  ) x;
   return jsonb_build_object('enabled', v_settings.enabled, 'advance_days', v_settings.advance_days, 'slots', coalesce(v_slots, '[]'::jsonb));
 end;
 $function$;
