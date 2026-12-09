@@ -3,6 +3,7 @@ const cashbook$ = id => document.getElementById(id);
 const indiaDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 let cashbookDay = null;
 let cashbookRows = [];
+let cashbookUpiRows = [];
 let cashbookLoading = false;
 
 function cashbookEscape(value) {
@@ -17,7 +18,7 @@ function cashbookMessage(text, ok = false) {
   node.textContent = text;
   node.style.color = ok ? '#286341' : '#a33b32';
 }
-function cashbookActualSale() {
+function cashbookCashSale() {
   const opening = Number(cashbook$('cashbookOpening')?.value);
   const closingText = cashbook$('cashbookClosing')?.value?.trim() ?? '';
   const closing = Number(closingText);
@@ -26,13 +27,27 @@ function cashbookActualSale() {
     ? closing + expenses - opening
     : null;
 }
+function cashbookUpiSaleTotal() {
+  return cashbookUpiRows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+}
+function cashbookActualSale() {
+  const cashSale = cashbookCashSale();
+  return cashSale === null ? null : cashSale + cashbookUpiSaleTotal();
+}
 function cashbookRender() {
   const opening = Number(cashbook$('cashbookOpening')?.value) || 0;
   const expenses = cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const cashSale = cashbookCashSale();
   const actualSale = cashbookActualSale();
   cashbook$('cashbookOpeningSummary').textContent = cashbookMoney(opening);
   cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
-  cashbook$('cashbookSaleSummary').textContent = actualSale === null ? 'Closing cash save karein' : cashbookMoney(actualSale);
+  cashbook$('cashbookUpiSaleSummary').textContent = cashbookMoney(cashbookUpiSaleTotal());
+  cashbook$('cashbookSaleSummary').textContent = actualSale === null
+    ? 'Closing cash save karein'
+    : cashbookMoney(actualSale) + ' (Cash ' + cashbookMoney(cashSale) + ' + UPI ' + cashbookMoney(cashbookUpiSaleTotal()) + ')';
+  cashbook$('cashbookUpiSaleList').innerHTML = cashbookUpiRows.length
+    ? cashbookUpiRows.map(row => '<div class="row"><div><b>Order #' + cashbookEscape(row.order_number) + ' · ' + cashbookEscape(row.customer_name || 'Customer') + '</b><small>' + cashbookEscape((row.paid_at || '').replace('T', ' ').slice(0, 16)) + (row.payment_reference ? '<br>UTR: ' + cashbookEscape(row.payment_reference) : '') + '</small></div><b>' + cashbookMoney(row.total) + '</b></div>').join('')
+    : '<p class="muted">Is date par koi UPI payment verify nahi hui.</p>';
   cashbook$('cashbookExpenseList').innerHTML = cashbookRows.length
     ? cashbookRows.map(row => '<div class="row"><div><b>' + cashbookEscape(row.category || 'Expense') + '</b><small>' + cashbookEscape(row.description || '') + '<br>' + cashbookEscape((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:#a33b32">−' + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + cashbookEscape(row.id) + '">Void</button></div></div>').join('')
     : '<p class="muted">Is date par abhi koi kharcha entry nahi hai.</p>';
@@ -47,14 +62,19 @@ async function cashbookLoad() {
   cashbookLoading = true;
   cashbookMessage('Cashbook load ho raha hai…', true);
   try {
-    const [{ data: day, error: dayError }, { data: expenses, error: expenseError }] = await Promise.all([
+    const start = new Date(date + 'T00:00:00+05:30');
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    const [{ data: day, error: dayError }, { data: expenses, error: expenseError }, { data: upiSales, error: upiError }] = await Promise.all([
       cashbookSupabase.from('store_cashbook_days').select('id,business_date,opening_cash,closing_cash').eq('business_date', date).maybeSingle(),
-      cashbookSupabase.from('store_cashbook_entries').select('id,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false })
+      cashbookSupabase.from('store_cashbook_entries').select('id,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false }),
+      cashbookSupabase.from('store_orders').select('id,order_number,customer_name,total,paid_at,payment_reference').eq('payment_method', 'upi').eq('payment_status', 'paid').gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false })
     ]);
     if (dayError) throw dayError;
     if (expenseError) throw expenseError;
+    if (upiError) throw upiError;
     cashbookDay = day || null;
     cashbookRows = expenses || [];
+    cashbookUpiRows = upiSales || [];
     if (cashbookDay) {
       cashbook$('cashbookOpening').value = String(cashbookDay.opening_cash ?? 0);
       cashbook$('cashbookClosing').value = cashbookDay.closing_cash == null ? '' : String(cashbookDay.closing_cash);
@@ -114,7 +134,7 @@ cashbook$('cashbookSaveClosing').addEventListener('click', async () => {
     if (error) throw error;
     cashbookDay = data;
     cashbookRender();
-    cashbookMessage('Closing cash save ho gaya. Actual sale: ' + cashbookMoney(closing + cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0) - opening), true);
+    cashbookMessage('Closing cash save ho gaya. Total actual sale (cash + verified UPI): ' + cashbookMoney(closing + cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0) - opening + cashbookUpiSaleTotal()), true);
   } catch (error) {
     cashbookMessage(error?.message || 'Closing cash save nahi hua.');
   } finally { button.disabled = false; }
