@@ -43,7 +43,7 @@ function cashbookRender() {
   cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
   cashbook$('cashbookUpiSaleSummary').textContent = cashbookMoney(cashbookUpiSaleTotal());
   cashbook$('cashbookSaleSummary').textContent = actualSale === null
-    ? 'Closing cash save karein'
+    ? 'Closing cash save karein · UPI ' + cashbookMoney(cashbookUpiSaleTotal())
     : cashbookMoney(actualSale) + ' (Cash ' + cashbookMoney(cashSale) + ' + UPI ' + cashbookMoney(cashbookUpiSaleTotal()) + ')';
   cashbook$('cashbookUpiSaleList').innerHTML = cashbookUpiRows.length
     ? cashbookUpiRows.map(row => '<div class="row"><div><b>Order #' + cashbookEscape(row.order_number) + ' · ' + cashbookEscape(row.customer_name || 'Customer') + '</b><small>' + cashbookEscape((row.paid_at || '').replace('T', ' ').slice(0, 16)) + (row.payment_reference ? '<br>UTR: ' + cashbookEscape(row.payment_reference) : '') + '</small></div><b>' + cashbookMoney(row.total) + '</b></div>').join('')
@@ -67,7 +67,7 @@ async function cashbookLoad() {
     const [{ data: day, error: dayError }, { data: expenses, error: expenseError }, { data: upiSales, error: upiError }] = await Promise.all([
       cashbookSupabase.from('store_cashbook_days').select('id,business_date,opening_cash,closing_cash').eq('business_date', date).maybeSingle(),
       cashbookSupabase.from('store_cashbook_entries').select('id,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false }),
-      cashbookSupabase.from('store_orders').select('id,order_number,customer_name,total,paid_at,payment_reference').eq('payment_method', 'upi').eq('payment_status', 'paid').gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false })
+      cashbookSupabase.from('store_orders').select('id,order_number,customer_name,total,paid_at,payment_reference').eq('payment_method', 'upi').eq('payment_status', 'paid').neq('order_status', 'cancelled').gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false })
     ]);
     if (dayError) throw dayError;
     if (expenseError) throw expenseError;
