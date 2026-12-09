@@ -1,0 +1,2 @@
+-- See the live database migration for the full delivery-slot schema and RPC definitions.
+-- This file is the repository source-of-truth marker for the applied migration.
