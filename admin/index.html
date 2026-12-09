@@ -420,10 +420,15 @@ async function loadCounterHistory(){
  if(error){el.textContent='Bill history load nahi hui: '+error.message;return}
  const rows=data||[];
  el.innerHTML=rows.map(x=>{
-  const upiPending=x.payment_method==='upi'&&x.payment_status!=='paid';
-  const upiPaid=x.payment_method==='upi'&&x.payment_status==='paid';
+  const splitRows=Array.isArray(x.payment_breakdown)?x.payment_breakdown:[];
+  const splitUpi=String(x.payment_method).toLowerCase()==='split'&&splitRows.some(p=>String(p.method).toLowerCase()==='upi'&&Number(p.amount)>0);
+  const splitCredit=String(x.payment_method).toLowerCase()==='split'&&splitRows.some(p=>String(p.method).toLowerCase()==='credit'&&Number(p.amount)>0);
+  const hasUpiPayment=String(x.payment_method).toLowerCase()==='upi'||splitUpi;
+  const upiPending=hasUpiPayment&&x.payment_status!=='paid'&&!splitCredit;
+  const upiPaid=hasUpiPayment&&x.payment_status==='paid';
   return '<div class="panel" style="padding:12px;margin:8px 0"><div class="row"><div><b>Bill #'+String(x.counter_number).padStart(5,'0')+' · ₹'+Number(x.total).toFixed(2)+'</b><small>'+new Date(x.created_at).toLocaleString('en-IN')+' · '+escapeHtml(x.customer_name||'Walk-in customer')+' · '+escapeHtml(x.payment_method.toUpperCase())+' · '+(x.payment_status==='paid'?'Paid':'Pending')+'</small></div><button class="btn tiny light" data-cview="'+x.id+'">View / Print</button></div>'+
   (upiPending?'<div class="notice" style="margin-top:10px"><b>UPI payment pending</b><small style="display:block;margin:4px 0 8px">UPI app / bank mein credit confirm karne ke baad hi Paid mark karein.</small><label>UPI Transaction ID / UTR (optional)</label><input data-counter-upi-reference="'+x.id+'" maxlength="100" placeholder="UPI reference / UTR"><button class="btn gold tiny" type="button" data-counter-mark-paid="'+x.id+'" style="margin-top:8px">✓ Verify UPI & Mark Paid</button></div>':'')+
+  (splitCredit?'<div class="notice" style="margin-top:10px">Split bill mein Udhaar / Credit amount baki hai. UPI QR alag amount ke liye hai; poora bill tabhi Paid hoga jab credit bhi settle ho.</div>':'')+
   (upiPaid?'<div class="notice" style="margin-top:10px">✓ UPI verified'+(x.paid_at?' · '+new Date(x.paid_at).toLocaleString('en-IN'):'')+(x.payment_reference?' · UTR '+escapeHtml(x.payment_reference):'')+'</div>':'')+'</div>';
  }).join('')||'Abhi koi offline bill nahi bana.';
  el._sales=rows;
