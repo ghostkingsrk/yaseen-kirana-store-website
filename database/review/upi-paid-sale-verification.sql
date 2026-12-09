@@ -24,7 +24,7 @@ create or replace function public.admin_mark_store_order_paid(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -97,6 +97,7 @@ end;
 $function$;
 
 revoke all on function public.admin_mark_store_order_paid(uuid, text) from public;
+revoke all on function public.admin_mark_store_order_paid(uuid, text) from anon;
 grant execute on function public.admin_mark_store_order_paid(uuid, text) to authenticated;
 
 create or replace function public.admin_list_store_orders()
