@@ -173,7 +173,7 @@
   const upiRow=rows.find(x=>String(x.method).toLowerCase()==='upi');
   const upiAmount=rows.length?(Number(upiRow?.amount)||0):(String(sale.payment_method||'').toLowerCase()==='upi'?Number(sale.total):0);
   const settings=window.activeUpiSettings;
-  if(upiAmount>0&&settings?.upi_enabled&&settings?.upi_id){
+  if(upiAmount>0&&String(sale.payment_status||'pending').toLowerCase()!=='paid'&&settings?.upi_enabled&&settings?.upi_id){
    const section=document.createElement('section');section.className='counter-receipt-upi';section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
    section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
    $('counterReceiptBody').appendChild(section);
