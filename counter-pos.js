@@ -175,6 +175,7 @@
   const upiRow=rows.find(x=>String(x.method).toLowerCase()==='upi');
   const upiAmount=rows.length?(Number(upiRow?.amount)||0):(String(sale.payment_method||'').toLowerCase()==='upi'?Number(sale.total):0);
   const settings=window.activeUpiSettings;
+  if(upiAmount>0&&String(sale.payment_status||'pending').toLowerCase()!=='paid'&&(!settings?.upi_enabled||!settings?.upi_id)){const warning=document.createElement('div');warning.className='notice';warning.dataset.qrRequiredFailed='true';warning.style.color='#a33b32';warning.textContent='Is bill ka UPI amount ₹'+upiAmount.toFixed(2)+' hai, lekin UPI settings disabled hain ya UPI ID missing hai. Settings theek karke bill dobara banayein.';$('counterReceiptBody').appendChild(warning);return}
   if(upiAmount>0&&String(sale.payment_status||'pending').toLowerCase()!=='paid'&&settings?.upi_enabled&&settings?.upi_id){
    const section=document.createElement('section');section.className='counter-receipt-upi';
    section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
@@ -188,7 +189,7 @@
   if(!body||!body.innerText.trim())throw new Error('Pehle bill save karke receipt generate karein.');
   await Promise.all([...body.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
   await Promise.all([...body.querySelectorAll('.counter-receipt-upi')].map(section=>section._qrReady||Promise.resolve()));
-  if(body.querySelector('.counter-receipt-upi[data-qr-failed="true"]'))throw new Error('UPI QR generate nahi hua; QR ke bina receipt export rok diya gaya hai.');
+  if(body.querySelector('.counter-receipt-upi[data-qr-failed="true"],[data-qr-required-failed="true"]'))throw new Error('UPI QR generate nahi hua ya UPI settings incomplete hain; QR ke bina receipt export rok diya gaya hai.');
   const mod=await import('https://esm.sh/html2canvas@1.4.1');
   const render=mod.default||mod;
   return await render(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(body.scrollWidth,320)});
