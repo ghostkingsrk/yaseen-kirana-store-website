@@ -474,4 +474,31 @@ Object.defineProperties(window,{
  msg:{configurable:true,value:msg}
 });
 const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){await supabase.auth.signOut();msg('loginMsg',e.message)}}
-</script><script type="module" src="/upi-qr-share.js"></script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script></body></html>
+</script><script type="module" src="/upi-qr-share.js"></script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script><script type="module">
+/* Independent login fallback: keep the login button responsive even if the dashboard module fails to initialize. */
+import { createClient as createLoginClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
+const loginClient=createLoginClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
+const loginButton=document.getElementById('loginBtn');
+if(loginButton){
+ loginButton.type='button';
+ loginButton.addEventListener('click',async()=>{
+  const email=document.getElementById('email')?.value?.trim()||'';
+  const password=document.getElementById('password')?.value||'';
+  const status=document.getElementById('loginMsg');
+  if(!email||!password){if(status)status.textContent='Email aur password dono bharein.';return;}
+  loginButton.disabled=true;loginButton.textContent='Please wait...';
+  if(status)status.textContent='Secure sign-in ho raha hai...';
+  try{
+   const {data,error}=await loginClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   if(!data?.session)throw new Error('Login session nahi bani. Dobara try karein.');
+   if(status)status.textContent='Login successful. Admin dashboard khul raha hai...';
+   window.location.reload();
+  }catch(error){
+   console.error('Independent admin login:',error);
+   if(status)status.textContent=error?.message||'Login nahi ho paya. Dobara try karein.';
+   loginButton.disabled=false;loginButton.textContent='Secure Login';
+  }
+ });
+}
+</script></body></html>
