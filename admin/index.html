@@ -474,4 +474,4 @@ Object.defineProperties(window,{
  msg:{configurable:true,value:msg}
 });
 const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){await supabase.auth.signOut();msg('loginMsg',e.message)}}
-</script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script></body></html>
+</script><script type="module" src="/upi-qr-share.js"></script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script></body></html>
