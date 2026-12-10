@@ -1,0 +1,38 @@
+name: Bill receipt validation
+
+on:
+  push:
+    branches:
+      - fix/bill-receipt-upi-logo-export
+    paths:
+      - 'admin/index.html'
+      - 'counter-pos.js'
+      - '.github/workflows/bill-receipt-validation.yml'
+  pull_request:
+    paths:
+      - 'admin/index.html'
+      - 'counter-pos.js'
+  workflow_dispatch:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Counter POS JavaScript
+        run: node --check counter-pos.js
+      - name: Check Admin inline module JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('admin/index.html').read_text()
+          scripts = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if not scripts:
+              raise SystemExit('Admin inline module script not found')
+          Path('/tmp/admin-inline.mjs').write_text(scripts[-1])
+          PY
+          node --check /tmp/admin-inline.mjs
