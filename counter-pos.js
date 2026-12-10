@@ -29,7 +29,7 @@
  if (receipt) {
   const actions = document.createElement('div');
   actions.className = 'pos-actions no-print';
-  actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Print / Save PDF</button><button type="button" class="btn light" id="shareCounterReceiptPdf">Share PDF (WhatsApp)</button>';
+  actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Save Receipt PDF</button><button type="button" class="btn light" id="printCounterReceiptHtml">Print Receipt</button><button type="button" class="btn light" id="shareCounterReceiptPdf">Share PDF (WhatsApp)</button>';
   $('printCounterReceipt').insertAdjacentElement('beforebegin',actions);
   $('printCounterReceipt').style.display='none';
   $('saveCounterReceiptPdf').onclick=()=>window.print();
@@ -154,7 +154,7 @@
   const b={client_bill_id:id,customer_name:$('counterCustomerName').value.trim()||null,customer_mobile:$('counterCustomerMobile').value.trim()||null,notes:$('counterNotes').value.trim()||null,items,payment_breakdown:s.rows};
   const receiptItems=counterCart.map(x=>({...x,line_total:Number(x.quantity)*Number(x.unit_price)})),billTotal=total();
   try{
-   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit')?'pending':'paid',total:billTotal,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
+   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit'||x.method==='upi')?'pending':'paid',total:billTotal,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
    else{
     const {data,error}=await supabase.rpc('create_counter_sale_split',{p_client_bill_id:id,p_customer_name:b.customer_name,p_customer_mobile:b.customer_mobile,p_notes:b.notes,p_items:items,p_payment_breakdown:s.rows});
     if(error)throw error;
@@ -165,53 +165,71 @@
   finally{btn.disabled=false;btn.textContent='Save Bill & Generate Receipt'}
  };
 
- const oldReceipt=showCounterReceipt;
- showCounterReceipt=function(sale,items){
-  oldReceipt(sale,items);
+ window.enhanceCounterReceipt=async function(sale){
   const rows=sale.payment_breakdown||[];
-  if(rows.length){const div=document.createElement('div');div.style.marginTop='8px';div.innerHTML='<b>Payment Breakdown:</b> '+rows.map(x=>esc(x.method.toUpperCase())+' ₹'+Number(x.amount).toFixed(2)).join(' + ');$('counterReceiptBody').appendChild(div)}
+  if(rows.length){
+   const div=document.createElement('div');div.style.marginTop='8px';
+   div.innerHTML='<b>Payment Breakdown:</b> '+rows.map(x=>esc(x.method.toUpperCase())+' ₹'+Number(x.amount).toFixed(2)).join(' + ');
+   $('counterReceiptBody').appendChild(div);
+  }
   const upiRow=rows.find(x=>String(x.method).toLowerCase()==='upi');
   const upiAmount=rows.length?(Number(upiRow?.amount)||0):(String(sale.payment_method||'').toLowerCase()==='upi'?Number(sale.total):0);
   const settings=window.activeUpiSettings;
   if(upiAmount>0&&String(sale.payment_status||'pending').toLowerCase()!=='paid'&&settings?.upi_enabled&&settings?.upi_id){
-   const section=document.createElement('section');section.className='counter-receipt-upi';section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
+   const section=document.createElement('section');section.className='counter-receipt-upi';
+   section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
    section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
    $('counterReceiptBody').appendChild(section);
-   (async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.querySelector('canvas').remove();const note=document.createElement('small');note.textContent='UPI QR load nahi hua. Admin payment settings check karein.';section.appendChild(note);console.warn('Counter receipt UPI QR:',error)}})();
+   section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.querySelector('canvas').remove();const note=document.createElement('small');note.textContent='UPI QR load nahi hua. Admin payment settings check karein.';section.appendChild(note);console.warn('Counter receipt UPI QR:',error)}})();
   }
  };
-
+ async function receiptCanvas(){
+  const body=$('counterReceiptBody');
+  if(!body||!body.innerText.trim())throw new Error('Pehle bill save karke receipt generate karein.');
+  await Promise.all([...body.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  await Promise.all([...body.querySelectorAll('.counter-receipt-upi')].map(section=>section._qrReady||Promise.resolve()));
+  const mod=await import('https://esm.sh/html2canvas@1.4.1');
+  const render=mod.default||mod;
+  return await render(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(body.scrollWidth,320)});
+ }
  async function receiptPng(){
-  const lines=($('counterReceiptBody').innerText||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-  if(!lines.length)throw new Error('Pehle bill save karke receipt generate karein.');
-  const w=720,lh=36,h=Math.max(320,80+lines.length*lh);
-  const body=lines.map((line,i)=>'<text x="28" y="'+(50+i*lh)+'" font-family="Arial,sans-serif" font-size="'+(i===0?28:19)+'" fill="#173d32">'+esc(line).slice(0,62)+'</text>').join('');
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="#fffdf8"/><rect x="12" y="12" width="'+(w-24)+'" height="'+(h-24)+'" rx="18" fill="none" stroke="#c9a96e" stroke-width="3"/>'+body+'</svg>';
-  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
-  try{const image=new Image();image.src=url;await image.decode();const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const ctx=c.getContext('2d');ctx.scale(2,2);ctx.drawImage(image,0,0,w,h);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Receipt image create nahi hui.')),'image/png'))}finally{URL.revokeObjectURL(url)}
+  const canvas=await receiptCanvas();
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Receipt image create nahi hui.')),'image/png'));
+ }
+ async function receiptPdfBlob(){
+  const canvas=await receiptCanvas();
+  const {jsPDF}=await import('https://esm.sh/jspdf@2.5.2');
+  const widthPt=Math.max(180,canvas.width*0.375),heightPt=Math.max(240,canvas.height*0.375);
+  const doc=new jsPDF({orientation:'p',unit:'pt',format:[widthPt,heightPt],compress:true});
+  doc.addImage(canvas.toDataURL('image/png'),'PNG',0,0,widthPt,heightPt,undefined,'FAST');
+  return doc.output('blob');
+ }
+ function downloadBlob(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
  }
  async function imageAction(share){
   const blob=await receiptPng(),file=new File([blob],'Yaseen-Counter-Receipt.png',{type:'image/png'});
   if(share&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Yaseen Kirana Store Receipt',text:'Yaseen Kirana Store ka bill'});return}
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  downloadBlob(blob,file.name);
   if(share)window.open('https://wa.me/?text='+encodeURIComponent('Yaseen Kirana Store ka bill image download ho gaya hai. Image attach karke bhejein.'),'_blank','noopener');
  }
  $('shareCounterReceiptImage')?.addEventListener('click',()=>imageAction(true).catch(e=>msg('counterMsg',e.message||'Image share nahi hui.')));
+ $('downloadCounterReceiptImage')?.addEventListener('click',()=>imageAction(false).catch(e=>msg('counterMsg',e.message||'Image save nahi hui.')));
+ $('saveCounterReceiptPdf')?.addEventListener('click',async()=>{
+  const btn=$('saveCounterReceiptPdf');btn.disabled=true;const label=btn.textContent;btn.textContent='PDF bana raha hai...';
+  try{const blob=await receiptPdfBlob();downloadBlob(blob,'Yaseen-Counter-Receipt.pdf');msg('counterMsg','Receipt PDF download shuru ho gaya.',true)}
+  catch(e){msg('counterMsg','PDF save nahi hua: '+(e.message||'Dobara try karein.'))}
+  finally{btn.disabled=false;btn.textContent=label}
+ });
+ $('printCounterReceiptHtml')?.addEventListener('click',()=>window.print());
  $('shareCounterReceiptPdf')?.addEventListener('click',async()=>{
-  try{
-   const {jsPDF}=await import('https://esm.sh/jspdf@2.5.2');
-   const doc=new jsPDF({unit:'pt',format:'a4'}),lines=($('counterReceiptBody').innerText||'').split(/\\n/).map(x=>x.trim()).filter(Boolean);
-   if(!lines.length)throw new Error('Pehle bill save karke receipt generate karein.');
-   let y=48;doc.setFont('helvetica','normal');doc.setFontSize(12);
-   for(const line of lines){const wrapped=doc.splitTextToSize(line,500);if(y+wrapped.length*16>790){doc.addPage();y=48}doc.text(wrapped,48,y);y+=wrapped.length*16+5}
-   const blob=doc.output('blob'),file=new File([blob],'Yaseen-Counter-Receipt.pdf',{type:'application/pdf'});
-   if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Yaseen Kirana Store Receipt',text:'Yaseen Kirana Store bill PDF'});return}
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
-   window.open('https://wa.me/?text='+encodeURIComponent('Yaseen Kirana Store ka bill PDF download ho gaya hai. Kripya PDF attach karke bhejein.'),'_blank','noopener');
+  try{const blob=await receiptPdfBlob(),file=new File([blob],'Yaseen-Counter-Receipt.pdf',{type:'application/pdf'});
+   if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Yaseen Kirana Store Receipt',text:'Yaseen Kirana Store bill'});return}
+   downloadBlob(blob,file.name);msg('counterMsg','PDF download ho gaya. WhatsApp mein attach karke bhejein.',true);
   }catch(e){msg('counterMsg',e.message||'PDF share nahi hui.')}
  });
- $('downloadCounterReceiptImage')?.addEventListener('click',()=>imageAction(false).catch(e=>msg('counterMsg',e.message||'Image save nahi hui.')));
-
  const qrButton = $('generateCounterUpiQr');
  if (qrButton) qrButton.onclick = async () => {
   try {
