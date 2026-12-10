@@ -177,7 +177,7 @@
    const section=document.createElement('section');section.className='counter-receipt-upi';section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
    section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
    $('counterReceiptBody').appendChild(section);
-   (async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.querySelector('canvas').remove();const note=document.createElement('small');note.textContent='UPI QR load nahi hua. Admin payment settings check karein.';section.appendChild(note);console.warn('Counter receipt UPI QR:',error)}})();
+   section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.querySelector('canvas').remove();const note=document.createElement('small');note.textContent='UPI QR load nahi hua. Admin payment settings check karein.';section.appendChild(note);console.warn('Counter receipt UPI QR:',error)}})();
   }
  };
 
@@ -185,6 +185,7 @@
   const body=$('counterReceiptBody');
   if(!body||!body.innerText.trim())throw new Error('Pehle bill save karke receipt generate karein.');
   await Promise.all([...body.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  await Promise.all([...body.querySelectorAll('.counter-receipt-upi')].map(section=>section._qrReady||Promise.resolve()));
   const mod=await import('https://esm.sh/html2canvas@1.4.1');
   const render=mod.default||mod;
   return await render(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(body.scrollWidth,320)});
