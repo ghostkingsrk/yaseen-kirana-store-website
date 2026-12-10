@@ -39,7 +39,8 @@
  let held=[];
  try{held=JSON.parse(localStorage.getItem(HOLD_KEY)||'[]')}catch(e){held=[]}
  const persistHeld=()=>{try{localStorage.setItem(HOLD_KEY,JSON.stringify(held))}catch(e){}};
- const previousBalance=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim(),amount=Number(raw);return raw&&Number.isFinite(amount)&&amount>0?amount:0};
+ const previousBalanceValid=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim();if(!raw)return true;const amount=Number(raw);return Number.isFinite(amount)&&amount>=0};
+ const previousBalance=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim(),amount=Number(raw);return raw&&Number.isFinite(amount)&&amount>=0?amount:0};
  const total=()=>counterCart.reduce((s,x)=>s+Number(x.quantity)*Number(x.unit_price),0)+previousBalance();
  const billItems=()=>counterCart.map(x=>({product_id:x.product_id,product_name:x.product_name,unit:x.unit,quantity:x.quantity,unit_price:x.unit_price,is_custom:x.is_custom}));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,6 +101,7 @@
   $('heldCounterBills').innerHTML=held.length?held.map((b,i)=>'<div class="pos-hold-row"><div><b>'+esc(b.name||'Walk-in customer')+'</b><small>'+b.items.length+' items · ₹'+Number(b.total).toFixed(2)+' · '+new Date(b.at).toLocaleString('en-IN')+'</small></div><div class="actions"><button class="btn tiny light" data-resume-hold="'+i+'">Resume</button><button class="btn tiny danger" data-delete-hold="'+i+'">Delete</button></div></div>').join(''):'Abhi koi bill hold nahi hai.';
  }
  $('holdCounterBill').onclick=()=>{
+  if(!previousBalanceValid()){msg('counterMsg','Pichla bakaya valid amount mein bharein ya blank chhodein.');return}
   if(!counterCart.length){msg('counterMsg','Hold karne ke liye bill mein items add karein.');return}
   held.unshift({at:new Date().toISOString(),name:$('counterCustomerName').value,mobile:$('counterCustomerMobile').value,method:pay.value,status:$('counterPaymentStatus').value,breakdown:pay.value==='split'?breakdown():[],notes:$('counterNotes').value,items:counterCart.map(x=>({...x})),previous_balance:previousBalance(),total:total()});
   persistHeld();counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');splitBox.classList.add('hidden');renderHeld();
@@ -123,7 +125,7 @@
   if(!active)return;
   const rows=breakdown(),sum=rows.reduce((a,x)=>a+x.amount,0),diff=Math.round((total()-sum)*100)/100;
   $('counterSplitSummary').textContent='Payment ₹'+sum.toFixed(2)+' / Bill ₹'+total().toFixed(2)+' · '+(Math.abs(diff)<0.01?(rows.some(x=>x.method==='credit')?'Udhaar included — pending':'Full payment covered'):'Difference ₹'+diff.toFixed(2));
-  return {rows,valid:rows.length>=2&&Math.abs(diff)<0.01};
+  return {rows,valid:previousBalanceValid()&&rows.length>=2&&Math.abs(diff)<0.01};
  }
  pay.addEventListener('change',updateSplit);
  ['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).addEventListener('input',updateSplit));
