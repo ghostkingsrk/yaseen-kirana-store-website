@@ -30,7 +30,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path('admin/index.html').read_text()
-          scripts = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
+          scripts = re.findall(r'<script type="module">([\s\S]*?)</script>', html)
           if not scripts:
               raise SystemExit('Admin inline module script not found')
           Path('/tmp/admin-inline.mjs').write_text(scripts[-1])
