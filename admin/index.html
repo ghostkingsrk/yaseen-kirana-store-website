@@ -480,6 +480,8 @@ import { createClient as createLoginClient } from 'https://esm.sh/@supabase/supa
 const loginClient=createLoginClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
 const loginButton=document.getElementById('loginBtn');
 if(loginButton){
+ /* The dashboard module may already have assigned onclick. Remove it so only one sign-in runs. */
+ loginButton.onclick=null;
  loginButton.type='button';
  loginButton.addEventListener('click',async()=>{
   const email=document.getElementById('email')?.value?.trim()||'';
@@ -492,7 +494,10 @@ if(loginButton){
    const {data,error}=await loginClient.auth.signInWithPassword({email,password});
    if(error)throw error;
    if(!data?.session)throw new Error('Login session nahi bani. Dobara try karein.');
-   if(status)status.textContent='Login successful. Admin dashboard khul raha hai...';
+   const {data:isAdmin,error:permissionError}=await loginClient.rpc('is_store_admin');
+   if(permissionError)throw new Error('Admin permission verify nahi hui: '+permissionError.message);
+   if(isAdmin!==true){await loginClient.auth.signOut();throw new Error('Is email ko admin access nahi mila.');}
+   if(status)status.textContent='Admin verified. Dashboard khul raha hai...';
    window.location.reload();
   }catch(error){
    console.error('Independent admin login:',error);
