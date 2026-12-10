@@ -32,7 +32,7 @@
   actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Save Receipt PDF</button><button type="button" class="btn light" id="printCounterReceiptHtml">Print Receipt</button><button type="button" class="btn light" id="shareCounterReceiptPdf">Share PDF (WhatsApp)</button>';
   $('printCounterReceipt').insertAdjacentElement('beforebegin',actions);
   $('printCounterReceipt').style.display='none';
-  $('saveCounterReceiptPdf').onclick=()=>window.print();
+  // PDF save is handled by the explicit jsPDF export listener below; keep printing separate.
  }
 
  const HOLD_KEY='yks_counter_held_bills_v1', SPLIT_QUEUE_KEY='yks_counter_split_pending_v1';
