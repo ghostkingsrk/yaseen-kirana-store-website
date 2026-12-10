@@ -151,7 +151,7 @@
  const oldSave=$('saveCounterSale').onclick;
  $('saveCounterSale').onclick=async()=>{
   if(pay.value!=='split'){if(oldSave)return oldSave();return}
-  if(!counterCart.length){msg('counterMsg','Bill mein pehle item add karein.');return}
+  if(!counterCart.length&&previousBalance()<=0){msg('counterMsg','Bill mein item add karein ya pichla bakaya bharein.');return}
   const s=updateSplit();if(!s?.valid){msg('counterMsg','Kam se kam do payment methods add karein aur total bill ke barabar rakhein.');return}
   const btn=$('saveCounterSale');btn.disabled=true;btn.textContent='Saving split bill...';
   const id=crypto.randomUUID(),items=billItems();
