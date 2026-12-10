@@ -39,7 +39,9 @@
  let held=[];
  try{held=JSON.parse(localStorage.getItem(HOLD_KEY)||'[]')}catch(e){held=[]}
  const persistHeld=()=>{try{localStorage.setItem(HOLD_KEY,JSON.stringify(held))}catch(e){}};
- const total=()=>counterCart.reduce((s,x)=>s+Number(x.quantity)*Number(x.unit_price),0);
+ const previousBalance=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim(),amount=Number(raw);return raw&&Number.isFinite(amount)&&amount>0?amount:0};
+ const total=()=>counterCart.reduce((s,x)=>s+Number(x.quantity)*Number(x.unit_price),0)+previousBalance();
+ const billItems=()=>{const items=counterCart.map(x=>({product_id:x.product_id,product_name:x.product_name,unit:x.unit,quantity:x.quantity,unit_price:x.unit_price,is_custom:x.is_custom}));const due=previousBalance();if(due>0)items.push({product_id:null,product_name:'Pichla Bakaya',unit:'₹',quantity:1,unit_price:due,is_custom:true});return items};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const n=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0};
 
@@ -99,8 +101,8 @@
  }
  $('holdCounterBill').onclick=()=>{
   if(!counterCart.length){msg('counterMsg','Hold karne ke liye bill mein items add karein.');return}
-  held.unshift({at:new Date().toISOString(),name:$('counterCustomerName').value,mobile:$('counterCustomerMobile').value,method:pay.value,status:$('counterPaymentStatus').value,breakdown:pay.value==='split'?breakdown():[],notes:$('counterNotes').value,items:counterCart.map(x=>({...x})),total:total()});
-  persistHeld();counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');splitBox.classList.add('hidden');renderHeld();
+  held.unshift({at:new Date().toISOString(),name:$('counterCustomerName').value,mobile:$('counterCustomerMobile').value,method:pay.value,status:$('counterPaymentStatus').value,breakdown:pay.value==='split'?breakdown():[],notes:$('counterNotes').value,items:counterCart.map(x=>({...x})),previous_balance:previousBalance(),total:total()});
+  persistHeld();counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');splitBox.classList.add('hidden');renderHeld();
  const updatePendingCount=()=>{let count=0;try{count=JSON.parse(localStorage.getItem('yks_counter_pending_bills_v1')||'[]').length+JSON.parse(localStorage.getItem(SPLIT_QUEUE_KEY)||'[]').length}catch(e){}const el=$('counterPendingCount');if(el)el.textContent=count+' pending';const hint=$('counterSyncHint');if(hint)hint.textContent=count?' '+count+' bills device par queued hain. Sync button dabayein ya internet aane par automatic sync hoga.':'Koi pending bill nahi hai.'};
  updatePendingCount();
  $('syncPendingCounterBillsBtn')?.addEventListener('click',async()=>{const b=$('syncPendingCounterBillsBtn');b.disabled=true;b.textContent='Syncing...';try{await syncPendingCounterBills();await syncSplit();updatePendingCount();msg('counterMsg','Pending bills sync check complete.',true)}catch(e){msg('counterMsg','Sync abhi complete nahi hua: '+(e.message||'Internet check karein.'))}finally{b.disabled=false;b.textContent='Sync Pending Bills Now';updatePendingCount()}});
@@ -110,7 +112,7 @@
  };
  holdBox.addEventListener('click',e=>{
   const r=e.target.closest('[data-resume-hold]'),d=e.target.closest('[data-delete-hold]');
-  if(r){if(counterCart.length&&!confirm('Current bill replace karke held bill resume karein?'))return;const i=Number(r.dataset.resumeHold),b=held[i];if(!b)return;counterCart=b.items.map(x=>({...x}));$('counterCustomerName').value=b.name||'';$('counterCustomerMobile').value=b.mobile||'';$('counterNotes').value=b.notes||'';pay.value=b.method||'cash';$('counterPaymentStatus').value=b.status||'paid';['cash','upi','card','credit'].forEach(m=>{const input=$('split'+m.charAt(0).toUpperCase()+m.slice(1)+'Amount');if(input)input.value=String((b.breakdown||[]).find(x=>x.method===m)?.amount||0)});held.splice(i,1);persistHeld();renderCounterCart();updateSplit();renderHeld();msg('counterMsg','Held bill resume ho gaya.',true)}
+  if(r){if(counterCart.length&&!confirm('Current bill replace karke held bill resume karein?'))return;const i=Number(r.dataset.resumeHold),b=held[i];if(!b)return;counterCart=b.items.map(x=>({...x}));$('counterPreviousBalance').value=Number(b.previous_balance||0)>0?String(b.previous_balance):'';$('counterCustomerName').value=b.name||'';$('counterCustomerMobile').value=b.mobile||'';$('counterNotes').value=b.notes||'';pay.value=b.method||'cash';$('counterPaymentStatus').value=b.status||'paid';['cash','upi','card','credit'].forEach(m=>{const input=$('split'+m.charAt(0).toUpperCase()+m.slice(1)+'Amount');if(input)input.value=String((b.breakdown||[]).find(x=>x.method===m)?.amount||0)});held.splice(i,1);persistHeld();renderCounterCart();updateSplit();renderHeld();msg('counterMsg','Held bill resume ho gaya.',true)}
   if(d){held.splice(Number(d.dataset.deleteHold),1);persistHeld();renderHeld()}
  });
  renderHeld();
@@ -150,16 +152,16 @@
   if(!counterCart.length){msg('counterMsg','Bill mein pehle item add karein.');return}
   const s=updateSplit();if(!s?.valid){msg('counterMsg','Kam se kam do payment methods add karein aur total bill ke barabar rakhein.');return}
   const btn=$('saveCounterSale');btn.disabled=true;btn.textContent='Saving split bill...';
-  const id=crypto.randomUUID(),items=counterCart.map(x=>({product_id:x.product_id,product_name:x.product_name,unit:x.unit,quantity:x.quantity,unit_price:x.unit_price,is_custom:x.is_custom}));
+  const id=crypto.randomUUID(),items=billItems();
   const b={client_bill_id:id,customer_name:$('counterCustomerName').value.trim()||null,customer_mobile:$('counterCustomerMobile').value.trim()||null,notes:$('counterNotes').value.trim()||null,items,payment_breakdown:s.rows};
-  const receiptItems=counterCart.map(x=>({...x,line_total:Number(x.quantity)*Number(x.unit_price)})),billTotal=total();
+  const receiptItems=billItems().map(x=>({...x,line_total:Number(x.quantity)*Number(x.unit_price)})),billTotal=total();
   try{
-   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit'||x.method==='upi')?'pending':'paid',total:billTotal,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
+   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit'||x.method==='upi')?'pending':'paid',total:billTotal,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
    else{
     const {data,error}=await supabase.rpc('create_counter_sale_split',{p_client_bill_id:id,p_customer_name:b.customer_name,p_customer_mobile:b.customer_mobile,p_notes:b.notes,p_items:items,p_payment_breakdown:s.rows});
     if(error)throw error;
     showCounterReceipt({counter_number:data.counter_number,created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:data.payment_status,total:data.total,notes:b.notes,payment_breakdown:s.rows},receiptItems);
-    counterCart=[];renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill #'+data.counter_number+' save ho gaya.',true);
+    counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill #'+data.counter_number+' save ho gaya.',true);
    }
   }catch(e){msg('counterMsg','Split bill save nahi hua: '+(e.message||'Try again.'))}
   finally{btn.disabled=false;btn.textContent='Save Bill & Generate Receipt'}
