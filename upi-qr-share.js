@@ -51,7 +51,8 @@ function addShareableUpiQrTools() {
       const customer = byId('upiQrCustomerName').value.trim();
       const purpose = byId('upiQrPurpose').value.trim();
       const qrModule = await window.getQRCode();
-      const transactionNote = ([purpose, customer].filter(Boolean).join(' - ') || 'Yaseen Kirana Store Payment').slice(0, 80);\n      const uri = 'upi://pay?' + new URLSearchParams({ pa: settings.upi_id, pn: settings.payee_name || 'Yaseen Kirana Store', am: amount.toFixed(2), cu: 'INR', tn: transactionNote }).toString();
+      const transactionNote = ([purpose, customer].filter(Boolean).join(' - ') || 'Yaseen Kirana Store Payment').slice(0, 80);
+      const uri = 'upi://pay?' + new URLSearchParams({ pa: settings.upi_id, pn: settings.payee_name || 'Yaseen Kirana Store', am: amount.toFixed(2), cu: 'INR', tn: transactionNote }).toString();
       const qrCanvas = document.createElement('canvas');
       await qrModule.toCanvas(qrCanvas, uri, {
         width: 900,
