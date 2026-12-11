@@ -481,7 +481,7 @@ Object.defineProperties(window,{
  syncPendingCounterBills:{configurable:true,value:syncPendingCounterBills},
  msg:{configurable:true,value:msg}
 });
-const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){console.error('Admin dashboard startup:',e);msg('loginMsg','Login session active hai, lekin dashboard start nahi hua: '+(e?.message||'Unknown error')+'. Dobara Secure Login dabayein.')}}
+;(async()=>{const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){console.error('Admin dashboard startup:',e);msg('loginMsg','Login session active hai, lekin dashboard start nahi hua: '+(e?.message||'Unknown error')+'. Dobara Secure Login dabayein.')}}})().catch(e=>{console.error('Admin session initialization:',e);msg('loginMsg','Admin session initialize nahi hua: '+(e?.message||'Unknown error'))});
 </script><script type="module" src="/upi-qr-share.js"></script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script><script type="module">
 /* Independent login fallback: keep the login button responsive even if the dashboard module fails to initialize. */
 import { createClient as createLoginClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
