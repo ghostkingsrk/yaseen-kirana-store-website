@@ -127,7 +127,13 @@
 <div class="form-actions" style="margin-top:16px"><button class="btn" id="saveThemeBtn" type="button">Save & Apply Theme</button><button class="btn light" id="resetThemeBtn" type="button">Reset Default</button></div>
 <div id="themeMsg" class="status" role="status"></div>
 </section><section id="cashbook" class="panel tab hidden"><h2>Daily Cashbook</h2><p class="muted">Opening galla + aaj ka kharcha aur closing galla se actual daily sale calculate hogi. Formula: Closing cash + kharcha − opening cash.</p><div class="grid"><div><label for="cashbookDate">Business Date</label><input id="cashbookDate" type="date"></div><div><label>Opening Galla (₹)</label><input id="cashbookOpening" type="number" min="0" step="0.01" value="0"></div><div><label>Closing Galla (₹)</label><input id="cashbookClosing" type="number" min="0" step="0.01" placeholder="Din ke end mein cash count karein"></div></div><div class="stats" style="margin:14px 0"><div class="stat">Opening Cash<strong id="cashbookOpeningSummary">₹0</strong></div><div class="stat">Total Kharcha<strong id="cashbookExpenseSummary">₹0</strong></div><div class="stat" style="grid-column:span 2">Actual Daily Sale<strong id="cashbookSaleSummary">Closing cash save karein</strong></div></div><div class="form-actions"><button class="btn gold" id="cashbookSaveClosing" type="button">Save Closing Cash</button><button class="btn light" id="cashbookRefresh" type="button">Refresh</button></div><div class="notice">Naye din ka opening cash pichhle saved din ke closing galle se automatically aayega. Pehle din ka opening cash manually bharein.</div><h3>Add Kharcha Entry</h3><form id="cashbookExpenseForm"><div class="grid"><div><label for="cashbookCategory">Kharcha ka naam / Category</label><input id="cashbookCategory" required value="Stock Purchase" placeholder="Shakkar purchase"></div><div><label for="cashbookDescription">Details (optional)</label><input id="cashbookDescription" placeholder="50 kg shakkar supplier se"></div><div><label for="cashbookAmount">Amount (₹)</label><input id="cashbookAmount" type="number" min="0.01" step="0.01" required></div></div><div class="form-actions"><button class="btn gold" id="cashbookAddExpense" type="submit">＋ Add Kharcha</button></div></form><h3>Expense Entries</h3><div id="cashbookExpenseList" class="muted">Loading...</div><div id="cashbookMsg" class="status" role="status"></div></section></main></div>
-<div id="billEditorModal" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:100;align-items:center;justify-content:center;padding:12px"><div class="panel" style="width:100%;max-width:680px;max-height:90vh;overflow:auto;margin:0"><div class="row"><h2>Edit Customer Bill</h2><button class="btn light tiny" id="closeBillEditor">Close ✕</button></div><p id="billEditorOrderLabel" class="muted"></p><div id="billEditorRows"></div><button class="btn light" id="addBillItem" type="button">+ Add item</button><label>Change note</label><input id="billEditorReason" placeholder="Reason for bill revision"><div class="notice" id="billEditorTotal"></div><button class="btn gold" id="saveEditedBill" type="button">Save revised bill</button><div id="billEditorMsg" class="status"></div></div></div><script type="module">
+<div id="billEditorModal" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:100;align-items:center;justify-content:center;padding:12px"><div class="panel" style="width:100%;max-width:680px;max-height:90vh;overflow:auto;margin:0"><div class="row"><h2>Edit Customer Bill</h2><button class="btn light tiny" id="closeBillEditor">Close ✕</button></div><p id="billEditorOrderLabel" class="muted"></p><div id="billEditorRows"></div><button class="btn light" id="addBillItem" type="button">+ Add item</button><label>Change note</label><input id="billEditorReason" placeholder="Reason for bill revision"><div class="notice" id="billEditorTotal"></div><button class="btn gold" id="saveEditedBill" type="button">Save revised bill</button><div id="billEditorMsg" class="status"></div></div></div><script>
+/* Capture module startup failures so admin login never hides the real dashboard error. */
+window.__adminModuleInitError='';
+window.addEventListener('error',e=>{window.__adminModuleInitError=e.message||e.error?.message||'Unknown JavaScript error';});
+window.addEventListener('unhandledrejection',e=>{window.__adminModuleInitError=e.reason?.message||String(e.reason||'Unhandled promise rejection');});
+</script>
+<script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');window.__storeSupabase=supabase;window.supabase=supabase;
 let qrCodeModulePromise=null;async function getQRCode(){if(!qrCodeModulePromise)qrCodeModulePromise=import('https://esm.sh/qrcode@1.5.4').then(m=>m.default||m).catch(e=>{qrCodeModulePromise=null;throw new Error('QR library load nahi hui: '+(e.message||e))});return qrCodeModulePromise}
@@ -504,8 +510,17 @@ if(loginButton){
     const {data:isAdmin,error:permissionError}=await loginClient.rpc('is_store_admin');
     if(permissionError)throw new Error('Admin permission verify nahi hui: '+permissionError.message);
     if(isAdmin!==true){await loginClient.auth.signOut();throw new Error('Is email ko admin access nahi mila.');}
-    if(status)status.textContent='Admin verified. Dashboard khul raha hai...';
-    window.location.reload();
+    if(status)status.textContent='Admin verified. Dashboard module initialize hone ka wait kar rahe hain...';
+    const readyAt=Date.now();
+    while(typeof window.__adminLoginWithDashboard!=='function'&&Date.now()-readyAt<8000){
+     await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(typeof window.__adminLoginWithDashboard==='function'){
+     await window.__adminLoginWithDashboard(email,password);
+    }else{
+     const detail=window.__adminModuleInitError?' Details: '+window.__adminModuleInitError:'';
+     throw new Error('Admin verified hai, lekin dashboard ka main script initialize nahi hua. Auto-reload roka gaya hai.'+detail);
+    }
    }
   }catch(error){
    console.error('Independent admin login:',error);
