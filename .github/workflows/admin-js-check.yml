@@ -1,0 +1,61 @@
+name: Admin JavaScript syntax check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - '*.js'
+      - '.github/workflows/admin-js-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - '*.js'
+      - '.github/workflows/admin-js-check.yml'
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse every inline admin script and local admin module
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import { spawnSync } from 'node:child_process';
+
+          const html = fs.readFileSync('admin/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+          for (let i = 0; i < scripts.length; i++) {
+            const attrs = scripts[i][1];
+            const body = scripts[i][2];
+            if (!body.trim()) continue;
+            const file = path.join(os.tmpdir(), `admin-inline-${i}.mjs`);
+            fs.writeFileSync(file, body);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write(`Syntax error in admin/index.html inline script #${i + 1}\\n`);
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(1);
+            }
+            checked++;
+          }
+          const localModules = ['upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js'];
+          for (const file of localModules) {
+            if (!fs.existsSync(file)) continue;
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write(`Syntax error in ${file}\\n`);
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(1);
+            }
+          }
+          console.log(`Parsed ${checked} inline admin scripts and checked local admin modules.`);
+          NODE
