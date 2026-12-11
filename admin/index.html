@@ -397,6 +397,8 @@ function setSalesDateDefaults(){const today=new Date(),from=new Date(today);from
 async function loadSalesReport(){setSalesDateDefaults();const from=$('salesFrom').value,to=$('salesTo').value,el=$('salesReportResult');if(!from||!to||from>to){el.textContent='Valid From aur To date select karein.';return}el.textContent='Sales report calculate ho rahi hai...';$('loadSalesReport').disabled=true;try{const {data,error}=await supabase.rpc('admin_get_sales_report',{p_from:from,p_to:to});if(error)throw error;const r=data||{},money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});const daily=(r.daily||[]).map(d=>'<tr><td>'+new Date(d.report_date+'T00:00:00').toLocaleDateString('en-IN')+'</td><td>'+d.orders+'</td><td>'+money(d.revenue)+'</td></tr>').join('');const top=(r.top_products||[]).map(p=>'<tr><td>'+escapeHtml(p.product_name)+'</td><td>'+Number(p.quantity)+'</td><td>'+money(p.revenue)+'</td></tr>').join('');const profitComplete=Number(r.missing_cost_lines||0)===0;el.innerHTML='<div class="stats"><div class="stat">Paid Sales<strong>'+money(r.revenue)+'</strong></div><div class="stat">Paid Orders<strong>'+Number(r.order_count||0)+'</strong></div><div class="stat">Average Bill<strong>'+money(r.average_order)+'</strong></div><div class="stat">Gross Profit Estimate<strong>'+money(r.gross_profit_estimate)+'</strong></div></div><div class="notice" style="margin:12px 0">'+(profitComplete?'Profit estimate mein sabhi item costs available hain.':'Profit estimate incomplete hai: '+Number(r.missing_cost_lines)+' item line(s) ki purchase cost missing hai. Product edit karke Purchase Cost bharein; missing cost ko zero profit nahi maana gaya.')+' Profit estimate product gross margin hai; rent, salaries, tax aur other expenses include nahi hain. Purane orders ki missing cost, product ki current purchase cost se estimate ho sakti hai.</div><h3>Daily Sales</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Paid Bills</th><th>Sales</th></tr></thead><tbody>'+(daily||'<tr><td colspan="3">No paid sales</td></tr>')+'</tbody></table></div><h3 style="margin-top:20px">Top Selling Products</h3><div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Sales</th></tr></thead><tbody>'+(top||'<tr><td colspan="3">No item sales</td></tr>')+'</tbody></table></div><p class="hint">Report mein paid online orders aur paid offline counter bills shamil hain. Cancelled online orders exclude hain. Delivery charge revenue alag se ₹'+Number(r.delivery_revenue||0).toFixed(2)+' hai.</p>'}catch(e){el.textContent='Sales report load nahi hui: '+(e.message||'Try again.')}finally{$('loadSalesReport').disabled=false}}
 $('loadSalesReport').onclick=loadSalesReport;
 async function showDashboard(user){msg('loginMsg','Admin access verify ho raha hai...');await withTimeout(checkAdmin(user),'Admin access check');$('loginBox').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');msg('loginMsg','');const tasks=[['Products/Categories',loadAll],['Inventory settings',loadInventorySettings],['Delivery settings',loadDeliverySettings],['Shop control',loadShopControl],['UPI settings',loadPaymentSettings],['Counter bills',loadCounterHistory],['Customer orders',loadOrders],['Customer complaints',loadComplaints],['Notification history',loadAdminNotifications],['Website theme',loadThemeEditor]];for(const [label,fn] of tasks){try{await withTimeout(fn(),label,15000)}catch(e){console.error(label,e);const target=label==='Customer orders'?'ordersList':label==='Inventory settings'?'inventoryMsg':label==='Delivery settings'?'deliverySummary':label==='UPI settings'?'paymentMsg':label==='Products/Categories'?'productMsg':'counterHistory';if($(target))$(target).textContent=label+' load nahi hua: '+e.message}}const targetOrder=new URLSearchParams(location.search).get('order');if(targetOrder){document.querySelector('[data-tab="orders"]')?.click();setTimeout(()=>document.querySelector('[data-order-id="'+targetOrder+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),350)}if(ordersRefreshTimer)clearInterval(ordersRefreshTimer);ordersRefreshTimer=setInterval(()=>{if(!$('dashboard').classList.contains('hidden')){loadOrders().catch(e=>console.error(e));if(!$('notificationHistory').classList.contains('hidden'))loadAdminNotifications().catch(e=>console.error(e))}},15000)}
+/* Share the existing authenticated dashboard flow with the fallback button handler. */
+window.__adminLoginWithDashboard=async(email,password)=>{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw new Error('Login user details nahi mile.');await showDashboard(data.user)};
 
 $('logout').onclick=async()=>{await supabase.auth.signOut();location.reload()};
 const quickFeatureIcons={cashbook:'📒',shopControl:'🏪',products:'🛍️',categories:'🗂️',banners:'🖼️',offers:'🎁',notifications:'📣',delivery:'🚚',payment:'💳',counter:'🧾',orders:'📦',complaints:'📝',notificationHistory:'🔔',inventory:'📊',salesReport:'📈',theme:'🎨'};
@@ -473,7 +475,7 @@ Object.defineProperties(window,{
  syncPendingCounterBills:{configurable:true,value:syncPendingCounterBills},
  msg:{configurable:true,value:msg}
 });
-const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){await supabase.auth.signOut();msg('loginMsg',e.message)}}
+const {data:{session}}=await supabase.auth.getSession();if(session){try{await showDashboard(session.user)}catch(e){console.error('Admin dashboard startup:',e);msg('loginMsg','Login session active hai, lekin dashboard start nahi hua: '+(e?.message||'Unknown error')+'. Dobara Secure Login dabayein.')}}
 </script><script type="module" src="/upi-qr-share.js"></script><script type="module" src="/counter-pos.js"></script><script type="module" src="/counter-packing.js"></script><script type="module" src="/cashbook.js"></script><script type="module" src="/fcm-client.js"></script><script type="module">
 /* Independent login fallback: keep the login button responsive even if the dashboard module fails to initialize. */
 import { createClient as createLoginClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
@@ -491,14 +493,20 @@ if(loginButton){
   loginButton.disabled=true;loginButton.textContent='Please wait...';
   if(status)status.textContent='Secure sign-in ho raha hai...';
   try{
-   const {data,error}=await loginClient.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   if(!data?.session)throw new Error('Login session nahi bani. Dobara try karein.');
-   const {data:isAdmin,error:permissionError}=await loginClient.rpc('is_store_admin');
-   if(permissionError)throw new Error('Admin permission verify nahi hui: '+permissionError.message);
-   if(isAdmin!==true){await loginClient.auth.signOut();throw new Error('Is email ko admin access nahi mila.');}
-   if(status)status.textContent='Admin verified. Dashboard khul raha hai...';
-   window.location.reload();
+   if(typeof window.__adminLoginWithDashboard==='function'){
+    if(status)status.textContent='Secure sign-in aur dashboard verify ho raha hai...';
+    await window.__adminLoginWithDashboard(email,password);
+   }else{
+    /* Last-resort recovery only if the dashboard module did not initialize. */
+    const {data,error}=await loginClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    if(!data?.session)throw new Error('Login session nahi bani. Dobara try karein.');
+    const {data:isAdmin,error:permissionError}=await loginClient.rpc('is_store_admin');
+    if(permissionError)throw new Error('Admin permission verify nahi hui: '+permissionError.message);
+    if(isAdmin!==true){await loginClient.auth.signOut();throw new Error('Is email ko admin access nahi mila.');}
+    if(status)status.textContent='Admin verified. Dashboard khul raha hai...';
+    window.location.reload();
+   }
   }catch(error){
    console.error('Independent admin login:',error);
    if(status)status.textContent=error?.message||'Login nahi ho paya. Dobara try karein.';
