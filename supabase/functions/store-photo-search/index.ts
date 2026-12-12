@@ -8,7 +8,6 @@ const corsHeaders = {
 };
 const MAX_REQUEST_BYTES = 7_500_000;
 const MAX_IMAGE_BASE64_CHARS = 7_000_000;
-const RATE_LIMIT_PER_MINUTE = 6;
 const enc = new TextEncoder();
 
 function json(status: number, body: Record<string, unknown>) {
