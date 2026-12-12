@@ -321,7 +321,7 @@ $('counterPaymentMethod').onchange=()=>{if(['upi','credit'].includes($('counterP
 
 
 let editingFestivalId=null,festivalAdminRows=[];
-function renderFestivalProductOptions(selected=[]){const el=$('festivalProducts');if(!el)return;const keep=new Set(selected);el.innerHTML=products.map(p=>'<option value="'+p.id+'" '+(keep.has(p.id)?'selected':'')+'>'+escapeHtml(p.name_en||p.name_hi)+(p.brand?' · '+escapeHtml(p.brand):'')+' · ₹'+Number(p.price||0).toFixed(2)+'</option>').join('')}
+function renderFestivalProductOptions(selected=[]){const el=$('festivalProducts');if(!el)return;const keep=new Set(selected);el.innerHTML=products.filter(p=>p.is_available).map(p=>'<option value="'+p.id+'" '+(keep.has(p.id)?'selected':'')+'>'+escapeHtml(p.name_en||p.name_hi)+(p.brand?' · '+escapeHtml(p.brand):'')+' · ₹'+Number(p.price||0).toFixed(2)+'</option>').join('')}
 function resetFestivalForm(){editingFestivalId=null;$('festivalForm').reset();$('festivalActive').checked=true;$('saveFestivalBtn').textContent='Save Festival Campaign';$('cancelFestivalEdit').classList.add('hidden');renderFestivalProductOptions()}
 let whatsappDraftItems=[],whatsappSlotEnabled=false,whatsappSlots=[];
 function whatsappNormalize(s){return String(s||'').normalize('NFKC').toLocaleLowerCase('hi-IN').replace(/[.,/#!$%^&*;:{}=\-_~()\[\]\\]/g,' ').replace(/\s+/g,' ').trim()}
