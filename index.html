@@ -107,7 +107,7 @@ let cart=JSON.parse(localStorage.getItem('yaseen_cart')||'[]');
 let wishlistIds=JSON.parse(localStorage.getItem('yaseen_wishlist')||'[]').filter(x=>typeof x==='string');
 let myOrderIds=JSON.parse(localStorage.getItem('yaseen_my_order_ids')||'[]');
 let customerOrderAccessKey=localStorage.getItem('yaseen_customer_order_access_key_v1')||'';
-let customerOrderAccessBoundIds=JSON.parse(localStorage.getItem('yaseen_customer_order_access_bound_ids_v1')||'[]');
+let customerOrderAccessBoundIds=JSON.parse(localStorage.getItem('yaseen_customer_order_access_bound_ids_v1')||'[]');if(!Array.isArray(customerOrderAccessBoundIds))customerOrderAccessBoundIds=[];
 function ensureCustomerOrderAccessKey(){if(!customerOrderAccessKey){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);customerOrderAccessKey=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('yaseen_customer_order_access_key_v1',customerOrderAccessKey)}return customerOrderAccessKey}
 let deliverySettings={delivery_enabled:true,delivery_charge:20,free_delivery_minimum:800,minimum_order_amount:null};
 let shopControl={shop_open:true,delivery_orders_enabled:true,pickup_orders_enabled:true,schedule_enabled:false,busy_mode:false,extra_prep_minutes:0};
