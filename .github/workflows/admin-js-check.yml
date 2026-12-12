@@ -2,7 +2,7 @@ name: Storefront and Admin JavaScript syntax check
 
 on:
   push:
-    branches: [main, feature/kirana-smart-shopping]
+    branches: [main]
     paths:
       - 'admin/**'
       - 'index.html'
