@@ -35,6 +35,8 @@ jobs:
           const customer = fs.readFileSync('index.html', 'utf8');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
           const bill = fs.readFileSync('bill.html', 'utf8');
+          const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
+          const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
             ['admin product brand field', admin, 'name="brand"'],
@@ -45,6 +47,12 @@ jobs:
             ['customer order-linked feedback', customer, 'id="feedbackOrder"'],
             ['customer orders use saved secure access', customer, "get_customer_store_orders_secure"],
             ['customer order access binding', customer, "bind_customer_order_access"],
+            ['customer notifications require device access', customer, "access_key:ensureCustomerOrderAccessKey()"],
+            ['customer complaint history requires device access', customer, "body:{action:'customer-list',mobile,order_number:order.order_number,access_key:ensureCustomerOrderAccessKey()}"],
+            ['customer complaint photo requires device access', customer, "fd.append('access_key',ensureCustomerOrderAccessKey())"],
+            ['notification function verifies saved orders', notifications, 'get_customer_store_orders_secure'],
+            ['notification list scopes authorized orders', notifications, '.in("order_id", ids)'],
+            ['complaint function verifies saved orders', complaints, 'get_customer_store_orders_secure'],
             ['customer cancel uses secure access', customer, "customer_cancel_store_order_secure"],
             ['feedback order id submission', customer, "p_order_id:$('feedbackOrder').value||null"],
             ['customer checkout slots', customer, 'id="checkoutSlotSelect"'],
@@ -64,6 +72,8 @@ jobs:
             ['photo search function', customer, "store-photo-search"],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
+          if (customer.includes("body:{action:'list-customer',mobile}")) throw new Error('Customer notifications must use device-bound order access.');
+          if (customer.includes("body:{action:'customer-list',mobile,order_number:order.order_number}")) throw new Error('Customer complaint history must use device-bound order access.');
           if (customer.includes("supabase.rpc('customer_cancel_store_order',")) throw new Error('Phone-only order cancellation must not be used by the customer website.');
           const missing = checks.filter(([, source, needle]) => !source.includes(needle)).map(([name]) => name);
           if (missing.length) {
