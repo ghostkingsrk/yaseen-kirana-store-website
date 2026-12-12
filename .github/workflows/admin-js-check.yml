@@ -31,7 +31,7 @@ jobs:
           import { spawnSync } from 'node:child_process';
 
           const html = fs.readFileSync('admin/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (let i = 0; i < scripts.length; i++) {
             const attrs = scripts[i][1];
@@ -41,7 +41,7 @@ jobs:
             fs.writeFileSync(file, body);
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
             if (result.status !== 0) {
-              process.stderr.write(`Syntax error in admin/index.html inline script #${i + 1}\\n`);
+              process.stderr.write(`Syntax error in admin/index.html inline script #${i + 1}\n`);
               process.stderr.write(result.stderr || result.stdout);
               process.exit(1);
             }
@@ -52,7 +52,7 @@ jobs:
             if (!fs.existsSync(file)) continue;
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
             if (result.status !== 0) {
-              process.stderr.write(`Syntax error in ${file}\\n`);
+              process.stderr.write(`Syntax error in ${file}\n`);
               process.stderr.write(result.stderr || result.stdout);
               process.exit(1);
             }
