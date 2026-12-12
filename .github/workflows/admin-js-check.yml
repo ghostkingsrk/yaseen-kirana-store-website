@@ -63,6 +63,8 @@ jobs:
             ['festival save RPC', admin, "admin_save_store_festival_campaign"],
             ['photo search function', customer, "store-photo-search"],
           ];
+          if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
+          if (customer.includes("supabase.rpc('customer_cancel_store_order',")) throw new Error('Phone-only order cancellation must not be used by the customer website.');
           const missing = checks.filter(([, source, needle]) => !source.includes(needle)).map(([name]) => name);
           if (missing.length) {
             console.error('Missing required feature controls:', missing.join(', '));
