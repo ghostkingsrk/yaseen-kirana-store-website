@@ -15,6 +15,7 @@ on:
       - 'admin/**'
       - 'index.html'
       - '*.js'
+      - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
 
 jobs:
