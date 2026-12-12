@@ -37,6 +37,7 @@ jobs:
           const bill = fs.readFileSync('bill.html', 'utf8');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
+            ['admin product brand field', admin, 'id="productBrand"'],
             ['customer budget filter', customer, 'id="customBudgetInput"'],
             ['customer photo search', customer, 'id="photoSearchInput"'],
             ['customer festival mode', customer, 'id="festivalCampaigns"'],
@@ -47,6 +48,7 @@ jobs:
             ['admin feedback manager', admin, 'id="feedbackList"'],
             ['admin festival manager', admin, 'id="festivalForm"'],
             ['admin WhatsApp import', admin, 'id="whatsappRawMessage"'],
+            ['WhatsApp pack option picker', admin, 'data-wa-option'],
             ['bill slot display', bill, "$('address').textContent"],
             ['WhatsApp order RPC', admin, "admin_create_whatsapp_order"],
             ['festival save RPC', admin, "admin_save_store_festival_campaign"],
