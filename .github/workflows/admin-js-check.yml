@@ -42,6 +42,8 @@ jobs:
             ['customer photo search', customer, 'id="photoSearchInput"'],
             ['customer festival mode', customer, 'id="festivalCampaigns"'],
             ['customer feedback form', customer, 'id="feedbackForm"'],
+            ['customer order-linked feedback', customer, 'id="feedbackOrder"'],
+            ['feedback order id submission', customer, "p_order_id:$('feedbackOrder').value||null"],
             ['customer checkout slots', customer, 'id="checkoutSlotSelect"'],
             ['customer loose weight estimate', customer, 'id="detailCustomEstimate"'],
             ['customer quick weight presets', customer, 'data-quick-weight'],
