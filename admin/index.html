@@ -206,6 +206,7 @@ async function loadDeliverySlotManager(){
  ]);
  if(settings.error)throw settings.error;if(slots.error)throw slots.error;
  const s=settings.data||{enabled:false,advance_days:7};
+ const maxDate=new Date(today+'T00:00:00Z');maxDate.setUTCDate(maxDate.getUTCDate()+Number(s.advance_days||7));$('slotDate').max=maxDate.toISOString().slice(0,10);
  $('slotSchedulingEnabled').checked=!!s.enabled;$('slotAdvanceDays').value=s.advance_days||7;
  const rows=slots.data||[];
  $('deliverySlotList').innerHTML=rows.length?rows.map(x=>'<div class="row" style="padding:9px 0;border-bottom:1px solid #eee"><div style="flex:1"><b>'+escapeHtml(x.order_type==='pickup'?'Store Pickup':'Home Delivery')+' · '+new Date(x.slot_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'</b><small>'+escapeHtml(slotAdminTime(x.start_time))+' – '+escapeHtml(slotAdminTime(x.end_time))+' · Capacity '+Number(x.capacity)+' · '+(x.is_active?'Active':'Inactive')+'</small></div><div class="actions"><button type="button" class="btn tiny '+(x.is_active?'light':'gold')+'" data-slot-toggle="'+x.id+'" data-next-active="'+(!x.is_active)+'">'+(x.is_active?'Deactivate':'Activate')+'</button></div></div>').join(''):'Abhi upcoming slots nahi hain.';
