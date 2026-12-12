@@ -37,7 +37,7 @@ jobs:
           const bill = fs.readFileSync('bill.html', 'utf8');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
-            ['admin product brand field', admin, 'id="productBrand"'],
+            ['admin product brand field', admin, 'name="brand"'],
             ['customer budget filter', customer, 'id="customBudgetInput"'],
             ['customer photo search', customer, 'id="photoSearchInput"'],
             ['customer festival mode', customer, 'id="festivalCampaigns"'],
