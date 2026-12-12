@@ -28,6 +28,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify required shopping feature controls
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const customer = fs.readFileSync('index.html', 'utf8');
+          const admin = fs.readFileSync('admin/index.html', 'utf8');
+          const bill = fs.readFileSync('bill.html', 'utf8');
+          const checks = [
+            ['customer brand filter', customer, 'id="brandFilter"'],
+            ['customer budget filter', customer, 'id="customBudgetInput"'],
+            ['customer photo search', customer, 'id="photoSearchInput"'],
+            ['customer festival mode', customer, 'id="festivalCampaigns"'],
+            ['customer feedback form', customer, 'id="feedbackForm"'],
+            ['customer checkout slots', customer, 'id="checkoutSlotSelect"'],
+            ['customer loose weight estimate', customer, 'id="detailCustomEstimate"'],
+            ['admin slot manager', admin, 'id="slotCreateForm"'],
+            ['admin feedback manager', admin, 'id="feedbackList"'],
+            ['admin festival manager', admin, 'id="festivalForm"'],
+            ['admin WhatsApp import', admin, 'id="whatsappRawMessage"'],
+            ['bill slot display', bill, "$('address').textContent"],
+            ['WhatsApp order RPC', admin, "admin_create_whatsapp_order"],
+            ['festival save RPC', admin, "admin_save_store_festival_campaign"],
+            ['photo search function', customer, "store-photo-search"],
+          ];
+          const missing = checks.filter(([, source, needle]) => !source.includes(needle)).map(([name]) => name);
+          if (missing.length) {
+            console.error('Missing required feature controls:', missing.join(', '));
+            process.exit(1);
+          }
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
+          NODE
       - name: Parse all storefront and admin inline scripts
         run: |
           node --input-type=module <<'NODE'
