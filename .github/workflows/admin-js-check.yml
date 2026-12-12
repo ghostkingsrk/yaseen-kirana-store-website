@@ -2,9 +2,10 @@ name: Admin JavaScript syntax check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/kirana-smart-shopping]
     paths:
       - 'admin/**'
+      - 'index.html'
       - '*.js'
       - '.github/workflows/admin-js-check.yml'
   pull_request:
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Parse every inline admin script and local admin module
+      - name: Parse customer/admin inline scripts and local JavaScript modules
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -57,5 +58,5 @@ jobs:
               process.exit(1);
             }
           }
-          console.log(`Parsed ${checked} inline admin scripts and checked local admin modules.`);
+          console.log(`Parsed ${checked} customer/admin inline scripts and checked local JavaScript modules.`);
           NODE
