@@ -6,6 +6,7 @@ on:
     paths:
       - 'admin/**'
       - 'index.html'
+      - 'bill.html'
       - '*.js'
       - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'admin/**'
       - 'index.html'
+      - 'bill.html'
       - '*.js'
       - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
@@ -35,7 +37,7 @@ jobs:
           import { spawnSync } from 'node:child_process';
 
           let checked = 0;
-          for (const htmlPath of ['index.html', 'admin/index.html']) {
+          for (const htmlPath of ['index.html', 'admin/index.html', 'bill.html']) {
             const html = fs.readFileSync(htmlPath, 'utf8');
             const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
             for (let i = 0; i < scripts.length; i++) {
