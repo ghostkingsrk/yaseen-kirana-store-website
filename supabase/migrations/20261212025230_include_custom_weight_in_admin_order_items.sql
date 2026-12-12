@@ -1,0 +1,4 @@
+-- Intentionally retained as a version marker only.
+-- store_order_items does not have a custom_weight_grams column; custom-weight
+-- pricing is represented by the saved unit/quantity/line total. Do not add a
+-- reference to a non-existent column in admin_list_store_orders.

@@ -9,7 +9,7 @@
 
  const weightBox = document.createElement('div');
  weightBox.className = 'pos-extra';
- weightBox.innerHTML = '<b>Weight / Pack Pricing</b><div class="pos-grid"><div><label>Pack / Weight option</label><select id="counterWeightOption"><option value="">Regular quantity / unit</option></select></div><div id="counterCustomWeightWrap" class="hidden"><label>Custom weight (grams)</label><input id="counterCustomWeight" type="number" min="1" step="50" placeholder="e.g. 350"></div></div><div class="hint" id="counterWeightHint">Product select karne par saved weight rates yahan load honge.</div>';
+ weightBox.innerHTML = '<b>Weight / Pack Pricing</b><div class="pos-grid"><div><label>Pack / Weight option</label><select id="counterWeightOption"><option value="">Regular quantity / unit</option></select></div><div id="counterCustomWeightWrap" class="hidden"><label>Custom weight (grams)</label><input id="counterCustomWeight" type="number" min="1" step="50" placeholder="e.g. 350"></div></div><div class="hint" id="counterWeightHint">Product select karne par saved weight rates yahan load honge.</div><div class="hint" id="counterWeightEstimate">Estimated bill amount yahan dikhega.</div>';
  $('counterPricingHint').insertAdjacentElement('beforebegin', weightBox);
 
  const pay = $('counterPaymentMethod');
@@ -69,12 +69,15 @@
    hint.textContent=weightOptions.length||weightPricing?.custom_weight_enabled?'Saved rate use hoga; stock selected weight ke hisaab se deduct hoga.':'Is product ka saved weight rate nahi hai.';
   }catch(e){hint.textContent='Weight rates load nahi hue: '+(e.message||'Internet check karein.')}
  }
- $('counterProduct').addEventListener('change',()=>{ $('counterWeightOption').value='';$('counterCustomWeight').value='';loadWeights(); });
+ function renderWeightEstimate(){const selected=$('counterWeightOption').value,qty=Number($('counterProductQty').value)||1;let rate=Number($('counterProductPrice').value)||0,label='Regular item';if(selected==='__custom__'){const grams=Number($('counterCustomWeight').value),cfg=weightPricing,min=Number(cfg?.custom_weight_min_grams||1),max=cfg?.custom_weight_max_grams==null?Infinity:Number(cfg.custom_weight_max_grams),step=Number(cfg?.custom_weight_step_grams||1);if(!Number.isInteger(grams)||grams<min||grams>max||(grams-min)%step!==0){$('counterWeightEstimate').textContent='Allowed weight: '+min+'g'+(Number.isFinite(max)?'–'+max+'g':'')+' · step '+step+'g';return}rate=Number(cfg.custom_weight_rate_per_kg||0)*grams/1000;label=grams+'g'}else if(selected){const option=weightOptions.find(x=>x.id===selected);if(option){rate=Number(option.price||0);label=option.label}}$('counterWeightEstimate').textContent=label+' · '+qty+' × ₹'+rate.toFixed(2)+' = ₹'+(rate*qty).toFixed(2)}
+ $('counterProduct').addEventListener('change',()=>{ $('counterWeightOption').value='';$('counterCustomWeight').value='';loadWeights().then(renderWeightEstimate); });
  $('counterWeightOption').addEventListener('change',()=>{
   const custom=$('counterWeightOption').value==='__custom__';
   $('counterCustomWeightWrap').classList.toggle('hidden',!custom);
   if(custom&&weightPricing){$('counterCustomWeight').min=String(weightPricing.custom_weight_min_grams||1);$('counterCustomWeight').step=String(weightPricing.custom_weight_step_grams||1);$('counterCustomWeight').max=weightPricing.custom_weight_max_grams||'';}
+  renderWeightEstimate();
  });
+ $('counterCustomWeight').addEventListener('input',renderWeightEstimate);$('counterProductQty').addEventListener('input',renderWeightEstimate);$('counterProductPrice').addEventListener('input',renderWeightEstimate);
  const oldAdd=$('addCounterProduct').onclick;
  $('addCounterProduct').onclick=()=>{
   const selected=$('counterWeightOption').value;
@@ -93,7 +96,7 @@
   $('counterProductPrice').value=price.toFixed(2);$('counterProductUnit').value=unit;
   addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity,unit_price:price,is_custom:false});
   $('counterProductQty').value='1';
-  $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.add('hidden');
+  $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.add('hidden');renderWeightEstimate();
  };
 
  function renderHeld(){
