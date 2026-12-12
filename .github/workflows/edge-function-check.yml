@@ -20,5 +20,9 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check photo search Edge Function
-        run: deno check supabase/functions/store-photo-search/index.ts
+      - name: Type-check all deployed Edge Functions
+        run: |
+          deno check supabase/functions/store-photo-search/index.ts
+          deno check supabase/functions/yaseen-fcm/index.ts
+          deno check supabase/functions/store-notifications/index.ts
+          deno check supabase/functions/store-complaints/index.ts
