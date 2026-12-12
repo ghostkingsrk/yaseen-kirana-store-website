@@ -214,7 +214,7 @@ async function refreshCheckoutSlots(){
  const type=$('checkoutType').value,wrap=$('checkoutSlotWrap'),manual=$('pickupTimeWrap'),select=$('checkoutSlotSelect'),status=$('checkoutSlotStatus');
  select.innerHTML='<option value="">Loading available slots...</option>';status.textContent='Available time slots check ho rahe hain...';
  const from=indiaToday();
- const {data,error}=await supabase.rpc('get_available_store_slots',{p_order_type:type,p_from:from,p_to:addIsoDays(from,7)});
+ const {data,error}=await supabase.rpc('get_available_store_slots',{p_order_type:type,p_from:from});
  if(error)throw error;
  slotSchedulingEnabled=!!data?.enabled;
  availableOrderSlots=Array.isArray(data?.slots)?data.slots:[];
