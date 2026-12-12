@@ -7,6 +7,7 @@ on:
       - 'admin/**'
       - 'index.html'
       - '*.js'
+      - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
   pull_request:
     branches: [main]
