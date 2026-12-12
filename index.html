@@ -149,7 +149,7 @@ function renderProducts(){
   $('searchResults').innerHTML='<div class="search-results-head"><span>Search Results · '+list.length+' product(s)</span><small>'+terms.length+' word(s) searched</small></div><div class="products">'+(list.length?list.map(productCard).join(''):'<div class="empty">“'+esc(searchText)+'” ke liye koi product nahi mila. Dusre words try karein.</div>')+'</div>';
  }else{
   $('products').innerHTML=list.length?list.map(productCard).join(''):'<div class="empty">'+(activeCategory?'Is category mein abhi products available nahi hain.':'Products abhi available nahi hain.')+'</div>';
-  $('productHeading').textContent=activeCategory?(categories.find(c=>c.id===activeCategory)?.name_hi||'Category')+' Products':'Popular Products';
+  $('productHeading').textContent=activeFestivalTitle|| (activeCategory?(categories.find(c=>c.id===activeCategory)?.name_hi||'Category')+' Products':'Popular Products');
   $('clearFilter').classList.toggle('hidden',!activeCategory);
  }
 }
@@ -318,7 +318,7 @@ $('myOrdersForm').onsubmit=async e=>{e.preventDefault();localStorage.setItem('ya
 $('myOrdersResults').addEventListener('click',async e=>{const reorder=e.target.closest('[data-reorder-order]');if(reorder){reorderCustomerOrder(reorder.dataset.reorderOrder);return}const bill=e.target.closest('[data-print-bill]');if(bill){printCustomerInvoice(bill.dataset.printBill);return}const b=e.target.closest('[data-cancel-order]');if(!b)return;if(!confirm('Kya aap is order ko cancel karna chahte hain?'))return;b.disabled=true;const {error}=await supabase.rpc('customer_cancel_store_order',{p_order_id:b.dataset.cancelOrder,p_mobile:$('myOrdersMobile').value.trim()});b.disabled=false;if(error){alert('Cancel nahi hua: '+error.message);return}alert('Order cancel ho gaya.');await showMyOrders()});
 
 $('categories').addEventListener('click',e=>{const el=e.target.closest('[data-category]');if(!el)return;activeCategory=el.dataset.category;searchText='';$('search').value='';renderProducts();$('products').scrollIntoView({behavior:'smooth',block:'start'})});
-$('allCategories').onclick=()=>{activeCategory=null;searchText='';$('search').value='';renderProducts()};
+$('allCategories').onclick=()=>{activeCategory=null;activeFestivalProductIds=null;activeFestivalTitle='';$('festivalFilterNotice').classList.add('hidden');searchText='';$('search').value='';renderProducts()};
 $('clearFilter').onclick=()=>{activeCategory=null;activeFestivalProductIds=null;activeFestivalTitle='';$('festivalFilterNotice').classList.add('hidden');searchText='';$('search').value='';renderProducts()};
 $('search').addEventListener('input',e=>{searchText=e.target.value.trim();activeCategory=null;renderProducts()});
 $('brandFilter').onchange=()=>{brandFilter=$('brandFilter').value;renderProducts()};
