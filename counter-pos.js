@@ -32,7 +32,7 @@
   actions.innerHTML = '<button type="button" class="btn light" id="shareCounterReceiptImage">Share Receipt Image</button><button type="button" class="btn light" id="downloadCounterReceiptImage">Save Receipt Image</button><button type="button" class="btn gold" id="saveCounterReceiptPdf">Save Receipt PDF</button><button type="button" class="btn light" id="printCounterReceiptHtml">Print Receipt</button><button type="button" class="btn light" id="shareCounterReceiptPdf">Share PDF (WhatsApp)</button>';
   $('printCounterReceipt').insertAdjacentElement('beforebegin',actions);
   $('printCounterReceipt').style.display='none';
-  $('saveCounterReceiptPdf').onclick=()=>window.print();
+  // PDF export has its own handler below; printing is a separate action.
  }
 
  const HOLD_KEY='yks_counter_held_bills_v1', SPLIT_QUEUE_KEY='yks_counter_split_pending_v1';
@@ -161,11 +161,11 @@
   const b={client_bill_id:id,customer_name:$('counterCustomerName').value.trim()||null,customer_mobile:$('counterCustomerMobile').value.trim()||null,notes:$('counterNotes').value.trim()||null,items,payment_breakdown:s.rows,previous_balance:previousBalance()};
   const receiptItems=billItems().map(x=>({...x,line_total:Number(x.quantity)*Number(x.unit_price)})),billTotal=total();
   try{
-   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit'||x.method==='upi')?'pending':'paid',total:billTotal,previous_balance:b.previous_balance,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
+   if(!navigator.onLine){const q=readQueue();q.push(b);writeQueue(q);window.showCounterReceipt({counter_number:'LOCAL-'+id.slice(0,6).toUpperCase(),created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:s.rows.some(x=>x.method==='credit'||x.method==='upi')?'pending':'paid',total:billTotal,previous_balance:b.previous_balance,notes:b.notes,payment_breakdown:s.rows},receiptItems);counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill offline safe hai; internet par sync hoga.',true)}
    else{
     const {data,error}=await supabase.rpc('create_counter_sale_split_with_balance',{p_client_bill_id:id,p_customer_name:b.customer_name,p_customer_mobile:b.customer_mobile,p_notes:b.notes,p_items:items,p_payment_breakdown:s.rows,p_previous_balance:b.previous_balance||0});
     if(error)throw error;
-    showCounterReceipt({counter_number:data.counter_number,created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:data.payment_status,total:data.total,previous_balance:data.previous_balance??b.previous_balance,notes:b.notes,payment_breakdown:s.rows},receiptItems);
+    window.showCounterReceipt({counter_number:data.counter_number,created_at:new Date().toISOString(),customer_name:b.customer_name,payment_method:'split',payment_status:data.payment_status,total:data.total,previous_balance:data.previous_balance??b.previous_balance,notes:b.notes,payment_breakdown:s.rows},receiptItems);
     counterCart=[];$('counterPreviousBalance').value='';renderCounterCart();$('counterCustomerName').value='';$('counterCustomerMobile').value='';$('counterNotes').value='';pay.value='cash';['splitCashAmount','splitUpiAmount','splitCardAmount','splitCreditAmount'].forEach(id=>$(id).value='0');updateSplit();msg('counterMsg','Split bill #'+data.counter_number+' save ho gaya.',true);
    }
   }catch(e){msg('counterMsg','Split bill save nahi hua: '+(e.message||'Try again.'))}
@@ -173,32 +173,35 @@
  };
 
  window.enhanceCounterReceipt=async function(sale){
-  const rows=sale.payment_breakdown||[];
-  if(rows.length){
-   const div=document.createElement('div');div.style.marginTop='8px';
-   div.innerHTML='<b>Payment Breakdown:</b> '+rows.map(x=>esc(x.method.toUpperCase())+' ₹'+Number(x.amount).toFixed(2)).join(' + ');
-   $('counterReceiptBody').appendChild(div);
-  }
-  const upiRow=rows.find(x=>String(x.method).toLowerCase()==='upi');
-  // Every receipt offers UPI as an alternative, regardless of the selected payment
-  // method/status. For split bills, QR carries the UPI portion when one is recorded;
-  // otherwise it carries the full bill total as an alternative payment option.
-  const splitUpiAmount=Number(upiRow?.amount)||0;
-  const upiAmount=rows.length&&splitUpiAmount>0?splitUpiAmount:Number(sale.total)||0;
-  const settings=window.activeUpiSettings;
-  if(upiAmount>0&&settings?.upi_enabled&&settings?.upi_id){
-   const section=document.createElement('section');section.className='counter-receipt-upi';
-   section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
-   section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">Cash / other payment select hone par bhi UPI se pay kar sakte hain. UPI app mein payee aur amount verify karein. Payment confirmation alag se verify karein.</div>';
-   $('counterReceiptBody').appendChild(section);
-   section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.querySelector('canvas').remove();const note=document.createElement('small');note.textContent='UPI QR load nahi hua. Admin payment settings aur internet check karein.';section.appendChild(note);console.warn('Counter receipt UPI QR:',error)}})();
-  }
- };
+   const rows=Array.isArray(sale.payment_breakdown)?sale.payment_breakdown:[];
+   if(rows.length){
+    const div=document.createElement('div');div.style.marginTop='8px';
+    div.innerHTML='<b>Payment Breakdown:</b> '+rows.map(x=>esc(String(x.method||'').toUpperCase())+' ₹'+Number(x.amount).toFixed(2)).join(' + ');
+    $('counterReceiptBody').appendChild(div);
+   }
+   const upiRow=rows.find(x=>String(x.method).toLowerCase()==='upi');
+   const upiAmount=rows.length?(Number(upiRow?.amount)||0):(String(sale.payment_method||'').toLowerCase()==='upi'?(Number(sale.total)||0):0);
+   const pending=String(sale.payment_status||'pending').toLowerCase()!=='paid';
+   const settings=window.activeUpiSettings;
+   if(upiAmount>0&&pending&&(!settings?.upi_enabled||!settings?.upi_id)){
+    const warning=document.createElement('div');warning.className='notice';warning.dataset.qrRequiredFailed='true';warning.style.color='#a33b32';
+    warning.textContent='Is bill ka UPI amount ₹'+upiAmount.toFixed(2)+' hai, lekin UPI settings disabled hain ya UPI ID missing hai. Settings theek karke bill dobara banayein.';
+    $('counterReceiptBody').appendChild(warning);return;
+   }
+   if(upiAmount>0&&pending&&settings?.upi_enabled&&settings?.upi_id){
+    const section=document.createElement('section');section.className='counter-receipt-upi';
+    section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
+    section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
+    $('counterReceiptBody').appendChild(section);
+    section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.dataset.qrFailed='true';section.querySelector('canvas')?.remove();const note=document.createElement('small');note.style.color='#a33b32';note.textContent='UPI QR generate nahi hua. Is bill ko QR ke bina save/export na karein; UPI ID aur internet check karke dobara bill banayein.';section.appendChild(note);console.error('Counter receipt UPI QR:',error)}})();
+   }
+  };
  async function receiptCanvas(){
   const body=$('counterReceiptBody');
   if(!body||!body.innerText.trim())throw new Error('Pehle bill save karke receipt generate karein.');
   await Promise.all([...body.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
   await Promise.all([...body.querySelectorAll('.counter-receipt-upi')].map(section=>section._qrReady||Promise.resolve()));
+   if(body.querySelector('.counter-receipt-upi[data-qr-failed="true"],[data-qr-required-failed="true"]'))throw new Error('UPI QR generate nahi hua ya UPI settings incomplete hain; QR ke bina receipt export rok diya gaya hai.');
   const mod=await import('https://esm.sh/html2canvas@1.4.1');
   const render=mod.default||mod;
   return await render(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(body.scrollWidth,320)});
