@@ -67,11 +67,14 @@ jobs:
             ['admin WhatsApp import', admin, 'id="whatsappRawMessage"'],
             ['WhatsApp pack option picker', admin, 'data-wa-option'],
             ['bill slot display', bill, "$('address').textContent"],
+            ['bill uses secure device-bound order access', bill, "get_customer_store_orders_secure"],
+            ['bill requires device access key', bill, "p_access_key:accessKey"],
             ['WhatsApp order RPC', admin, "admin_create_whatsapp_order"],
             ['festival save RPC', admin, "admin_save_store_festival_campaign"],
             ['photo search function', customer, "store-photo-search"],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
+          if (bill.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Bill page must not use phone-only order lookup.');
           if (customer.includes("body:{action:'list-customer',mobile}")) throw new Error('Customer notifications must use device-bound order access.');
           if (customer.includes("body:{action:'customer-list',mobile,order_number:order.order_number}")) throw new Error('Customer complaint history must use device-bound order access.');
           if (customer.includes("supabase.rpc('customer_cancel_store_order',")) throw new Error('Phone-only order cancellation must not be used by the customer website.');
