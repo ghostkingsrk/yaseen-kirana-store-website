@@ -360,7 +360,7 @@ async function runPhotoSearch(file){
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(new Error('Photo compress nahi ho payi.')),'image/jpeg',0.82));
   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Photo read nahi ho payi.'));reader.readAsDataURL(blob)});
   const imageBase64=String(dataUrl).split(',')[1];
-  const catalogue=products.slice(0,250).filter(p=>p.image_url).map(p=>({id:p.id,name_en:p.name_en,name_hi:p.name_hi,brand:p.brand||'',category:categories.find(c=>c.id===p.category_id)?.name_en||'',keywords:p.search_keywords||[],image_url:p.image_url}));
+  const catalogue=products.filter(p=>p.image_url).slice(0,250).map(p=>({id:p.id,name_en:p.name_en,name_hi:p.name_hi,brand:p.brand||'',category:categories.find(c=>c.id===p.category_id)?.name_en||'',keywords:p.search_keywords||[],image_url:p.image_url}));
   if(!catalogue.length)throw new Error('Catalogue mein matching ke liye product photos nahi hain.');
   const compressedCatalogue=[];
   for(let i=0;i<catalogue.length;i+=4){
