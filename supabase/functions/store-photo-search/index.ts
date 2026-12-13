@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
 };
-const MAX_REQUEST_BYTES = 7_500_000;
+const MAX_REQUEST_BYTES = 20_000_000;
 const MAX_IMAGE_BASE64_CHARS = 7_000_000;
 const enc = new TextEncoder();
 
@@ -95,6 +95,7 @@ Deno.serve(async (req: Request) => {
         ? p.keywords.slice(0, 12).map((x: unknown) => String(x).slice(0, 40))
         : [],
       image_url: String(p.image_url || "").slice(0, 2048),
+      image_base64: String(p.image_base64 || ""),
     })).filter((p: any) => p.id && (p.name_en || p.name_hi));
 
     if (!catalogue.length) {
@@ -116,14 +117,31 @@ Deno.serve(async (req: Request) => {
     }
     const geminiApiKey = apiKey;
 
-    // Compare every available catalogue photo in bounded batches. A failed photo
-    // fetch fails the search closed so we never present a partial catalogue as a match.
+    // Product images are resized/compressed by the website and Android clients
+    // before upload. This keeps large originals out of Edge memory and Gemini payloads.
     const productsWithImages = catalogue.filter((p: any) => p.image_url);
     if (!productsWithImages.length) {
       return json(422, { error: "Catalogue mein matching ke liye product photos nahi hain." });
     }
-
     const projectOrigin = new URL(Deno.env.get("SUPABASE_URL")!).origin;
+    for (const product of productsWithImages) {
+      let imageUrl: URL;
+      try {
+        imageUrl = new URL(product.image_url);
+      } catch {
+        return json(400, { error: "Catalogue product photo URL invalid hai." });
+      }
+      if (imageUrl.origin !== projectOrigin ||
+          !imageUrl.pathname.startsWith("/storage/v1/object/public/product-images/")) {
+        return json(400, { error: "Catalogue product photo approved store bucket se nahi hai." });
+      }
+      if (!product.image_base64 ||
+          product.image_base64.length > 80_000 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(product.image_base64)) {
+        return json(400, { error: "Catalogue product photo compress nahi hui. App refresh karke dobara try karein." });
+      }
+    }
+
     const BATCH_SIZE = 12;
     const MAX_CONCURRENT_BATCHES = 4;
     const MIN_CONFIDENCE = 0.72;
@@ -133,35 +151,14 @@ Deno.serve(async (req: Request) => {
     }
 
     async function compareBatch(batch: any[]) {
-      const imageParts = await Promise.all(batch.map(async (product: any) => {
-        const imageUrl = new URL(product.image_url);
-        if (imageUrl.origin !== projectOrigin ||
-            !imageUrl.pathname.startsWith("/storage/v1/object/public/product-images/")) {
-          throw new Error("Catalogue product photo URL is outside the approved product-images bucket.");
-        }
-        const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(8000) });
-        if (!imageResponse.ok) throw new Error("A catalogue product photo could not be loaded.");
-        const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-        if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
-          throw new Error("A catalogue product photo has an unsupported format.");
-        }
-        const bytes = new Uint8Array(await imageResponse.arrayBuffer());
-        if (bytes.length === 0 || bytes.length > 1_200_000) {
-          throw new Error("A catalogue product photo is empty or too large to compare.");
-        }
-        let binary = "";
-        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
-        }
-        return [
-          {
-            text: "STORE CATALOGUE PRODUCT PHOTO. Exact product ID: " + product.id +
-              ". Listed name: " + product.name_en + " / " + product.name_hi +
-              ". Brand: " + product.brand + ". Category: " + product.category,
-          },
-          { inlineData: { mimeType: contentType, data: btoa(binary) } },
-        ];
-      }));
+      const imageParts = batch.flatMap((product: any) => [
+        {
+          text: "STORE CATALOGUE PRODUCT PHOTO. Exact product ID: " + product.id +
+            ". Listed name: " + product.name_en + " / " + product.name_hi +
+            ". Brand: " + product.brand + ". Category: " + product.category,
+        },
+        { inlineData: { mimeType: "image/jpeg", data: product.image_base64 } },
+      ]);
 
       const batchPrompt = [
         "You are matching a customer's grocery photo against this batch of store catalogue products.",
@@ -173,7 +170,7 @@ Deno.serve(async (req: Request) => {
         "Return strict JSON only: {\"identified_terms\":[\"short terms\"],\"matches\":[{\"product_id\":\"exact catalogue id\",\"confidence\":0.0,\"reason\":\"short visual explanation\"}]}",
         "Return only strong visual matches, maximum 6, highest confidence first. Confidence must reflect visual similarity, not name similarity.",
         "Batch catalogue metadata:",
-        JSON.stringify(batch.map(({ image_url, ...p }: any) => p)),
+        JSON.stringify(batch.map(({ image_url, image_base64, ...p }: any) => p)),
         "Actual catalogue photos supplied: " + imageParts.length,
       ].join("\n");
 
