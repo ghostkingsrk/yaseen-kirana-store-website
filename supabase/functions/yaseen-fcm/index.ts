@@ -171,9 +171,14 @@ async function claimEvent(eventKey: string, eventType: string, orderId: string |
 }
 async function finishEvent(eventKey: string, counts: { sent: number; failed: number; failures?: Array<{ token_id: string; platform: string; error_code: string; message: string }> }, errorMessage: string | null = null) {
   const hasFailures = counts.failed > 0;
-  const diagnostic = errorMessage || (hasFailures ? JSON.stringify((counts.failures || []).slice(0, 8)) : null);
+  // A zero-success attempt must remain retryable. Previously it was marked
+  // "sent" even when no recipient token accepted the push, permanently
+  // suppressing the next attempt for the same feedback event.
+  const diagnostic = errorMessage ||
+    (hasFailures ? JSON.stringify((counts.failures || []).slice(0, 8)) :
+      counts.sent === 0 ? "No active recipient token accepted this notification." : null);
   await db.from("store_fcm_events").update({
-    status: errorMessage && counts.sent === 0 ? "failed" : "sent",
+    status: counts.sent === 0 ? "failed" : "sent",
     sent_count: counts.sent,
     failed_count: counts.failed,
     error_message: diagnostic,
