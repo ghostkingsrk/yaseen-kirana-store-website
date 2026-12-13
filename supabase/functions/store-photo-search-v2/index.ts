@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const BATCH_SIZE = 12;
-    const MAX_CONCURRENT_BATCHES = 4;
+    const MAX_CONCURRENT_BATCHES = 2;
     const MIN_CONFIDENCE = 0.72;
     const batches: any[][] = [];
     for (let i = 0; i < productsWithImages.length; i += BATCH_SIZE) {
@@ -174,29 +174,54 @@ Deno.serve(async (req: Request) => {
         "Actual catalogue photos supplied: " + imageParts.length,
       ].join("\n");
 
-      const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [
-              { text: batchPrompt },
-              { inlineData: { mimeType, data: imageBase64 } },
-              ...imageParts.flat(),
-            ] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.05, maxOutputTokens: 900 },
-          }),
-          signal: AbortSignal.timeout(45000),
-        },
-      );
+      const requestBody = {
+        contents: [{ role: "user", parts: [
+          { text: batchPrompt },
+          { inlineData: { mimeType, data: imageBase64 } },
+          ...imageParts.flat(),
+        ] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.05, maxOutputTokens: 900 },
+      };
 
-      if (!response.ok) {
-        const detail = await response.text();
-        console.error("Gemini photo-search batch failed:", response.status, detail.slice(0, 500));
+      // Gemini 3.6 Flash can temporarily return 503 during demand spikes.
+      // Fall back to the high-throughput multimodal 3.5 Flash-Lite model rather
+      // than failing the whole photo search. Reduce parallel batches to avoid
+      // amplifying upstream throttling.
+      const models = ["gemini-3.6-flash", "gemini-3.5-flash-lite"];
+      let response: Response | null = null;
+      for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+        const model = models[modelIndex];
+        let candidate: Response;
+        try {
+          candidate = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
+              body: JSON.stringify(requestBody),
+              signal: AbortSignal.timeout(22000),
+            },
+          );
+        } catch (requestError) {
+          console.warn("Gemini photo-search model request failed:", model, requestError);
+          if (modelIndex === 0) continue;
+          throw new Error("Photo matching service abhi busy hai. Thodi der baad dobara try karein.");
+        }
+
+        if (candidate.ok) {
+          response = candidate;
+          if (modelIndex > 0) console.warn("Photo search completed using fallback model:", model);
+          break;
+        }
+
+        const detail = await candidate.text();
+        console.error("Gemini photo-search model failed:", model, candidate.status, detail.slice(0, 500));
+        const transient = [429, 500, 502, 503, 504].includes(candidate.status);
+        if (modelIndex === 0 && transient) continue;
         throw new Error("Photo matching service abhi response nahi de raha. Thodi der baad dobara try karein.");
       }
 
+      if (!response) throw new Error("Photo matching service abhi busy hai. Dobara try karein.");
       const result = await response.json();
       const output = result?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
       let parsed: any;
