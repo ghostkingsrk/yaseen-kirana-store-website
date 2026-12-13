@@ -199,21 +199,30 @@ Deno.serve(async (req: Request) => {
       if (role === "admin") await requireAdmin(req);
       const mobile = role === "customer" ? normalizeMobile(input.customer_mobile) : null;
       if (role === "customer" && platform === "android") {
+        if (!mobile) return json({ error: "Customer mobile verification is required before linking this Android device." }, 403);
         const orderId = String(input.order_id || "");
         const accessKey = String(input.access_key || "");
-        if (!mobile || !/^[0-9a-f-]{36}$/i.test(orderId) || accessKey.length < 32 || accessKey.length > 256) {
-          return json({ error: "Customer order verification is required before linking this Android device." }, 403);
+        let verified = false;
+        if (/^[0-9a-f-]{36}$/i.test(orderId) && accessKey.length >= 32 && accessKey.length <= 256) {
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(accessKey)));
+          const accessHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+          const { data: proof, error: proofError } = await db.from("store_customer_order_access")
+            .select("order_id").eq("order_id", orderId).eq("customer_mobile", mobile)
+            .eq("access_key_hash", accessHash).maybeSingle();
+          if (proofError) throw proofError;
+          verified = !!proof;
         }
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(accessKey)));
-        const accessHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
-        const { data: proof, error: proofError } = await db.from("store_customer_order_access")
-          .select("order_id")
-          .eq("order_id", orderId)
-          .eq("customer_mobile", mobile)
-          .eq("access_key_hash", accessHash)
-          .maybeSingle();
-        if (proofError) throw proofError;
-        if (!proof) return json({ error: "Customer order verification failed. Open My Orders and try again." }, 403);
+        if (!verified) {
+          const feedbackId = String(input.feedback_id || "");
+          if (!/^[0-9a-f-]{36}$/i.test(feedbackId)) {
+            return json({ error: "Customer order or recent feedback verification is required before linking this Android device." }, 403);
+          }
+          const { data: feedback, error: feedbackError } = await db.from("store_customer_feedback")
+            .select("id,created_at").eq("id", feedbackId).eq("customer_mobile", mobile).maybeSingle();
+          if (feedbackError) throw feedbackError;
+          verified = !!feedback && new Date(feedback.created_at).getTime() >= Date.now() - 15 * 60 * 1000;
+        }
+        if (!verified) return json({ error: "Customer verification failed. Submit feedback again or open My Orders." }, 403);
       }
       const now = new Date().toISOString();
       const { error } = await db.from("store_fcm_tokens").upsert({
@@ -222,6 +231,58 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "token,role,platform" });
       if (error) throw error;
       return json({ ok: true, role, linkedMobile: !!mobile });
+    }
+
+    if (action === "feedback-created") {
+      const feedbackId = String(input.feedback_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(feedbackId)) return json({ error: "Invalid feedback ID." }, 400);
+      const { data: feedback, error } = await db.from("store_customer_feedback")
+        .select("id,customer_name,feedback_type,rating,message,created_at")
+        .eq("id", feedbackId).maybeSingle();
+      if (error) throw error;
+      if (!feedback || new Date(feedback.created_at).getTime() < Date.now() - 10 * 60 * 1000) {
+        return json({ error: "Recent feedback not found." }, 404);
+      }
+      const eventKey = "feedback-created:" + feedbackId;
+      if (!await claimEvent(eventKey, "feedback_created", null)) return json({ ok: true, duplicate: true });
+      try {
+        const rows = await getRows({ role: "admin" });
+        const summary = String(feedback.message || "").trim().slice(0, 160);
+        const counts = await sendToRows(rows, "New customer feedback · " + feedback.rating + "/5",
+          feedback.customer_name + " · " + String(feedback.feedback_type).replace("_", " ") + ": " + summary,
+          "/admin/?feedback=" + feedbackId);
+        await finishEvent(eventKey, counts);
+        return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
+      } catch (e) {
+        await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e instanceof Error ? e.message : e));
+        throw e;
+      }
+    }
+
+    if (action === "feedback-reply") {
+      await requireAdmin(req);
+      const feedbackId = String(input.feedback_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(feedbackId)) return json({ error: "Invalid feedback ID." }, 400);
+      const { data: feedback, error } = await db.from("store_customer_feedback")
+        .select("id,customer_name,customer_mobile,admin_reply,updated_at")
+        .eq("id", feedbackId).maybeSingle();
+      if (error) throw error;
+      if (!feedback) return json({ error: "Feedback not found." }, 404);
+      const mobile = normalizeMobile(feedback.customer_mobile);
+      const reply = String(feedback.admin_reply || "").trim();
+      if (!mobile || !reply) return json({ ok: true, sent: 0, skipped: true, reason: "No verified customer mobile or admin reply." });
+      const eventKey = "feedback-reply:" + feedbackId + ":" + String(feedback.updated_at || "");
+      if (!await claimEvent(eventKey, "feedback_reply", null)) return json({ ok: true, duplicate: true });
+      try {
+        const rows = await getRows({ role: "customer", customer_mobile: mobile });
+        const counts = await sendToRows(rows, "Yaseen Kirana Store · Feedback reply",
+          "Aapke feedback ka jawab: " + reply.slice(0, 180), "/?open=feedback&feedback=" + feedbackId);
+        await finishEvent(eventKey, counts);
+        return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
+      } catch (e) {
+        await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e instanceof Error ? e.message : e));
+        throw e;
+      }
     }
 
     if (action === "campaign") {
