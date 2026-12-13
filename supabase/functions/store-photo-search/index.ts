@@ -115,108 +115,147 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Compare the customer's photo against the actual product photos stored in this
-    // project's public product-images bucket. Never fetch arbitrary external URLs.
+    // Compare every available catalogue photo in bounded batches. A failed photo
+    // fetch fails the search closed so we never present a partial catalogue as a match.
     const productsWithImages = catalogue.filter((p: any) => p.image_url);
-    if (productsWithImages.length > 12) {
-      return json(422, { error: "Store catalogue mein 12 se zyada product photos hain. Visual matching ko scalable mode mein upgrade karna hoga; abhi incomplete comparison karke galat result nahi dikhayenge." });
+    if (!productsWithImages.length) {
+      return json(422, { error: "Catalogue mein matching ke liye product photos nahi hain." });
     }
+
     const projectOrigin = new URL(Deno.env.get("SUPABASE_URL")!).origin;
-    const imageParts: any[] = [];
-    for (const product of productsWithImages) {
-      try {
+    const BATCH_SIZE = 12;
+    const MAX_CONCURRENT_BATCHES = 4;
+    const MIN_CONFIDENCE = 0.72;
+    const batches: any[][] = [];
+    for (let i = 0; i < productsWithImages.length; i += BATCH_SIZE) {
+      batches.push(productsWithImages.slice(i, i + BATCH_SIZE));
+    }
+
+    async function compareBatch(batch: any[]) {
+      const imageParts = await Promise.all(batch.map(async (product: any) => {
         const imageUrl = new URL(product.image_url);
-        if (imageUrl.origin !== projectOrigin || !imageUrl.pathname.startsWith("/storage/v1/object/public/product-images/")) {
-          console.warn("Skipped product image outside approved product-images bucket:", product.id);
-          continue;
+        if (imageUrl.origin !== projectOrigin ||
+            !imageUrl.pathname.startsWith("/storage/v1/object/public/product-images/")) {
+          throw new Error("Catalogue product photo URL is outside the approved product-images bucket.");
         }
         const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(8000) });
-        if (!imageResponse.ok) continue;
+        if (!imageResponse.ok) throw new Error("A catalogue product photo could not be loaded.");
         const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-        if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) continue;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+          throw new Error("A catalogue product photo has an unsupported format.");
+        }
         const bytes = new Uint8Array(await imageResponse.arrayBuffer());
-        if (bytes.length === 0 || bytes.length > 1_200_000) continue;
+        if (bytes.length === 0 || bytes.length > 1_200_000) {
+          throw new Error("A catalogue product photo is empty or too large to compare.");
+        }
         let binary = "";
         for (let offset = 0; offset < bytes.length; offset += 0x8000) {
           binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
         }
-        imageParts.push({
-          text: "STORE CATALOGUE PRODUCT PHOTO. Exact product ID: " + product.id +
-            ". Listed name: " + product.name_en + " / " + product.name_hi +
-            ". Brand: " + product.brand + ". Category: " + product.category,
-        });
-        imageParts.push({ inlineData: { mimeType: contentType, data: btoa(binary) } });
-      } catch (imageError) {
-        console.warn("Could not load catalogue product image:", product.id, imageError);
+        return [
+          {
+            text: "STORE CATALOGUE PRODUCT PHOTO. Exact product ID: " + product.id +
+              ". Listed name: " + product.name_en + " / " + product.name_hi +
+              ". Brand: " + product.brand + ". Category: " + product.category,
+          },
+          { inlineData: { mimeType: contentType, data: btoa(binary) } },
+        ];
+      }));
+
+      const batchPrompt = [
+        "You are matching a customer's grocery photo against this batch of store catalogue products.",
+        "The FIRST image is the CUSTOMER PHOTO. Later images are labelled STORE CATALOGUE PRODUCT PHOTOS.",
+        "Compare actual visible packaging, item, shape, color and brand between the customer photo and EACH catalogue product photo.",
+        "VISUAL EVIDENCE IS PRIMARY. Product names, categories and keywords are secondary hints only. If a catalogue item is named Aata but its actual product photo visibly shows Suji, identify it by the photo as Suji and do not reject it merely because its name is Aata.",
+        "Only return exact IDs in this batch whose actual product photo visually matches the customer photo. Never invent IDs. If no photo is a convincing match, return an empty matches array.",
+        "Do not return products solely because their names sound similar. Do not list every catalogue product.",
+        "Return strict JSON only: {\"identified_terms\":[\"short terms\"],\"matches\":[{\"product_id\":\"exact catalogue id\",\"confidence\":0.0,\"reason\":\"short visual explanation\"}]}",
+        "Return only strong visual matches, maximum 6, highest confidence first. Confidence must reflect visual similarity, not name similarity.",
+        "Batch catalogue metadata:",
+        JSON.stringify(batch.map(({ image_url, ...p }: any) => p)),
+        "Actual catalogue photos supplied: " + imageParts.length,
+      ].join("\n");
+
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [
+              { text: batchPrompt },
+              { inlineData: { mimeType, data: imageBase64 } },
+              ...imageParts.flat(),
+            ] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.05, maxOutputTokens: 900 },
+          }),
+          signal: AbortSignal.timeout(18000),
+        },
+      );
+
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Gemini photo-search batch failed:", response.status, detail.slice(0, 500));
+        throw new Error("Photo matching service abhi response nahi de raha. Thodi der baad dobara try karein.");
+      }
+
+      const result = await response.json();
+      const output = result?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
+      let parsed: any;
+      try {
+        parsed = JSON.parse(output);
+      } catch {
+        const jsonStart = output.indexOf("{");
+        const jsonEnd = output.lastIndexOf("}");
+        if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error("Photo matching response format invalid hai.");
+        parsed = JSON.parse(output.slice(jsonStart, jsonEnd + 1));
+      }
+
+      const batchIds = new Set(batch.map((p: any) => p.id));
+      const matches = (Array.isArray(parsed?.matches) ? parsed.matches : [])
+        .filter((match: any) => batchIds.has(String(match.product_id || "")))
+        .map((match: any) => ({
+          product_id: String(match.product_id),
+          confidence: Math.max(0, Math.min(1, Number(match.confidence) || 0)),
+          reason: String(match.reason || "").slice(0, 160),
+        }))
+        .filter((match: any) => match.confidence >= MIN_CONFIDENCE);
+      return {
+        identified_terms: Array.isArray(parsed?.identified_terms)
+          ? parsed.identified_terms.slice(0, 6).map((value: unknown) => String(value).slice(0, 50))
+          : [],
+        matches,
+      };
+    }
+
+    const batchResults: any[] = new Array(batches.length);
+    let nextBatch = 0;
+    async function batchWorker() {
+      while (true) {
+        const index = nextBatch++;
+        if (index >= batches.length) return;
+        batchResults[index] = await compareBatch(batches[index]);
       }
     }
-
-    const prompt = [
-      "You are matching a customer's grocery photo against a small store catalogue.",
-      "The FIRST image is the CUSTOMER PHOTO. Later images are labelled STORE CATALOGUE PRODUCT PHOTOS.",
-      "Compare the actual visible packaging, item, shape, color and brand between the customer photo and EACH catalogue product photo.",
-      "VISUAL EVIDENCE IS PRIMARY. Product names, categories and keywords are secondary hints only. If a catalogue item is named Aata but its actual product photo visibly shows Suji, identify it by the photo as Suji and do not reject it merely because its name is Aata.",
-      "Only return exact IDs belonging to catalogue entries whose actual product photo visually matches the customer photo. Never invent IDs. If no photo is a convincing match, return an empty matches array.",
-      "Do not return products solely because their names sound similar. Do not list every catalogue product.",
-      "Return strict JSON only: {\"identified_terms\":[\"short terms\"],\"matches\":[{\"product_id\":\"exact catalogue id\",\"confidence\":0.0,\"reason\":\"short visual explanation\"}]}",
-      "Return only strong visual matches, maximum 6, highest confidence first. Confidence must reflect visual similarity, not name similarity.",
-      "Catalogue metadata:",
-      JSON.stringify(catalogue.map(({ image_url, ...p }: any) => p)),
-      "Number of actual catalogue photos supplied: " + imageParts.filter((part: any) => part.inlineData).length,
-    ].join("\n");
-
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [
-            { text: prompt },
-            { inlineData: { mimeType, data: imageBase64 } },
-            ...imageParts,
-          ] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.05, maxOutputTokens: 900 },
-        }),
-        signal: AbortSignal.timeout(45000),
-      },
+    await Promise.all(
+      Array.from({ length: Math.min(MAX_CONCURRENT_BATCHES, batches.length) }, () => batchWorker()),
     );
 
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("Gemini photo search failed:", response.status, detail.slice(0, 500));
-      return json(502, { error: "Photo search service abhi response nahi de raha. Thodi der baad try karein." });
+    const bestMatches = new Map<string, any>();
+    for (const batchResult of batchResults) {
+      for (const match of batchResult.matches) {
+        const previous = bestMatches.get(match.product_id);
+        if (!previous || match.confidence > previous.confidence) bestMatches.set(match.product_id, match);
+      }
     }
-
-    const result = await response.json();
-    const output = result?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
-    let parsed: any;
-    try {
-      parsed = JSON.parse(output);
-    } catch {
-      const start = output.indexOf("{");
-      const end = output.lastIndexOf("}");
-      if (start < 0 || end <= start) throw new Error("Model response JSON format mein nahi tha.");
-      parsed = JSON.parse(output.slice(start, end + 1));
-    }
-
-    const validIds = new Set(catalogue.map((p: any) => p.id));
-    const matches = (Array.isArray(parsed?.matches) ? parsed.matches : [])
-      .filter((match: any) => validIds.has(String(match.product_id || "")))
-      .map((match: any) => ({
-        product_id: String(match.product_id),
-        confidence: Math.max(0, Math.min(1, Number(match.confidence) || 0)),
-        reason: String(match.reason || "").slice(0, 160),
-      }))
-      .sort((a: any, b: any) => b.confidence - a.confidence)
+    const matches = Array.from(bestMatches.values())
+      .sort((a, b) => b.confidence - a.confidence)
       .slice(0, 6);
+    const identifiedTerms = Array.from(new Set(
+      batchResults.flatMap(result => result.identified_terms),
+    )).slice(0, 6);
 
-    return json(200, {
-      identified_terms: Array.isArray(parsed?.identified_terms)
-        ? parsed.identified_terms.slice(0, 6).map((value: unknown) => String(value).slice(0, 50))
-        : [],
-      matches,
-    });
+    return json(200, { identified_terms: identifiedTerms, matches });
   } catch (error) {
     console.error("Photo search error:", error);
     return json(503, { error: "Photo search temporarily unavailable. Dobara try karein." });
