@@ -89,10 +89,13 @@ async function firebaseAccessToken() {
 }
 async function sendOne(accessToken: string, projectId: string, token: string, platform: string, title: string, body: string, path: string) {
   const safePath = path.startsWith("/") ? path : "/";
-  const orderId = new URL(safePath, SITE_ORIGIN).searchParams.get("order") || "";
+  const target = new URL(safePath, SITE_ORIGIN);
+  const orderId = target.searchParams.get("order") || "";
+  const feedbackId = target.searchParams.get("feedback") || "";
+  const productId = target.searchParams.get("product") || "";
   const message: Record<string, unknown> = {
     token,
-    data: { url: safePath, order_id: orderId, platform, title, body },
+    data: { url: safePath, order_id: orderId, feedback_id: feedbackId, product_id: productId, platform, title, body },
   };
   // Android uses high-priority data-only delivery so the app service can
   // render a native notification with the exact order deep link on tap.
@@ -403,7 +406,7 @@ Deno.serve(async (req: Request) => {
       for (const alert of alerts || []) {
         const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(alert.customer_mobile) || "" });
         if (!rows.length) continue;
-        const counts = await sendToRows(rows, "Product back in stock", (product.name_hi || product.name_en) + " ab Yaseen Kirana Store par available hai.", "/");
+        const counts = await sendToRows(rows, "Product back in stock", (product.name_hi || product.name_en) + " ab Yaseen Kirana Store par available hai.", "/?open=product&product=" + productId);
         sent += counts.sent; failed += counts.failed; failures.push(...(counts.failures || []));
         if (counts.sent > 0) {
           const { error: updateError } = await db.from("store_restock_alerts")
