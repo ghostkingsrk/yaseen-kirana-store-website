@@ -114,6 +114,7 @@ Deno.serve(async (req: Request) => {
         code: "PHOTO_SEARCH_NOT_CONFIGURED",
       });
     }
+    const geminiApiKey = apiKey;
 
     // Compare every available catalogue photo in bounded batches. A failed photo
     // fetch fails the search closed so we never present a partial catalogue as a match.
@@ -180,7 +181,7 @@ Deno.serve(async (req: Request) => {
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [
               { text: batchPrompt },
