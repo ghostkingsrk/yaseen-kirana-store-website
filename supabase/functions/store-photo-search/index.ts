@@ -94,6 +94,7 @@ Deno.serve(async (req: Request) => {
       keywords: Array.isArray(p.keywords)
         ? p.keywords.slice(0, 12).map((x: unknown) => String(x).slice(0, 40))
         : [],
+      image_url: String(p.image_url || "").slice(0, 2048),
     })).filter((p: any) => p.id && (p.name_en || p.name_hi));
 
     if (!catalogue.length) {
@@ -114,14 +115,54 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Compare the customer's photo against the actual product photos stored in this
+    // project's public product-images bucket. Never fetch arbitrary external URLs.
+    const productsWithImages = catalogue.filter((p: any) => p.image_url);
+    if (productsWithImages.length > 12) {
+      return json(422, { error: "Store catalogue mein 12 se zyada product photos hain. Visual matching ko scalable mode mein upgrade karna hoga; abhi incomplete comparison karke galat result nahi dikhayenge." });
+    }
+    const projectOrigin = new URL(Deno.env.get("SUPABASE_URL")!).origin;
+    const imageParts: any[] = [];
+    for (const product of productsWithImages) {
+      try {
+        const imageUrl = new URL(product.image_url);
+        if (imageUrl.origin !== projectOrigin || !imageUrl.pathname.startsWith("/storage/v1/object/public/product-images/")) {
+          console.warn("Skipped product image outside approved product-images bucket:", product.id);
+          continue;
+        }
+        const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(8000) });
+        if (!imageResponse.ok) continue;
+        const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) continue;
+        const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+        if (bytes.length === 0 || bytes.length > 1_200_000) continue;
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+        }
+        imageParts.push({
+          text: "STORE CATALOGUE PRODUCT PHOTO. Exact product ID: " + product.id +
+            ". Listed name: " + product.name_en + " / " + product.name_hi +
+            ". Brand: " + product.brand + ". Category: " + product.category,
+        });
+        imageParts.push({ inlineData: { mimeType: contentType, data: btoa(binary) } });
+      } catch (imageError) {
+        console.warn("Could not load catalogue product image:", product.id, imageError);
+      }
+    }
+
     const prompt = [
-      "Match this customer-uploaded grocery product photo against the exact store catalogue below.",
-      "Identify the most likely item, visible brand and pack only when visible.",
-      "Only return IDs from the catalogue. Do not invent product IDs or brands. If unclear, return an empty matches array.",
+      "You are matching a customer's grocery photo against a small store catalogue.",
+      "The FIRST image is the CUSTOMER PHOTO. Later images are labelled STORE CATALOGUE PRODUCT PHOTOS.",
+      "Compare the actual visible packaging, item, shape, color and brand between the customer photo and EACH catalogue product photo.",
+      "VISUAL EVIDENCE IS PRIMARY. Product names, categories and keywords are secondary hints only. If a catalogue item is named Aata but its actual product photo visibly shows Suji, identify it by the photo as Suji and do not reject it merely because its name is Aata.",
+      "Only return exact IDs belonging to catalogue entries whose actual product photo visually matches the customer photo. Never invent IDs. If no photo is a convincing match, return an empty matches array.",
+      "Do not return products solely because their names sound similar. Do not list every catalogue product.",
       "Return strict JSON only: {\"identified_terms\":[\"short terms\"],\"matches\":[{\"product_id\":\"exact catalogue id\",\"confidence\":0.0,\"reason\":\"short visual explanation\"}]}",
-      "At most 6 matches, highest confidence first. Do not return loosely related products.",
-      "Catalogue:",
-      JSON.stringify(catalogue),
+      "Return only strong visual matches, maximum 6, highest confidence first. Confidence must reflect visual similarity, not name similarity.",
+      "Catalogue metadata:",
+      JSON.stringify(catalogue.map(({ image_url, ...p }: any) => p)),
+      "Number of actual catalogue photos supplied: " + imageParts.filter((part: any) => part.inlineData).length,
     ].join("\n");
 
     const response = await fetch(
@@ -130,9 +171,14 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 900 },
+          contents: [{ role: "user", parts: [
+            { text: prompt },
+            { inlineData: { mimeType, data: imageBase64 } },
+            ...imageParts,
+          ] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.05, maxOutputTokens: 900 },
         }),
+        signal: AbortSignal.timeout(45000),
       },
     );
 
