@@ -369,7 +369,7 @@ async function runPhotoSearch(file){
   }
   const requestSize=JSON.stringify({image_base64:imageBase64,products:compressedCatalogue}).length;
   if(requestSize>19000000)throw new Error('Catalogue photos ka combined size bahut bada hai. Admin se product photos optimize karwayein.');
-  const {data,error}=await supabase.functions.invoke('store-photo-search',{body:{image_base64:imageBase64,mime_type:'image/jpeg',products:compressedCatalogue}});
+  const {data,error}=await supabase.functions.invoke('store-photo-search-v2',{body:{image_base64:imageBase64,mime_type:'image/jpeg',products:compressedCatalogue}});
   if(error){let detail=null;try{detail=await error.context?.json()}catch(e){}throw new Error(detail?.error||error.message||'Photo search service unavailable hai.')}
   if(data?.error)throw new Error(data.error);
   const ids=(data?.matches||[]).map(x=>x.product_id).filter(id=>products.some(p=>p.id===id));
