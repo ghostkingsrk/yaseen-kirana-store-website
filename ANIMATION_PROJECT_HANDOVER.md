@@ -92,3 +92,9 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website workflow lookup returned no run for commit `5c2c11048d2126f34c537c3f9d11aa36b3192f5a`; its source is committed but this batch's CI result is not confirmed. Do not describe it as workflow-verified.
 - Physical-device/browser UI testing remains pending. These changes are source implementation only until verified.
 - Next: continue website search/category/product/detail and checkout/order timeline motion; continue Customer APK navigation/order timeline and Admin APK stock/cashbook/upload feedback. JARVIS remains paused.
+
+
+## 2026-12-14 — Website animation continuation
+- Customer Website commit `798412eb8c01e628a31614db8e52884134c57810`: existing customer order-history timeline events fade/slide in with a short stagger; reduced-motion users receive no animation. Order history data and polling are unchanged.
+- Admin Website commit `69a2a36627edd4ae79aa785ec998ba9371e15b9b`: notice panels and action status messages animate in. Follow-up commit `51d611cb23aa42ee1165d85a021597d11fc0894c` disables these new animations when reduced motion is requested. Admin action logic is unchanged.
+- Website commits are present on `main`; no corresponding workflow run or browser/device verification has been confirmed for this continuation batch.
