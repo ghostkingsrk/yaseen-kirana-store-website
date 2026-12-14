@@ -1,0 +1,84 @@
+# Yaseen Kirana Store — Animation Project Handover
+
+Last updated: 2026-12-14 (Asia/Kolkata)
+Priority: COMPLETE ANIMATION WORK across Customer Website, Customer APK, Admin APK, and Admin Website.
+JARVIS: PAUSED. Do not change JARVIS code or voice behavior until the animation project is complete.
+
+## Non-negotiable product-upload rule
+Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP images and existing fields. No mandatory 3D model, animation file, or extra product-upload step. Standard animations must reuse existing product image URLs automatically. Optional 3D models are only for selected hero/featured content and must have a graceful image fallback.
+
+## Repositories and branches
+- Website/Admin Web: ghostkingsrk/yaseen-kirana-store-website, branch main only.
+- Native Android: ghostkingsrk/Yaseen-Kirana-Store-Native, branch main only.
+- Customer package: in.yaseenkirana.customer.
+- Admin package: in.yaseenkirana.admin.
+- Both repositories were inspected and each currently has exactly one branch: main.
+- Native project stack: Kotlin + Jetpack Compose, modules :core, :customer, :admin.
+- Read Native PROJECT_HANDOVER.md before future native changes. It contains the wider project constraints and known existing functionality.
+
+## Completed animation implementation (source committed)
+### Website — Customer storefront
+- Commit b4372a6713f413c7ac9c961fdb359e8711b01c0c: automatic flying product image toward the shopping-bag target in the floating cart dock; bag bounce; live bag count; button and wishlist micro-interactions; reduced-motion support.
+- The animation captures the existing product image before cart rerender, then animates it to the bag target after the cart dock becomes visible. Existing stock validation/cart save flow remains in place.
+- Commit 0b2ba141a3453e57292e9453063dbe06a55e82e7: lightweight CSS 3D depth effect on the existing hero image and product images. This is a depth/tilt treatment, not a generated 3D product mesh. It requires no extra upload or model.
+- Existing cart dock behavior retained: hidden when cart empty.
+
+### Website — Admin web
+- Commit f6abebba39849deddc58d91b5bc9af30bdf87c76: subtle panel entrances, button/tab micro-interactions, stat-card hover, input focus feedback, reduced-motion support. Visual-only CSS; no business logic change.
+
+### Native Android
+- Commit 32e8e6a230666cdc967307ec4303c599914bc82e: Customer APK shopping-bag icon and live cart count use Compose AnimatedContent in the top app bar and bottom navigation. Product uploads/data unchanged.
+- Commit a1a362a77f73f9d9e15ee38c7792b33d758603fc: Admin APK dashboard count values animate when loaded values change (orders, products, pending orders, complaints, categories, low stock). JARVIS logic was not changed in this commit; the Admin MainActivity was edited only for dashboard metric display.
+- Shared BrandTheme.kt already has device-aware motion-tier and reduced-motion infrastructure; inspect/reuse it before adding more motion.
+
+## CI / verification status at handover
+- Website run 138 (49294280868) passed for storefront flying-bag animation commit b4372a6713f413c7ac9c961fdb359e8711b01c0c.
+- Website run 139 (49294761391) passed for Admin web micro-interactions commit f6abebba39849deddc58d91b5bc9af30bdf87c76.
+- Website run 140 (49294920266) was queued/in progress at last check for 3D depth commit 0b2ba141a3453e57292e9453063dbe06a55e82e7; poll it before declaring that exact commit syntax-verified.
+- Native run 894 (49294502245) was in progress at last check for Admin animation commit a1a362a77f73f9d9e15ee38c7792b33d758603fc; compile step was still in progress. Run 893 was cancelled because a newer commit superseded it. Poll run 894 before making further native edits.
+- Previous Native baseline run 892 (49261949498) succeeded on prior commit fc776ffb45c02fa22d9a56e00743efcbb7066210; this does NOT verify the new animation commits.
+- Do not provide APK download links until a green signed Release run for the latest Native main head exists and both APK artifacts/signatures/package IDs/version are checked.
+- Source/CI checks do not equal physical-device UI verification. Do not claim that flying animations or APK UI have been tested on a phone unless the user confirms.
+
+## Current exact source heads
+- Website main: 0b2ba141a3453e57292e9453063dbe06a55e82e7.
+- Native main: a1a362a77f73f9d9e15ee38c7792b33d758603fc.
+- Both repositories had only main branch when checked.
+
+## Research / technology decisions
+- Website: CSS/JavaScript micro-interactions; Three.js (MIT) and GSAP (free Standard License) are candidate tools for future carefully scoped immersive scenes.
+- Optional GLB/GLTF can be displayed with Google model-viewer (Apache 2.0); Blender is free for creating original models.
+- Android: Jetpack Compose Animation, existing StoreMotionTier / LocalStoreMotion infrastructure.
+- A single normal 2D product photo cannot reliably become a true rotatable 3D product model by simple CSS. Do not claim that it does. Use image-based flying/zoom/tilt effects for all products; reserve true 3D mesh for selected featured scenes, optional assets, or original procedural 3D objects. Never make 3D upload mandatory.
+- Check current upstream licenses and compatibility before adding external libraries or model assets.
+
+## 10-phase completion plan
+1. Inspect both repositories, branch heads, existing motion, upload/cart/order architecture. (Inspection started/completed for baseline.)
+2. Define reusable animation system and motion tiers/fallbacks.
+3. Complete Customer Website shopping animations: fly-to-bag, quantity transformation, cart dock, wishlist, category/search/product transitions, shimmer, coupon, success, order timeline, responsive/reduced-motion.
+4. Complete Admin Website micro-interactions, loading and success feedback.
+5. Complete Customer APK animations: bag/cart, quantity, navigation, product transitions, order timeline, festival/savings/loading states.
+6. Complete Admin APK animations: dashboard, order actions, stock, cashbook, uploads, Quick Launch and charts.
+7. Evaluate and implement optional free 3D showcase with image fallback and lazy loading.
+8. Accessibility, low-end-device and performance audit; no checkout/search regressions.
+9. Run JavaScript syntax checks and signed Android Release build; inspect artifacts.
+10. Verify production deployment and conduct final cross-platform/device test checklist; update this document and Native PROJECT_HANDOVER.md.
+
+## Next exact actions
+1. Poll Website run 140 (49294920266) and Native run 894 (49294502245).
+2. If Native run 894 fails, inspect failing step/logs and fix only the cause; fetch current file SHA before updates.
+3. Continue Customer APK visual motion beyond the animated bag count; consider product-card/quantity transitions using existing Compose APIs and shared motion tier.
+4. Continue Admin APK order/status, stock, cashbook and upload feedback animations without altering business logic or JARVIS.
+5. Continue website customer animations and then optional free 3D hero/featured scene.
+6. After each meaningful batch, update this handover with exact commit SHA, CI run, verification and next step.
+
+## Safety / continuation rules
+- Do not ask user to repeat project requirements.
+- Do not rename Yaseen Kirana Store to MY STORE.
+- Do not create extra branches; work on main only.
+- Fetch current source and SHA before every edit; no parallel writes to the same path.
+- Preserve all existing working features and backend contracts. No schema or Edge Function changes for visual work.
+- Animation is never proof of payment/order/stock success; only show success after the real operation confirms.
+- Respect reduced motion, battery, memory and low-end devices; avoid heavy WebGL on every product card.
+- Do not change or resume JARVIS until animation scope is complete.
+- Report only implemented and verified progress; distinguish source committed, CI passed, live deployed and device tested.
