@@ -98,3 +98,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Customer Website commit `798412eb8c01e628a31614db8e52884134c57810`: existing customer order-history timeline events fade/slide in with a short stagger; reduced-motion users receive no animation. Order history data and polling are unchanged.
 - Admin Website commit `69a2a36627edd4ae79aa785ec998ba9371e15b9b`: notice panels and action status messages animate in. Follow-up commit `51d611cb23aa42ee1165d85a021597d11fc0894c` disables these new animations when reduced motion is requested. Admin action logic is unchanged.
 - Website commits are present on `main`; no corresponding workflow run or browser/device verification has been confirmed for this continuation batch.
+
+
+## 2026-12-14 — Cashbook animation batch
+- Native Admin Cashbook commit `6919572f962ce27c3f7290746c1e3f5a8547c890`: income/expense totals, calculated cash movement and entry count now transition with Compose AnimatedContent; cash movement card uses animateContentSize. This is presentation-only; cashbook calculations, persistence, void/audit behavior and API calls were not changed.
+- Native run 900 `49304143106` started for this commit; it was still in progress at handover update. Do not claim this commit has passed release CI until run 900 completes successfully.
+- Prior Native run 899 `49301513311` completed successfully, including compilation, signing, APK signature/package/version/Firebase checks, artifact upload and public APK publish. This verifies the earlier source head before Cashbook commit 6919572.
+- Next: continue customer website category/search transition polish and native Customer order-tracking/navigation motion; then Admin Quick Launch/upload feedback. Keep animation cues tied to actual state changes, never show a success animation before the server confirms success.
