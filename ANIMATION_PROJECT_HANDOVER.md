@@ -82,3 +82,13 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Respect reduced motion, battery, memory and low-end devices; avoid heavy WebGL on every product card.
 - Do not change or resume JARVIS until animation scope is complete.
 - Report only implemented and verified progress; distinguish source committed, CI passed, live deployed and device tested.
+
+
+## 2026-12-14 — Animation continuation batch 2
+- Customer Website commit `5c2c11048d2126f34c537c3f9d11aa36b3192f5a`: quantity counters in product cards, floating cart dock and cart panel now use a short pop transition when the rendered quantity changes. The CSS includes a reduced-motion override. Cart quantity and stock/business logic were not changed.
+- Native Customer commit `c219da317905245e1188aa5219e47ab469d0a93b`: product-card quantity number now uses Compose AnimatedContent and the quantity-control row animates size changes.
+- Native Admin commit `71e68e66d08431c303395208ab975e8ef755ca23`: order status chip now uses AnimatedContent after the source order state changes; status update/network/business logic was not changed. Existing order card animateContentSize remains.
+- Native run 895 (`49300810869`) was cancelled when the next main commit superseded it. Native run 896 (`49300860917`) was observed in progress for the Admin status animation commit at the time of this update. Do not distribute APKs until run 896 (or a newer run for the final main head) succeeds and both APK artifacts/signatures are checked.
+- Website workflow lookup returned no run for commit `5c2c11048d2126f34c537c3f9d11aa36b3192f5a`; its source is committed but this batch's CI result is not confirmed. Do not describe it as workflow-verified.
+- Physical-device/browser UI testing remains pending. These changes are source implementation only until verified.
+- Next: continue website search/category/product/detail and checkout/order timeline motion; continue Customer APK navigation/order timeline and Admin APK stock/cashbook/upload feedback. JARVIS remains paused.
