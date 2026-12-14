@@ -105,3 +105,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Native run 900 `49304143106` started for this commit; it was still in progress at handover update. Do not claim this commit has passed release CI until run 900 completes successfully.
 - Prior Native run 899 `49301513311` completed successfully, including compilation, signing, APK signature/package/version/Firebase checks, artifact upload and public APK publish. This verifies the earlier source head before Cashbook commit 6919572.
 - Next: continue customer website category/search transition polish and native Customer order-tracking/navigation motion; then Admin Quick Launch/upload feedback. Keep animation cues tied to actual state changes, never show a success animation before the server confirms success.
+
+
+## 2026-12-14 — Product grid + Cashbook follow-through
+- Customer Website commit `b396122472484741f81e1af8176d63a7cccb3a2d`: product cards in `#products` now fade/rise in with a brief stagger whenever category/search/filter rendering updates the grid. Reduced-motion disables the entrance. Product data, search matching, category filtering, cart and checkout logic are untouched.
+- Website workflow lookup returned no run for this commit at update time; browser testing is still pending.
+- Native Admin Cashbook commit `6919572f962ce27c3f7290746c1e3f5a8547c890` remains under Native run 900 `49304143106`; the compile step was still running at last check. Await signed APK and verification steps before distributing.
+- Native run 899 `49301513311` passed all compile/sign/verification/artifact/publish steps for its earlier source head, not the Cashbook commit.
