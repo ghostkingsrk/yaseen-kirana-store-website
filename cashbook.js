@@ -23,9 +23,10 @@ function cashbookCashSale() {
   const opening = Number(cashbook$('cashbookOpening')?.value);
   const closingText = cashbook$('cashbookClosing')?.value?.trim() ?? '';
   const closing = Number(closingText);
-  const expenses = cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const expenses = cashbookRows.filter(row => row.entry_type === 'expense').reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const income = cashbookRows.filter(row => row.entry_type === 'income').reduce((sum, row) => sum + Number(row.amount || 0), 0);
   return closingText !== '' && Number.isFinite(opening) && Number.isFinite(closing)
-    ? closing + expenses - opening
+    ? closing + expenses - income - opening
     : null;
 }
 function cashbookUpiSaleTotal() {
@@ -37,11 +38,12 @@ function cashbookActualSale() {
 }
 function cashbookRender() {
   const opening = Number(cashbook$('cashbookOpening')?.value) || 0;
-  const expenses = cashbookRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const expenses = cashbookRows.filter(row => row.entry_type === 'expense').reduce((sum, row) => sum + Number(row.amount || 0), 0);
   const cashSale = cashbookCashSale();
   const actualSale = cashbookActualSale();
   cashbook$('cashbookOpeningSummary').textContent = cashbookMoney(opening);
-  cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
+  const income = cashbookRows.filter(row => row.entry_type === 'income').reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses) + ' · Income ' + cashbookMoney(income);
   cashbook$('cashbookUpiSaleSummary').textContent = cashbookMoney(cashbookUpiSaleTotal());
   cashbook$('cashbookSaleSummary').textContent = actualSale === null
     ? 'Closing cash save karein · UPI ' + cashbookMoney(cashbookUpiSaleTotal())
@@ -54,8 +56,8 @@ function cashbookRender() {
     ? verifiedUpiRows.map(row => '<div class="row"><div><b>' + cashbookEscape(row.saleLabel) + ' · ' + cashbookEscape(row.customer_name || 'Customer') + '</b><small>' + cashbookEscape((row.paid_at || '').replace('T', ' ').slice(0, 16)) + (row.payment_reference ? '<br>UTR: ' + cashbookEscape(row.payment_reference) : '') + '</small></div><b>' + cashbookMoney(row.total) + '</b></div>').join('')
     : '<p class="muted">Is date par koi UPI payment verify nahi hui.</p>';
   cashbook$('cashbookExpenseList').innerHTML = cashbookRows.length
-    ? cashbookRows.map(row => '<div class="row"><div><b>' + cashbookEscape(row.category || 'Expense') + '</b><small>' + cashbookEscape(row.description || '') + '<br>' + cashbookEscape((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:#a33b32">−' + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + cashbookEscape(row.id) + '">Void</button></div></div>').join('')
-    : '<p class="muted">Is date par abhi koi kharcha entry nahi hai.</p>';
+    ? cashbookRows.map(row => { const isIncome = row.entry_type === 'income'; return '<div class="row"><div><b>' + cashbookEscape(row.category || (isIncome ? 'Income' : 'Expense')) + ' · ' + (isIncome ? 'Income' : 'Expense') + '</b><small>' + cashbookEscape(row.description || '') + '<br>' + cashbookEscape((row.created_at || '').replace('T', ' ').slice(0, 16)) + '</small></div><div style="text-align:right"><b style="color:' + (isIncome ? '#286341' : '#a33b32') + '">' + (isIncome ? '+' : '−') + cashbookMoney(row.amount) + '</b><br><button class="btn light tiny" type="button" data-cashbook-void="' + cashbookEscape(row.id) + '">Void</button></div></div>'; }).join('')
+    : '<p class="muted">Is date par abhi koi income ya expense entry nahi hai.</p>';
 }
 async function cashbookLoad() {
   if (!cashbookSupabase || cashbookLoading) return;
@@ -71,7 +73,7 @@ async function cashbookLoad() {
     const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
     const [{ data: day, error: dayError }, { data: expenses, error: expenseError }, { data: upiOrders, error: upiOrderError }, { data: upiCounterSales, error: upiCounterError }] = await Promise.all([
       cashbookSupabase.from('store_cashbook_days').select('id,business_date,opening_cash,closing_cash').eq('business_date', date).maybeSingle(),
-      cashbookSupabase.from('store_cashbook_entries').select('id,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false }),
+      cashbookSupabase.from('store_cashbook_entries').select('id,entry_type,category,description,amount,created_at').eq('business_date', date).eq('is_voided', false).order('created_at', { ascending: false }),
       cashbookSupabase.from('store_orders').select('id,order_number,customer_name,total,paid_at,payment_reference').eq('payment_method', 'upi').eq('payment_status', 'paid').neq('order_status', 'cancelled').gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false }),
       cashbookSupabase.from('store_counter_sales').select('id,counter_number,customer_name,total,payment_method,payment_breakdown,paid_at,payment_reference').in('payment_method', ['upi','split']).eq('payment_status', 'paid').gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false })
     ]);
@@ -160,20 +162,21 @@ cashbook$('cashbookExpenseForm').addEventListener('submit', async event => {
   const button = cashbook$('cashbookAddExpense');
   button.disabled = true;
   try {
+    const entryType = cashbook$('cashbookEntryType').value;
     const category = cashbook$('cashbookCategory').value.trim();
     const description = cashbook$('cashbookDescription').value.trim() || category;
     const amount = Number(cashbook$('cashbookAmount').value);
-    if (!category || !Number.isFinite(amount) || amount <= 0) throw new Error('Kharcha ka naam aur positive amount bharein.');
+    if (!category || !['income','expense'].includes(entryType) || !Number.isFinite(amount) || amount <= 0) throw new Error('Entry ka naam aur positive amount bharein.');
     await cashbookEnsureDay();
     const { error } = await cashbookSupabase.from('store_cashbook_entries').insert({
-      business_date: cashbook$('cashbookDate').value, entry_type: 'expense',
+      business_date: cashbook$('cashbookDate').value, entry_type: entryType,
       category, description, amount
     });
     if (error) throw error;
     cashbook$('cashbookExpenseForm').reset();
     cashbook$('cashbookCategory').value = 'Stock Purchase';
     await cashbookLoad();
-    cashbookMessage('Kharcha entry save ho gayi.', true);
+    cashbookMessage((entryType === 'income' ? 'Income' : 'Kharcha') + ' entry save ho gayi.', true);
   } catch (error) {
     cashbookMessage(error?.message || 'Kharcha save nahi hua.');
   } finally { button.disabled = false; }
