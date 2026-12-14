@@ -606,14 +606,18 @@ async function requestAiDescription(kind, fields, button) {
   if(error)throw error;
   if(!data?.hi||!data?.en)throw new Error(data?.error||'Hindi-English description nahi mili.');
   return data;
- } catch(e) { throw new Error(e?.message||'AI service abhi available nahi hai.'); }
+ } catch(e) {
+  let message=e?.message||'AI service abhi available nahi hai.';
+  try { if(e?.context && typeof e.context.json==='function'){const detail=await e.context.json();if(detail?.error)message=detail.error;} } catch(_){}
+  throw new Error(message);
+ }
  finally {button.disabled=false;button.textContent=old;}
 }
 $('generateHindiDescription').onclick=async()=>{
  const f=$('productForm'),button=$('generateHindiDescription');
  const cat=f.elements.category_id.selectedOptions[0];
  try {
-  const d=await requestAiDescription('product',{name_en:val(f,'name_en'),name_hi:val(f,'name_hi'),brand:val(f,'brand'),unit:val(f,'unit'),category_en:cat?.textContent||'',keywords:val(f,'search_keywords')},button);
+  const d=await requestAiDescription('product',{name_en:val(f,'name_en'),name_hi:val(f,'name_hi'),brand:val(f,'brand'),unit:val(f,'unit'),category_en:categories.find(x=>x.id===val(f,'category_id'))?.name_en||cat?.textContent||'',category_hi:categories.find(x=>x.id===val(f,'category_id'))?.name_hi||'',keywords:val(f,'search_keywords')},button);
   f.elements.description_hi.value=d.hi;f.elements.description_en.value=d.en;
   msg('productMsg','✓ Hindi aur English description ready. Save se pehle review karein.',true);
  } catch(e){msg('productMsg','Description generate nahi hui: '+e.message);}
@@ -622,7 +626,7 @@ $('generateCategoryDescription').onclick=async()=>{
  const f=$('categoryForm'),button=$('generateCategoryDescription'),parent=f.elements.parent_id.selectedOptions[0];
  const kind=f.elements.parent_id.value?'subcategory':'category';
  try {
-  const d=await requestAiDescription(kind,{name_en:val(f,'name_en'),name_hi:val(f,'name_hi'),parent_en:kind==='subcategory'?(parent?.textContent||''):'',parent_hi:'',keywords:''},button);
+  const d=await requestAiDescription(kind,{name_en:val(f,'name_en'),name_hi:val(f,'name_hi'),parent_en:kind==='subcategory'?(categories.find(x=>x.id===val(f,'parent_id'))?.name_en||parent?.textContent||''):'',parent_hi:kind==='subcategory'?(categories.find(x=>x.id===val(f,'parent_id'))?.name_hi||''):'',keywords:''},button);
   f.elements.description_hi.value=d.hi;f.elements.description_en.value=d.en;
   msg('categoryMsg','✓ Hindi aur English description ready. Save se pehle review karein.',true);
  } catch(e){msg('categoryMsg','Description generate nahi hui: '+e.message);}
