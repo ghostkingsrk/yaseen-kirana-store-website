@@ -66,6 +66,15 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @media(prefers-reduced-motion:reduce){.product-qty-control b,.dock-qty b,.qty-controls b{animation:none!important}.product-qty-control,.dock-qty,.qty-controls{transition:none!important}}
 /* Premium add-to-bag motion: uses the existing uploaded product image. */
 .cart-dock-summary{display:flex;align-items:center;gap:11px;min-width:0}.cart-bag-target{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:14px;background:#f3efe5;border:1px solid #e7deca;font-size:24px;line-height:1;transform-origin:center}.cart-bag-target b{position:absolute;right:-5px;top:-6px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:var(--green);color:#fff;border:2px solid #fff;font:700 10px Arial}.cart-bag-target.is-bouncing{animation:ystore-bag-pop .48s cubic-bezier(.2,.8,.2,1)}.cart-bag-flyer{position:fixed;z-index:9999;object-fit:contain;border-radius:12px;background:#fff;box-shadow:0 8px 24px #172b1e35;pointer-events:none;will-change:transform,opacity;transition:transform .68s cubic-bezier(.18,.78,.24,1),opacity .68s ease}.product-qty-control button,.add-cart,.wishlist-heart{transition:transform .16s ease,box-shadow .16s ease}.add-cart:active,.product-qty-control button:active{transform:scale(.96)}.wishlist-heart.active{animation:ystore-heart-pop .3s ease}.cart-dock.visible{animation:ystore-dock-in .28s ease both}@keyframes ystore-bag-pop{0%{transform:scale(1)}35%{transform:scale(1.2) rotate(-7deg)}68%{transform:scale(.94) rotate(4deg)}100%{transform:scale(1)}}@keyframes ystore-heart-pop{0%{transform:scale(.82)}65%{transform:scale(1.2)}100%{transform:scale(1)}}@keyframes ystore-dock-in{from{transform:translateY(14px);opacity:.65}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.cart-bag-flyer,.cart-bag-target.is-bouncing,.cart-dock.visible,.wishlist-heart.active{animation:none!important;transition:none!important}.cart-bag-flyer{display:none!important}}
+/* Product grid transitions: cards enter gently after category/search filters render. */
+#products>.product{animation:ystore-product-enter .24s ease both}
+#products>.product:nth-child(2){animation-delay:.025s}
+#products>.product:nth-child(3){animation-delay:.05s}
+#products>.product:nth-child(4){animation-delay:.075s}
+#products>.product:nth-child(5){animation-delay:.1s}
+#products>.product:nth-child(6){animation-delay:.125s}
+@keyframes ystore-product-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#products>.product{animation:none!important}}
 /* Customer order-history timeline: calm, staggered entrance for recorded events. */
 .order-timeline{overflow:hidden}
 .order-timeline .timeline-step{animation:ystore-timeline-in .28s ease both}
