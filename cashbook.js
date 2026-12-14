@@ -43,7 +43,8 @@ function cashbookRender() {
   const actualSale = cashbookActualSale();
   cashbook$('cashbookOpeningSummary').textContent = cashbookMoney(opening);
   const income = cashbookRows.filter(row => row.entry_type === 'income').reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses) + ' · Income ' + cashbookMoney(income);
+  cashbook$('cashbookExpenseSummary').textContent = cashbookMoney(expenses);
+  cashbook$('cashbookIncomeSummary').textContent = cashbookMoney(income);
   cashbook$('cashbookUpiSaleSummary').textContent = cashbookMoney(cashbookUpiSaleTotal());
   cashbook$('cashbookSaleSummary').textContent = actualSale === null
     ? 'Closing cash save karein · UPI ' + cashbookMoney(cashbookUpiSaleTotal())
