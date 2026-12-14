@@ -34,14 +34,14 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 ## CI / verification status at handover
 - Website run 138 (49294280868) passed for storefront flying-bag animation commit b4372a6713f413c7ac9c961fdb359e8711b01c0c.
 - Website run 139 (49294761391) passed for Admin web micro-interactions commit f6abebba39849deddc58d91b5bc9af30bdf87c76.
-- Website run 140 (49294920266) was queued/in progress at last check for 3D depth commit 0b2ba141a3453e57292e9453063dbe06a55e82e7; poll it before declaring that exact commit syntax-verified.
-- Native run 894 (49294502245) was in progress at last check for Admin animation commit a1a362a77f73f9d9e15ee38c7792b33d758603fc; compile step was still in progress. Run 893 was cancelled because a newer commit superseded it. Poll run 894 before making further native edits.
-- Previous Native baseline run 892 (49261949498) succeeded on prior commit fc776ffb45c02fa22d9a56e00743efcbb7066210; this does NOT verify the new animation commits.
+- Website run 140 (49294920266) passed for 3D depth commit 0b2ba141a3453e57292e9453063dbe06a55e82e7.
+- Native run 894 (49294502245) completed successfully for Admin animation commit a1a362a77f73f9d9e15ee38c7792b33d758603fc. Customer and Admin Release APKs compiled, were signed with the existing configured key, passed package/version/Firebase/signature verification, and were published. Release tag: android-v1.3.0-build-894. Assets: customer-release.apk and admin-release.apk. Run 893 was cancelled because a newer commit superseded it.
+- Native run 894 (49294502245) is the current green signed Release verification for the animation source head a1a362a77f73f9d9e15ee38c7792b33d758603fc. Both APK assets were confirmed in release android-v1.3.0-build-894. CI success does not replace physical-device UI verification.
 - Do not provide APK download links until a green signed Release run for the latest Native main head exists and both APK artifacts/signatures/package IDs/version are checked.
 - Source/CI checks do not equal physical-device UI verification. Do not claim that flying animations or APK UI have been tested on a phone unless the user confirms.
 
 ## Current exact source heads
-- Website main: 0b2ba141a3453e57292e9453063dbe06a55e82e7.
+- Website code main: 0b2ba141a3453e57292e9453063dbe06a55e82e7; handover document was subsequently committed separately.
 - Native main: a1a362a77f73f9d9e15ee38c7792b33d758603fc.
 - Both repositories had only main branch when checked.
 
@@ -65,11 +65,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 10. Verify production deployment and conduct final cross-platform/device test checklist; update this document and Native PROJECT_HANDOVER.md.
 
 ## Next exact actions
-1. Poll Website run 140 (49294920266) and Native run 894 (49294502245).
-2. If Native run 894 fails, inspect failing step/logs and fix only the cause; fetch current file SHA before updates.
-3. Continue Customer APK visual motion beyond the animated bag count; consider product-card/quantity transitions using existing Compose APIs and shared motion tier.
-4. Continue Admin APK order/status, stock, cashbook and upload feedback animations without altering business logic or JARVIS.
-5. Continue website customer animations and then optional free 3D hero/featured scene.
+1. Confirm both repositories' latest main heads before editing; the current code baseline is listed above.
+2. Continue Customer APK visual motion beyond the animated bag count; consider product-card/quantity transitions using existing Compose APIs and shared motion tier.
+3. Continue Admin APK order/status, stock, cashbook and upload feedback animations without altering business logic or JARVIS.
+4. Continue website customer animations: category/search/product transitions, shimmer, coupon, success and order timeline.
+5. Evaluate optional free 3D hero/featured scene with lazy loading and image fallback; do not make per-product 3D upload mandatory.
 6. After each meaningful batch, update this handover with exact commit SHA, CI run, verification and next step.
 
 ## Safety / continuation rules
