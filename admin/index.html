@@ -38,6 +38,20 @@
 @media(prefers-reduced-motion:reduce){#bulkCategoryCards .bulk-category-card,#counterCameraModal[style*="display: flex"]>div,#billEditorModal[style*="display: flex"]>.panel{animation:none!important;transition:none!important}#bulkCategoryCards .bulk-category-card:hover,#bulkCategoryCards .bulk-category-card:active{transform:none!important;box-shadow:none!important}}
 /* Respect reduced-motion preferences for all Admin dashboard and preview effects. */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Premium Admin visual system: Bento Grid + soft Skeuomorphic surfaces + glass accents. */
+:root{--ystore-admin-glass:rgba(255,255,255,.82);--ystore-admin-depth:0 8px 22px rgba(23,61,50,.085),inset 0 1px 0 rgba(255,255,255,.9)}
+.panel,.stat,.dashboard-quick-link,.bulk-category-card{box-shadow:var(--ystore-admin-depth);border-color:#e4dfd3}
+.stat{background:linear-gradient(145deg,#fff 0%,#f6f3eb 100%);border-radius:16px;min-height:104px}
+.dashboard-quick-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dashboard-quick-link{border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(242,246,240,.88));min-height:76px;position:relative;overflow:hidden}
+.dashboard-quick-link:focus-visible,.stat-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tabs{padding:5px;border-radius:14px;background:rgba(23,61,50,.055)}
+.tabs button{border-radius:10px}
+@media(min-width:900px){.dashboard-quick-link:first-child{grid-column:span 2;min-height:88px}.dashboard-quick-link:nth-child(4n){grid-row:span 1}}
+@media(max-width:760px){.dashboard-quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-quick-link:first-child{grid-column:span 2}}
+@media(prefers-reduced-motion:reduce){.dashboard-quick-link,.stat,.panel{transform:none!important}}
+
 </style>
 <style>
 /* Theme Studio customer preview polish */
