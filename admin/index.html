@@ -18,6 +18,14 @@
 @media(prefers-reduced-motion:reduce){#ordersList>[data-order-id]{animation:none!important}}
 /* Premium Admin web micro-interactions — visual only, no business-flow changes. */
 .btn,.tabs button,.panel,.stat,.row,input,select,textarea,.pill{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease}.btn:hover,.tabs button:hover{transform:translateY(-1px);box-shadow:0 5px 14px #173d3218}.btn:active,.tabs button:active{transform:scale(.98)}.panel{animation:ystore-admin-panel-in .3s ease both}.stat:hover{transform:translateY(-2px);box-shadow:0 8px 18px #173d3214}.row:hover{background:#f8f6f0}.panel:focus-within{border-color:#d7bd83}input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px #173d3212;outline:0}@keyframes ystore-admin-panel-in{from{opacity:.72;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}.notice{animation:ystore-admin-panel-in .28s ease both}.status:not(:empty){animation:ystore-admin-status-in .2s ease both}@keyframes ystore-admin-status-in{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.btn,.tabs button,.panel,.stat,.row,input,select,textarea,.pill,.dashboard-quick-link{transition:none!important;animation:none!important}.btn:hover,.tabs button:hover,.stat:hover,.dashboard-quick-link:hover{transform:none}}
+
+/* Admin tab navigation finish: subtle entrance when a panel becomes active. */
+.tab:not(.hidden){animation:ystore-admin-tab-enter .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ystore-admin-tab-enter{from{opacity:.55;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.tabs [data-tab]{transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+.tabs [data-tab]:active{transform:scale(.975)}
+.btn:focus-visible,.tabs [data-tab]:focus-visible,.stat-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tab:not(.hidden){animation:none!important}.tabs [data-tab]{transition:none!important}.tabs [data-tab]:active{transform:none!important}}
 </style>
 <style>
 /* Theme Studio customer preview polish */
