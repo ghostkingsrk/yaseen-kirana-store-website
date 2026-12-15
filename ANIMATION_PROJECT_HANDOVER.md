@@ -112,3 +112,13 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website workflow lookup returned no run for this commit at update time; browser testing is still pending.
 - Native Admin Cashbook commit `6919572f962ce27c3f7290746c1e3f5a8547c890` remains under Native run 900 `49304143106`; the compile step was still running at last check. Await signed APK and verification steps before distributing.
 - Native run 899 `49301513311` passed all compile/sign/verification/artifact/publish steps for its earlier source head, not the Cashbook commit.
+
+
+## 2026-12-15 continuation — customer tracking, admin image previews, Quick Launch
+- Customer Native commit `4f6bd201fbd0fdaf556e86300759a099bc1f358a`: Customer order-history status timeline entries now appear with a subtle fade/vertical-slide and individual surface treatment. Status content and order data flow are unchanged.
+- Admin Native commit `186fa0f5c34b9337c6c1baaaaae0b7e4f952399d`: Admin Add Product and Quick Edit now show a softly animated preview after a gallery photo is selected. The existing image upload still occurs only inside the existing Save action; the old image is replaced only after the existing successful save flow.
+- Native Release run `49431400222` for Customer timeline commit was cancelled when the next commit arrived. Latest Native Release run `49431430435` (Build 902) targets exact head `186fa0f5c34b9337c6c1baaaaae0b7e4f952399d`; at this handover update it is in progress at Customer/Admin release compilation. Do not distribute APKs until this run completes successfully and artifacts/signatures are confirmed.
+- Admin website commit `80629797656bed371b08338e00fa831f8d40eb09`: Admin Quick Launch cards now enter with a short stagger; `prefers-reduced-motion: reduce` disables the animation. No navigation/business logic changed.
+- Customer website latest animation source head remains `b396122472484741f81e1af8176d63a7cccb3a2d` for product-grid entrance motion; earlier commits cover flying product-to-bag, quantity feedback, order timeline, CSS depth and reduced-motion support.
+- Website source is committed to `main`; a live Cloudflare deployment/browser test has not been confirmed in this session. Native source is committed to `main`; physical-device animation testing remains pending.
+- JARVIS remains paused and unchanged. Existing product photo selection/upload workflow remains the ordinary gallery image flow; no 3D asset is required.
