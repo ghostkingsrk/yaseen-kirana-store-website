@@ -122,3 +122,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Customer website latest animation source head remains `b396122472484741f81e1af8176d63a7cccb3a2d` for product-grid entrance motion; earlier commits cover flying product-to-bag, quantity feedback, order timeline, CSS depth and reduced-motion support.
 - Website source is committed to `main`; a live Cloudflare deployment/browser test has not been confirmed in this session. Native source is committed to `main`; physical-device animation testing remains pending.
 - JARVIS remains paused and unchanged. Existing product photo selection/upload workflow remains the ordinary gallery image flow; no 3D asset is required.
+
+
+## 2026-12-15 continuation — Admin APK Quick access
+- Admin Native commit `dcd72f1877147ad7b1015471ea27962ef7b974b5`: Dashboard Quick access tiles now use a subtle Compose fade/slide entrance. Existing destination selection and Inventory/Counter refresh callbacks remain unchanged.
+- The Admin product-image preview commit required an explicit `androidx.compose.ui.draw.clip` import in follow-up commit `1fb211cd04144ccabbd4bdbb90714553e8d53464`; this is a compile dependency only and does not alter upload behavior.
+- Native Release run `49431667503` (Build 904) targets exact current Native main head `dcd72f1877147ad7b1015471ea27962ef7b974b5`; it is in progress. Previous runs 901–903 were cancelled by newer commits before completing the full signed release checks. Wait for Build 904 to pass before considering these Native animation changes CI-verified or distributing APKs.
+- Both repositories were checked: only the `main` branch exists in each. JARVIS remains paused and untouched.
