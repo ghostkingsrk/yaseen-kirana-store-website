@@ -135,6 +135,39 @@ header{position:sticky;top:0;z-index:30;background:rgba(23,61,50,.95);border-bot
 @media(prefers-reduced-motion:reduce){#ordersList>[data-order-id],#ordersList label:has([data-pack-item]){transition:none!important}}
 </style>
 
+
+<style id="ystore-admin-step2-mobile-viewport">
+/* Step 2: compact-screen admin workspace and modal reliability. */
+html{scroll-padding-top:78px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}
+img,video,canvas,svg{max-width:100%}
+#counterCameraModal>div,#billEditorModal>.panel{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:700px){
+  html{scroll-padding-top:68px}
+  header{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .wrap{width:calc(100% - 20px);max-width:100%}
+  .panel,.stat,.dashboard-quick-link{min-width:0}
+  input,select,textarea{font-size:16px}
+  button,.btn,.tabs button,.dashboard-quick-link{min-height:40px}
+  #counterCameraModal>div,#billEditorModal>.panel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  #counterCameraVideo{max-height:42vh!important}
+  .tabs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+  table{max-width:100%;overscroll-behavior-x:contain}
+}
+@media(max-width:380px){
+  .wrap{width:calc(100% - 14px)}
+  .stats{gap:8px}
+  .stats .stat{padding:10px}
+  .dashboard-quick-link{padding:9px;overflow-wrap:anywhere}
+  #theme .form-actions{grid-template-columns:1fr}
+  .bulk-product-row{grid-template-columns:minmax(0,1fr)}
+  .bulk-product-row .bulk-name{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
 </head><body>
 <header><div><b>Yaseen Kirana Store</b><small>ADMIN CONTROL PANEL</small></div><button id="logout" class="btn light hidden">Logout</button></header>
 <div class="wrap"><section id="loginBox" class="panel login"><h1>Admin Login</h1><p class="muted">Authorized store admin account se sign in karein.</p><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="loginBtn" class="btn" style="width:100%;margin-top:16px">Secure Login</button><a href="https://github.com/ghostkingsrk/Yaseen-Kirana-Store-Native/releases/latest/download/admin-release.apk" class="btn light" rel="noopener" style="display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none">Download & Install Admin App ↓</a><div class="hint" style="text-align:center">APK download hone ke baad file open karke Install karein.</div><div id="loginMsg" class="status"></div></section>
