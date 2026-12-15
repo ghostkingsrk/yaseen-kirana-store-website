@@ -119,6 +119,18 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 
 /* Respect system accessibility settings across every customer-site animation and transition. */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Premium interaction polish: restrained depth on desktop, no hover dependency on touch. */
+.category,.product{transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,border-color .22s ease}
+.category:focus-visible,.product:focus-visible{outline:3px solid #c9a96e;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+ .category:hover{transform:translateY(-3px) perspective(700px) rotateX(1.5deg);border-color:#d7bd83;box-shadow:0 9px 20px #173d3218}
+ .category:hover .emoji,.category:hover .cat-image{transform:translateZ(7px) scale(1.045)}
+ .category .emoji,.category .cat-image{transition:transform .22s cubic-bezier(.2,.75,.25,1)}
+ .product:hover{transform:translateY(-4px) perspective(850px) rotateX(1.2deg);border-color:#d9cfbb;box-shadow:0 12px 24px #173d321b}
+}
+@media(prefers-reduced-motion:reduce){
+ .category,.product,.category .emoji,.category .cat-image{transition:none!important;transform:none!important}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="/theme.js"></script>
