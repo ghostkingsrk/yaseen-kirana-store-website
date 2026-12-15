@@ -244,6 +244,23 @@ footer{background:linear-gradient(180deg,rgba(247,245,239,0),rgba(232,229,218,.5
 :focus-visible{outline:3px solid #b28b45;outline-offset:3px}
 @media(prefers-reduced-transparency:reduce){header,.cart-dock,.detail-add-cart-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#fff}}
 </style>
+
+<style id="ystore-customer-search-banner-spatial">
+/* Search and campaign strip: complete the same glass + soft-depth language. */
+.search{border:1px solid rgba(215,205,187,.72);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(248,247,242,.9));box-shadow:0 7px 18px rgba(23,61,50,.065),inset 0 1px 0 #fff;transition:border-color .18s ease,box-shadow .18s ease}
+.search:focus-within{border-color:rgba(201,169,110,.9);box-shadow:0 0 0 3px rgba(201,169,110,.15),0 8px 20px rgba(23,61,50,.08)}
+.search button{box-shadow:0 3px 0 rgba(12,39,29,.16),0 5px 10px rgba(23,61,50,.09);transition:transform .16s ease,filter .16s ease}
+.search button:active{transform:scale(.96)}
+.banner-strip{padding-top:5px;padding-bottom:12px;scroll-padding-inline:16px}
+.banner{border:1px solid rgba(255,255,255,.24);box-shadow:0 9px 22px rgba(23,61,50,.12),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .2s ease,box-shadow .2s ease}
+.banner:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.13),transparent 48%,rgba(0,0,0,.06))}
+.banner div{z-index:2}
+.empty{background:linear-gradient(145deg,#fff,#f8f6f0);border:1px dashed #d9cfbd;box-shadow:inset 0 1px 0 #fff,0 5px 14px rgba(23,61,50,.035)}
+@media(hover:hover) and (pointer:fine){.banner:hover{transform:translateY(-2px) perspective(700px) rotateX(.7deg);box-shadow:0 13px 27px rgba(23,61,50,.15),inset 0 1px 0 rgba(255,255,255,.2)}}
+@media(hover:none),(pointer:coarse){.search button:active{filter:brightness(.96)}}
+@media(prefers-reduced-motion:reduce){.search,.search button,.banner{transition:none!important}.search button:active,.banner:hover{transform:none!important}}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
