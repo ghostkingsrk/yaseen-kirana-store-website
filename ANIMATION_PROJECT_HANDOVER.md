@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-14 (Asia/Kolkata)
 Priority: COMPLETE ANIMATION WORK across Customer Website, Customer APK, Admin APK, and Admin Website.
-JARVIS: PAUSED. Do not change JARVIS code or voice behavior until the animation project is complete.
+JARVIS: RESUMED by explicit user request on 2026-12-15. Animation source work was marked complete; continue JARVIS across Admin Website and Admin APK using the shared Supabase Edge Function.
 
 ## Non-negotiable product-upload rule
 Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP images and existing fields. No mandatory 3D model, animation file, or extra product-upload step. Standard animations must reuse existing product image URLs automatically. Optional 3D models are only for selected hero/featured content and must have a graceful image fallback.
@@ -156,3 +156,17 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Admin Website commit `2c372e0980f60154836aacc979380889aa8fb890`: order cards enter with a short stagger and checked packing checklist rows show clear visual confirmation; reduced-motion is respected. No order status, packing verification, or notification logic changed.
 - Admin Website workflow run `49449137805` (run 153) was queued/in progress at this handover update; do not mark it passed until completion.
 - Browser visual QA and live Cloudflare deployment are still pending.
+
+
+## 2026-12-15 — JARVIS resumed: Admin Website integration
+- User explicitly approved continuing JARVIS work across Admin Website and Admin APK.
+- Shared Supabase Edge Function: `jarvis-assistant`, ACTIVE, JWT verification enabled. It checks the authenticated caller against `store_admin_users` through caller JWT/RLS and only interprets requests; it does not execute arbitrary SQL or store actions.
+- Website repo remains `ghostkingsrk/yaseen-kirana-store-website`, branch `main` only.
+- Added `jarvis-admin.js` and loaded it in `admin/index.html`. A floating JARVIS control appears on the Admin dashboard after the authenticated dashboard is visible, so it is available regardless of selected Admin tab.
+- Voice input uses browser SpeechRecognition (Hindi locale) where supported; a text command fallback is included. Spoken replies use Hindi TTS at normal speed.
+- Website Cashbook flow: AI interpretation → preview → one final “Haan confirm” / cancel → authenticated insert using a stable client UUID → database read-back verification → open Daily Cashbook. A failed/ambiguous write is not announced as successful.
+- Website feedback reply flow: resolve a unique matching `store_customer_feedback` record; ask for clarification if the target is ambiguous; preview the customer, feedback and reply; after one confirmation update `admin_reply` and `status`, read back the saved values, then attempt the existing customer FCM reply notification. Product-review table has no `admin_reply` column; this flow targets customer feedback, not product-review moderation.
+- Navigation intents map to existing Admin Website tabs. Other operational intents remain disabled until each has a verified, allowlisted execution path; no claim that every Admin action is voice-enabled yet.
+- Website CI run 187 passed for the global assistant wiring and JavaScript syntax checks. Run 188 passed for feedback reply workflow. Run 189 validates the final confirmation guard change and was in progress at the time of this note.
+- Native Android Build 973 passed on `ghostkingsrk/Yaseen-Kirana-Store-Native` main at `fc5707f22db6ab16a695183989757349cddceb8b`; both signed APK artifacts were generated (26,705,575 bytes combined). This CI result does not replace physical-device testing.
+- Still pending: authenticated live provider test using the Admin session, physical-device/browser voice test, confirmation that the Cloudflare deployment has picked up the new Admin Website source, and systematic parity implementation for additional Admin operations. Do not claim end-to-end completion until those checks pass.
