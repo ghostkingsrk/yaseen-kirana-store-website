@@ -279,6 +279,37 @@ footer{background:linear-gradient(180deg,rgba(247,245,239,0),rgba(232,229,218,.5
 @media(prefers-reduced-motion:reduce){.shopping-filters select,.photo-search-row button,.help-shortcut,.festival-card button,.app-download-btn{transition:none!important}.help-shortcut:hover,.festival-card button:hover,.app-download-btn:hover{transform:none!important}}
 </style>
 
+
+<style id="ystore-step2-mobile-viewport">
+/* Step 2: compact-screen viewport, scrolling and touch reliability. */
+html{scroll-padding-top:82px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}
+img,video,canvas,svg{max-width:100%}
+.cart-box,.orders-box,.detail-box,.complaint-box{overscroll-behavior:contain;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+@media(max-width:700px){
+  html{scroll-padding-top:72px}
+  .cart-box,.orders-box,.detail-box,.complaint-box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .cart-panel,.orders-panel,.detail-panel,.complaint-panel{overscroll-behavior:contain}
+  input,select,textarea{font-size:16px}
+  button,.add-cart,.cart-open,.cart-dock-action,.photo-search-row button,.app-download-btn{min-height:40px}
+  .cart-dock{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .product,.category,.festival-card,.help-shortcut{min-width:0}
+  .product .pic img,.category img,.festival-card img{max-width:100%;height:auto}
+}
+@media(max-width:380px){
+  header{gap:8px;padding-left:10px;padding-right:10px}
+  .brand{font-size:19px}
+  .cart-open{font-size:12px;padding:7px}
+  .shopping-filters{gap:7px}
+  .shopping-filters label{flex-basis:100%;min-width:0}
+  .shopping-filters select{max-width:62%;font-size:14px}
+  .help-shortcuts{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
