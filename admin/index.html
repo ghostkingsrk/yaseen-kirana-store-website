@@ -26,6 +26,9 @@
 .tabs [data-tab]:active{transform:scale(.975)}
 .btn:focus-visible,.tabs [data-tab]:focus-visible,.stat-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.tab:not(.hidden){animation:none!important}.tabs [data-tab]{transition:none!important}.tabs [data-tab]:active{transform:none!important}}
+
+/* Respect reduced-motion preferences for all Admin dashboard and preview effects. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 <style>
 /* Theme Studio customer preview polish */
