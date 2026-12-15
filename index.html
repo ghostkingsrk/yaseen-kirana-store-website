@@ -105,6 +105,12 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @keyframes ystore-detail-sheet{from{opacity:.6;transform:translateY(28px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes ystore-detail-image-in{from{opacity:.65;transform:scale(.97);filter:blur(2px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.detail-panel.open,.detail-panel.open .detail-box,.detail-panel.open .detail-image,.search-results .product{animation:none!important}.detail-image{transition:none!important}}
+/* Finishing touches: tactile buttons and a gentle cart-dock action response. */
+.add-cart,.cart-dock-action,.cart-open,.search button,.choice-card,.location-tools button{transition:transform .16s ease,box-shadow .18s ease,background-color .18s ease}
+@media(hover:hover) and (pointer:fine){.add-cart:hover,.cart-dock-action:hover,.cart-open:hover,.search button:hover,.location-tools button:hover{transform:translateY(-2px);box-shadow:0 5px 14px #173d3222}.choice-card:hover{transform:translateY(-1px);box-shadow:0 3px 10px #173d3212}}
+.add-cart:focus-visible,.cart-dock-action:focus-visible,.cart-open:focus-visible,.choice-card:focus-visible,.search button:focus-visible,.location-tools button:focus-visible{outline:3px solid #c9a96e;outline-offset:3px}
+.cart-dock-action:active,.cart-open:active,.search button:active,.choice-card:active,.location-tools button:active{transform:scale(.975)}
+@media(prefers-reduced-motion:reduce){.add-cart,.cart-dock-action,.cart-open,.search button,.choice-card,.location-tools button{transition:none!important}.add-cart:active,.cart-dock-action:active,.cart-open:active,.search button:active,.choice-card:active,.location-tools button:active{transform:none!important}}
 /* Category navigation cards enter softly when the category level changes. */
 #categories>.category{animation:ystore-category-enter .32s cubic-bezier(.2,.72,.25,1) both}
 #categories>.category:nth-child(2){animation-delay:.025s}#categories>.category:nth-child(3){animation-delay:.05s}#categories>.category:nth-child(4){animation-delay:.075s}#categories>.category:nth-child(5){animation-delay:.1s}#categories>.category:nth-child(6){animation-delay:.125s}#categories>.category:nth-child(7){animation-delay:.15s}#categories>.category:nth-child(8){animation-delay:.175s}
