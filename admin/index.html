@@ -27,6 +27,15 @@
 .btn:focus-visible,.tabs [data-tab]:focus-visible,.stat-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.tab:not(.hidden){animation:none!important}.tabs [data-tab]{transition:none!important}.tabs [data-tab]:active{transform:none!important}}
 
+/* Final Admin web motion pass: bulk-category choices and camera/bill dialogs. */
+#bulkCategoryCards .bulk-category-card{transition:transform .16s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease;animation:ystore-admin-category-enter .26s ease both}
+#bulkCategoryCards .bulk-category-card:nth-child(2){animation-delay:.025s}#bulkCategoryCards .bulk-category-card:nth-child(3){animation-delay:.05s}#bulkCategoryCards .bulk-category-card:nth-child(4){animation-delay:.075s}
+#bulkCategoryCards .bulk-category-card:hover{transform:translateY(-2px);box-shadow:0 6px 14px #173d3212}
+#bulkCategoryCards .bulk-category-card:active{transform:scale(.985)}
+@keyframes ystore-admin-category-enter{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+#counterCameraModal[style*="display: flex"]>div,#billEditorModal[style*="display: flex"]>.panel{animation:ystore-admin-dialog-enter .24s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ystore-admin-dialog-enter{from{opacity:.6;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#bulkCategoryCards .bulk-category-card,#counterCameraModal[style*="display: flex"]>div,#billEditorModal[style*="display: flex"]>.panel{animation:none!important;transition:none!important}#bulkCategoryCards .bulk-category-card:hover,#bulkCategoryCards .bulk-category-card:active{transform:none!important;box-shadow:none!important}}
 /* Respect reduced-motion preferences for all Admin dashboard and preview effects. */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
