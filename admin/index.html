@@ -911,4 +911,21 @@ if(loginButton){
   }
  });
 }
-</script></body></html>
+</script>
+<style id="ystore-final-admin-accessibility-polish">
+/* Final touch-target, disabled-state and safe-area pass; no admin workflow changes. */
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}
+button:disabled,.btn:disabled{opacity:.58;cursor:not-allowed;transform:none!important;box-shadow:none}
+@media(max-width:700px){
+  header{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  button,.btn,.tabs button{min-height:44px}
+  input,select,textarea{min-height:44px;font-size:16px}
+  .tabs button{padding-left:13px;padding-right:13px}
+  .wrap{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  #counterCameraModal>div,#billEditorModal>.panel{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+:focus-visible{outline:3px solid #b28b45;outline-offset:3px}
+@media(prefers-reduced-transparency:reduce){header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#173d32}}
+</style>
+</body></html>
