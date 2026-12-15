@@ -261,6 +261,24 @@ footer{background:linear-gradient(180deg,rgba(247,245,239,0),rgba(232,229,218,.5
 @media(prefers-reduced-motion:reduce){.search,.search button,.banner{transition:none!important}.search button:active,.banner:hover{transform:none!important}}
 </style>
 
+
+<style id="ystore-customer-controls-consistency">
+/* Unify filters, help shortcuts and festival actions with the chosen tactile/glass system. */
+.shopping-filters select,.photo-search-row button{border:1px solid rgba(215,205,187,.82);border-radius:12px;background:linear-gradient(145deg,#fff,#f7f5ef);box-shadow:0 3px 0 rgba(23,61,50,.055),inset 0 1px 0 #fff;min-height:38px;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.shopping-filters select:focus-visible,.photo-search-row button:focus-visible,.festival-card button:focus-visible,.filter-clear:focus-visible,.app-download-btn:focus-visible{outline:3px solid #b28b45;outline-offset:3px}
+.shopping-filters select:focus,.photo-search-row button:focus{border-color:#c9a96e;box-shadow:0 0 0 3px rgba(201,169,110,.14),inset 0 1px 0 #fff}
+.shopping-filters .filter-clear{border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.62);border:1px solid rgba(215,205,187,.65)}
+.help-shortcut{border:1px solid rgba(255,255,255,.82);box-shadow:0 7px 18px rgba(23,61,50,.075),inset 0 1px 0 rgba(255,255,255,.95);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.festival-card button{box-shadow:0 3px 0 rgba(12,39,29,.16),0 5px 10px rgba(23,61,50,.08);transition:transform .16s ease,filter .16s ease}
+.festival-card button:active,.photo-search-row button:active{transform:scale(.975)}
+.app-download-btn{box-shadow:0 3px 0 rgba(10,30,22,.16),0 6px 13px rgba(10,30,22,.12);transition:transform .16s ease,filter .16s ease}
+.app-download-btn:active{transform:scale(.98)}
+@media(hover:hover) and (pointer:fine){.help-shortcut:hover{transform:translateY(-2px);border-color:rgba(201,169,110,.75);box-shadow:0 11px 23px rgba(23,61,50,.11),inset 0 1px 0 #fff}.festival-card button:hover,.app-download-btn:hover{filter:brightness(1.035);transform:translateY(-1px)}}
+@media(hover:none),(pointer:coarse){.help-shortcut:hover{transform:none}.help-shortcut:active{transform:scale(.985)}}
+@media(max-width:560px){.shopping-filters select{max-width:calc(50vw - 28px);min-width:0}.photo-search-row{flex-wrap:wrap}.photo-search-row button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.shopping-filters select,.photo-search-row button,.help-shortcut,.festival-card button,.app-download-btn{transition:none!important}.help-shortcut:hover,.festival-card button:hover,.app-download-btn:hover{transform:none!important}}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
