@@ -148,3 +148,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Admin APK commit `71363bd33f3db8e3551e28986e843abbd78a759e`: existing Admin status/refresh feedback text now transitions with AnimatedContent; message source, retry action and success/error conditions are unchanged.
 - Native Release run `49443438942` (Build 907) targets Admin feedback commit `71363bd33f3db8e3551e28986e843abbd78a759e` and includes the Customer navigation transition commit. It was still compiling Customer/Admin release variants at this update. Do not claim Build 907 passed until signing, APK verification and artifact publishing also complete.
 - Browser/device visual testing and live Cloudflare deployment remain pending. JARVIS remains paused. Product photo upload remains the existing ordinary image + Save workflow.
+
+
+## 2026-12-15 continuation — detail view and Admin order animation polish
+- Customer Website commit `8f2a4ba285aba2bcd27b70d980c692c8913adfc4`: product detail sheet/backdrop and detail image enter with restrained fade/slide/zoom; search result product cards also stagger in. Reduced-motion is respected. No product, cart, stock, price or checkout logic changed.
+- Customer Website syntax-check workflow run `49449001822` (run 152) passed for exact source commit `8f2a4ba285aba2bcd27b70d980c692c8913adfc4`.
+- Admin Website commit `2c372e0980f60154836aacc979380889aa8fb890`: order cards enter with a short stagger and checked packing checklist rows show clear visual confirmation; reduced-motion is respected. No order status, packing verification, or notification logic changed.
+- Admin Website workflow run `49449137805` (run 153) was queued/in progress at this handover update; do not mark it passed until completion.
+- Browser visual QA and live Cloudflare deployment are still pending.
