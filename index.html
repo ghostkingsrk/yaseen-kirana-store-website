@@ -158,6 +158,24 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @media(max-width:760px){.help-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.help-shortcut:nth-child(1){grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){.help-shortcut,.product .pic img{transition:none!important;transform:none!important;filter:none!important}}
 
+
+/* Design-system continuation: filters, festival cards, photo search and install panel. */
+.shopping-filters{gap:10px;padding-top:10px;padding-bottom:14px}
+.shopping-filters label{padding:7px 9px;border:1px solid rgba(215,189,131,.38);border-radius:12px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff}
+.shopping-filters select{border-radius:11px;background:linear-gradient(145deg,#fff,#f7f5ef);box-shadow:inset 0 1px 2px rgba(23,61,50,.06);min-height:38px}
+.shopping-filters .filter-clear{border-radius:10px;background:rgba(215,189,131,.13)}
+.festival-card{border-radius:18px;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease}
+.festival-card img{background:linear-gradient(145deg,#fff,#eee9dc);box-shadow:inset 0 1px 5px rgba(23,61,50,.08)}
+.festival-card-copy{padding:14px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(249,246,237,.96))}
+.festival-card button{border-radius:11px;box-shadow:0 3px 0 rgba(12,39,29,.15),0 5px 12px rgba(23,61,50,.09);transition:transform .16s ease,box-shadow .16s ease}
+.photo-search-row{padding:10px;border:1px solid rgba(215,189,131,.35);border-radius:15px;background:rgba(255,255,255,.76);box-shadow:0 6px 16px rgba(23,61,50,.06),inset 0 1px 0 #fff}
+.photo-search-row button{border-radius:11px;box-shadow:0 3px 0 rgba(12,39,29,.12),0 4px 10px rgba(23,61,50,.07)}
+.app-download-panel{border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 28px rgba(23,61,50,.17),inset 0 1px 0 rgba(255,255,255,.15);border-radius:20px}
+.app-download-btn{border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.13),0 5px 12px rgba(0,0,0,.1);transition:transform .16s ease,box-shadow .16s ease}
+@media(hover:hover) and (pointer:fine){.festival-card:hover{transform:translateY(-3px) perspective(700px) rotateX(1deg);box-shadow:0 13px 26px rgba(23,61,50,.14)}.festival-card button:hover,.app-download-btn:hover{transform:translateY(-2px)}}
+@media(max-width:600px){.shopping-filters{padding-left:12px;padding-right:12px}.shopping-filters label{flex:1 1 145px;justify-content:space-between}.shopping-filters select{max-width:58%;min-width:0}.photo-search-row{align-items:flex-start;flex-wrap:wrap}.photo-search-row span{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.festival-card,.festival-card button,.app-download-btn{transition:none!important;transform:none!important}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="/theme.js"></script>
