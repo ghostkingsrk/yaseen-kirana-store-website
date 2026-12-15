@@ -131,6 +131,19 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @media(prefers-reduced-motion:reduce){
  .category,.product,.category .emoji,.category .cat-image{transition:none!important;transform:none!important}
 }
+
+/* Premium visual system: Liquid Glass + restrained Skeuomorphic depth + Spatial UI. */
+:root{--ystore-glass:rgba(255,255,255,.78);--ystore-glass-line:rgba(255,255,255,.58);--ystore-depth:0 9px 24px rgba(23,61,50,.11),inset 0 1px 0 rgba(255,255,255,.88)}
+.product,.category,.festival-card{box-shadow:var(--ystore-depth);border-color:#e4dfd3}
+.product .pic{background:linear-gradient(145deg,#fff 0%,#f2efe7 100%);box-shadow:inset 0 1px 5px rgba(23,61,50,.055)}
+.add-cart,.cart-dock-action,.choice-card,.location-tools button{box-shadow:0 3px 0 rgba(12,39,29,.16),0 5px 12px rgba(23,61,50,.10)}
+.cart-dock{background:rgba(255,255,255,.88);border-top:1px solid rgba(255,255,255,.72);box-shadow:0 -9px 30px rgba(23,61,50,.12);-webkit-backdrop-filter:blur(12px) saturate(145%);backdrop-filter:blur(12px) saturate(145%)}
+.cart-box,.orders-box,.detail-panel>div{box-shadow:0 18px 50px rgba(12,30,22,.22);border:1px solid rgba(255,255,255,.68)}
+.cart-panel.open,.orders-panel.open,.detail-panel{background:rgba(10,24,18,.48);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+@media(hover:hover) and (pointer:fine){.product:hover .pic img{transform:translateZ(10px) scale(1.035);transition:transform .28s cubic-bezier(.2,.75,.25,1)}.product:hover{box-shadow:0 15px 30px rgba(23,61,50,.16),inset 0 1px 0 #fff}}
+@media(prefers-reduced-motion:reduce){.product:hover .pic img{transform:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.cart-dock{background:#fff}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="/theme.js"></script>
