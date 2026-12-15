@@ -105,6 +105,20 @@ header{position:sticky;top:0;z-index:30;background:rgba(23,61,50,.95);border-bot
 @media(max-width:600px){#themePreview{padding:12px!important}#theme .form-actions{display:grid;grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){#themePreview,#themePreviewCard,#themePreviewCard2,#themePreviewButton{transition:none!important}}
 </style>
+
+<style id="ystore-admin-mobile-accessibility">
+/* Admin controls remain tactile and readable on touch screens and compact devices. */
+@media(max-width:700px){
+  header{-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+  .dashboard-quick-link,.stat,.panel,.bulk-category-card{box-shadow:0 5px 15px rgba(23,61,50,.07),inset 0 1px 0 rgba(255,255,255,.8)}
+  .dashboard-quick-link:hover,.stat:hover{transform:none}
+  .dashboard-quick-link:active,.btn:active,.tabs button:active{transform:scale(.985)}
+}
+@media(hover:none),(pointer:coarse){.dashboard-quick-link:hover,.btn:hover,.tabs button:hover{transform:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header{background:var(--g,#173d32)}}
+:focus-visible{outline:3px solid #b28b45;outline-offset:3px}
+@media(prefers-reduced-transparency:reduce){header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#173d32}}
+</style>
 </head><body>
 <header><div><b>Yaseen Kirana Store</b><small>ADMIN CONTROL PANEL</small></div><button id="logout" class="btn light hidden">Logout</button></header>
 <div class="wrap"><section id="loginBox" class="panel login"><h1>Admin Login</h1><p class="muted">Authorized store admin account se sign in karein.</p><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="loginBtn" class="btn" style="width:100%;margin-top:16px">Secure Login</button><a href="https://github.com/ghostkingsrk/Yaseen-Kirana-Store-Native/releases/latest/download/admin-release.apk" class="btn light" rel="noopener" style="display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none">Download & Install Admin App ↓</a><div class="hint" style="text-align:center">APK download hone ke baad file open karke Install karein.</div><div id="loginMsg" class="status"></div></section>
