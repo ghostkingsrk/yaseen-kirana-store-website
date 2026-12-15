@@ -92,6 +92,19 @@ footer{text-align:center;padding:26px 15px;color:#777;font-size:12px;line-height
 @keyframes ystore-checkout-step-enter{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.cart-panel.open .cart-box,.orders-panel.open .orders-box,.checkout-step{animation:none!important}}
 
+/* Product detail view: visible sheet and backdrop entrance; content and actions stay immediate. */
+.detail-panel.open{animation:ystore-detail-backdrop .22s ease both}
+.detail-panel.open .detail-box{animation:ystore-detail-sheet .34s cubic-bezier(.18,.78,.22,1) both}
+.detail-image{transition:filter .28s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.detail-panel.open .detail-image{animation:ystore-detail-image-in .42s ease both}
+.search-results .product{animation:ystore-product-enter .24s ease both}
+.search-results .product:nth-child(2){animation-delay:.025s}
+.search-results .product:nth-child(3){animation-delay:.05s}
+.search-results .product:nth-child(4){animation-delay:.075s}
+@keyframes ystore-detail-backdrop{from{background:rgba(0,0,0,0)}to{background:rgba(0,0,0,.6)}}
+@keyframes ystore-detail-sheet{from{opacity:.6;transform:translateY(28px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ystore-detail-image-in{from{opacity:.65;transform:scale(.97);filter:blur(2px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.detail-panel.open,.detail-panel.open .detail-box,.detail-panel.open .detail-image,.search-results .product{animation:none!important}.detail-image{transition:none!important}}
 /* Category navigation cards enter softly when the category level changes. */
 #categories>.category{animation:ystore-category-enter .32s cubic-bezier(.2,.72,.25,1) both}
 #categories>.category:nth-child(2){animation-delay:.025s}#categories>.category:nth-child(3){animation-delay:.05s}#categories>.category:nth-child(4){animation-delay:.075s}#categories>.category:nth-child(5){animation-delay:.1s}#categories>.category:nth-child(6){animation-delay:.125s}#categories>.category:nth-child(7){animation-delay:.15s}#categories>.category:nth-child(8){animation-delay:.175s}
