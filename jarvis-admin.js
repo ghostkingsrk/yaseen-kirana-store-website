@@ -160,6 +160,11 @@ async function prepareCatalogAction(r){
   if(code){const c=await supabase.from('store_offers').select('id').eq('code',code).maybeSingle();if(c.error)throw c.error;if(c.data)throw new Error('Offer code pehle se use ho raha hai. Unique code dein.')}
   plan.clientRequestId=crypto.randomUUID();plan.title=title;plan.description=description;plan.code=code;plan.startsAt=starts||null;plan.endsAt=ends||null;plan.minimum=minimum;plan.offerKind=kindValue;plan.rewardProductId=matches[0].id;plan.rewardProductName=matches[0].name_en||matches[0].name_hi;plan.rewardPrice=rewardPrice;plan.firstOrder=fields.is_first_order_only===true;
   plan.summary='Naya active offer '+title+' · Minimum cart ₹'+minimum.toFixed(2)+' · '+plan.rewardProductName+' · '+kindValue+' · Reward ₹'+rewardPrice.toFixed(2)+' create hoga; existing active offer deactivate hogi.';
+ }else if(kind==='offer_toggle'){
+  const {data,error}=await supabase.from('store_offers').select('id,title,is_active').limit(500);if(error)throw error;
+  const matches=exact(data||[],target,['title']);if(matches.length!==1)throw new Error(matches.length?'Multiple offers match hui; exact title dein.':'Exact offer title nahi mila.');
+  if(typeof fields.is_active!=='boolean')throw new Error('Offer ko activate ya deactivate karna hai, clear boliye.');
+  plan.offerId=matches[0].id;plan.desired=fields.is_active;plan.summary='Offer '+matches[0].title+' ko '+(plan.desired?'ACTIVE':'INACTIVE')+' karna hai'+(plan.desired?' aur baaki active offers deactivate honge.':'.');
  }else if(kind==='festival_save'){
   const title=String(fields.title||'').trim(),start=String(a.start_date||''),end=String(a.end_date||''),names=Array.isArray(a.product_names)?a.product_names:[];
   if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end||!names.length)throw new Error('Festival title, valid dates aur exact products chahiye.');
@@ -189,6 +194,12 @@ async function saveCatalogAction(){
    const {error}=await supabase.from('store_banners').update(p.body).eq('id',p.id);if(error)throw error;
    const q=await supabase.from('store_banners').select('*').eq('id',p.id).single();if(q.error)throw q.error;
    for(const [k,v] of Object.entries(p.body))if(String(q.data[k]??'')!==String(v??''))throw new Error('Banner read-back mismatch: '+k);
+   savedName=q.data.title;
+  }else if(p.kind==='offer_toggle'){
+   const {data,error}=await supabase.rpc('admin_set_active_offer',{p_offer_id:p.offerId,p_is_active:p.desired});if(error)throw error;
+   if(!data?.ok||data.is_active!==p.desired)throw new Error('Offer status RPC response mismatch.');
+   const q=await supabase.from('store_offers').select('id,title,is_active').eq('id',p.offerId).single();if(q.error)throw q.error;if(q.data.is_active!==p.desired)throw new Error('Offer status read-back mismatch.');
+   if(p.desired){const active=await supabase.from('store_offers').select('id').eq('is_active',true).limit(3);if(active.error)throw active.error;if((active.data||[]).length!==1||(active.data||[])[0].id!==p.offerId)throw new Error('Single-active-offer rule verification failed.')}
    savedName=q.data.title;
   }else if(p.kind==='offer_create'){
    const {data,error}=await supabase.rpc('admin_create_replace_active_offer',{p_client_request_id:p.clientRequestId,p_title:p.title,p_description:p.description||null,p_code:p.code||null,p_starts_at:p.startsAt,p_ends_at:p.endsAt,p_minimum_order:p.minimum,p_offer_kind:p.offerKind,p_reward_product_id:p.rewardProductId,p_reward_price:p.rewardPrice,p_is_first_order_only:p.firstOrder});if(error)throw error;
