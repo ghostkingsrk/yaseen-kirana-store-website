@@ -268,14 +268,14 @@ async function saveSupplierPayment(){
 async function savePending(){if(pending?.kind==='feedback')return saveFeedbackReply();if(pending?.kind==='catalog')return saveCatalogAction();if(pending?.kind==='counter')return saveCounterSale();if(pending?.kind==='debtor')return saveDebtorEntry();if(pending?.kind==='purchase')return saveInventoryPurchase();if(pending?.kind==='supplierPayment')return saveSupplierPayment();return saveEntry()}
 async function answerReadOnly(r){
  await freshSession();
- const target=String(r.target||'').trim(),digits=target.replace(/\\D/g,'');
+ const target=String(r.target||'').trim(),digits=target.replace(/\D/g,'');
  if(r.intent==='orders'){
   let q=supabase.from('store_orders').select('order_number,customer_name,customer_mobile,total,order_status,payment_status,order_type,created_at').order('created_at',{ascending:false}).limit(20);
-  if(digits.length>=3&&/^\\d+$/.test(digits))q=q.eq('order_number',Number(digits));
+  if(digits.length>=3&&/^\d+$/.test(digits))q=q.eq('order_number',Number(digits));
   const {data,error}=await q;if(error)throw error;const rows=data||[];
   if(!rows.length){say(target?'Order #'+digits+' nahi mila.':'Abhi koi recent order record nahi mila.');return}
-  const summary=rows.slice(0,8).map(x=>'#'+x.order_number+' '+(x.customer_name||'Customer')+' ₹'+Number(x.total||0).toFixed(2)+' · '+x.order_status+' · '+x.payment_status).join('\\n');
-  say((target?'Order detail':'Latest '+rows.length+' orders')+':\\n'+summary,false);return;
+  const summary=rows.slice(0,8).map(x=>'#'+x.order_number+' '+(x.customer_name||'Customer')+' ₹'+Number(x.total||0).toFixed(2)+' · '+x.order_status+' · '+x.payment_status).join('\n');
+  say((target?'Order detail':'Latest '+rows.length+' orders')+':\n'+summary,false);return;
  }
  if(r.intent==='products'){
   const {data,error}=await supabase.from('store_products').select('id,name_en,name_hi,sku,price,stock_qty,unit,is_available').limit(1000);if(error)throw error;
@@ -283,16 +283,16 @@ async function answerReadOnly(r){
   const matches=n?rows.filter(x=>[x.name_en,x.name_hi,x.sku].some(v=>norm(v)===n)):rows.slice(0,8);
   if(!matches.length){say(target?'Exact product '+target+' nahi mila. Product ka poora naam/SKU batayein.':'Product ka exact naam ya SKU batayein.');return}
   if(n&&matches.length>1){say('Is naam se multiple products mile. Exact SKU batayein.');return}
-  say(matches.slice(0,8).map(x=>(x.name_en||x.name_hi)+' · ₹'+Number(x.price||0).toFixed(2)+' · Stock '+Number(x.stock_qty||0)+' '+(x.unit||'piece')+' · '+(x.is_available?'Available':'Hidden')).join('\\n'),false);return;
+  say(matches.slice(0,8).map(x=>(x.name_en||x.name_hi)+' · ₹'+Number(x.price||0).toFixed(2)+' · Stock '+Number(x.stock_qty||0)+' '+(x.unit||'piece')+' · '+(x.is_available?'Available':'Hidden')).join('\n'),false);return;
  }
  if(r.intent==='inventory'){
   const {data,error}=await supabase.from('store_products').select('name_en,name_hi,sku,stock_qty,unit,is_available').order('stock_qty',{ascending:true}).limit(1000);if(error)throw error;
   let rows=data||[];
-  if(target&&digits.length>=3&&/^\\d+$/.test(target))rows=rows.filter(x=>String(x.sku||'')===target);
+  if(target&&digits.length>=3&&/^\d+$/.test(target))rows=rows.filter(x=>String(x.sku||'')===target);
   else if(target&&!/low|kam|zero|out|stock|inventory|स्टॉक|कम|खत्म/i.test(target)){const n=norm(target);rows=rows.filter(x=>[x.name_en,x.name_hi,x.sku].some(v=>norm(v)===n))}
   else rows=rows.filter(x=>Number(x.stock_qty||0)<=5);
   if(!rows.length){say('Is filter mein koi low/zero stock product nahi mila. Low-stock check ka threshold 5 '+(rows[0]?.unit||'units')+' rakha gaya hai.',false);return}
-  say('Inventory / low stock ('+rows.length+' products):\\n'+rows.slice(0,12).map(x=>(x.name_en||x.name_hi)+' · '+Number(x.stock_qty||0)+' '+(x.unit||'piece')+' · '+(x.is_available?'Active':'Hidden')).join('\\n'),false);return;
+  say('Inventory / low stock ('+rows.length+' products):\n'+rows.slice(0,12).map(x=>(x.name_en||x.name_hi)+' · '+Number(x.stock_qty||0)+' '+(x.unit||'piece')+' · '+(x.is_available?'Active':'Hidden')).join('\n'),false);return;
  }
  if(r.intent==='reports'){
   const date=indiaDate(),start=new Date(date+'T00:00:00+05:30').toISOString(),end=new Date(new Date(date+'T00:00:00+05:30').getTime()+86400000).toISOString();
@@ -302,15 +302,15 @@ async function answerReadOnly(r){
   ]);
   if(orders.error)throw orders.error;if(counter.error)throw counter.error;
   const online=orders.data||[],offline=counter.data||[],all=[...online,...offline],total=all.reduce((n,x)=>n+Number(x.total||0),0),paid=all.filter(x=>x.payment_status==='paid').reduce((n,x)=>n+Number(x.total||0),0),pending=all.filter(x=>x.payment_status!=='paid').reduce((n,x)=>n+Number(x.total||0),0);
-  say('Aaj ka sales report ('+date+')\\nTotal sale: ₹'+total.toFixed(2)+'\\nPaid: ₹'+paid.toFixed(2)+' · Pending: ₹'+pending.toFixed(2)+'\\nOnline orders: '+online.length+' · Counter bills: '+offline.length,false);return;
+  say('Aaj ka sales report ('+date+')\nTotal sale: ₹'+total.toFixed(2)+'\nPaid: ₹'+paid.toFixed(2)+' · Pending: ₹'+pending.toFixed(2)+'\nOnline orders: '+online.length+' · Counter bills: '+offline.length,false);return;
  }
  if(r.intent==='complaints'){
   let q=supabase.from('store_complaints').select('complaint_number,customer_name,item_name,complaint_type,description,status,created_at').order('created_at',{ascending:false}).limit(100);
-  if(digits.length>=2&&/^\\d+$/.test(digits))q=q.eq('complaint_number',Number(digits));
+  if(digits.length>=2&&/^\d+$/.test(digits))q=q.eq('complaint_number',Number(digits));
   const {data,error}=await q;if(error)throw error;let rows=data||[];
-  if(!(digits.length>=2&&/^\\d+$/.test(digits)))rows=rows.filter(x=>!['resolved','rejected'].includes(String(x.status||'').toLowerCase()));
+  if(!(digits.length>=2&&/^\d+$/.test(digits)))rows=rows.filter(x=>!['resolved','rejected'].includes(String(x.status||'').toLowerCase()));
   if(!rows.length){say(target?'Complaint #'+digits+' nahi mili.':'Koi open complaint nahi hai.');return}
-  say((target?'Complaint #'+digits:'Open complaints')+':\\n'+rows.slice(0,10).map(x=>'#'+x.complaint_number+' '+(x.customer_name||'Customer')+' · '+x.status+' · '+(x.item_name||x.complaint_type||'Complaint')).join('\\n'),false);return;
+  say((target?'Complaint #'+digits:'Open complaints')+':\n'+rows.slice(0,10).map(x=>'#'+x.complaint_number+' '+(x.customer_name||'Customer')+' · '+x.status+' · '+(x.item_name||x.complaint_type||'Complaint')).join('\n'),false);return;
  }
 }
 async function handle(t){t=String(t||'').trim();if(!t||busy)return;input.value=t;if(pending){if(isNo(t)){pending=null;renderPending();say('Theek hai, action cancel kar diya. Koi change save nahi hua.');return}if(isYes(t)){if(pending.kind==='cashbook'){const a=amountIn(t);if(a!==null&&Math.abs(a-pending.amount)>.005){say('Confirmation amount match nahi hua. Entry save nahi ki. Preview ko dobara sahi amount ke saath confirm karein.');return}}await savePending();return}say('Preview pending hai. “Haan confirm” bolein ya “Nahi” bolkar cancel karein.');return}setBusy(true);try{const r=await interpret(t);if(r.intent==='catalog_action'){await prepareCatalogAction(r);return}if(r.intent==='counter_sale'){await prepareCounterSale(r);return}if(r.intent==='debtor_entry'){await prepareDebtorEntry(r);return}if(r.intent==='debtor_balance'){await lookupDebtorBalance(r);return}if(r.intent==='inventory_purchase'){await prepareInventoryPurchase(r);return}if(r.intent==='supplier_payment'){await prepareSupplierPayment(r);return}if(['orders','products','inventory','reports','complaints'].includes(r.intent)){await answerReadOnly(r);return}if(r.intent==='cashbook_entry'){const amount=Number(r.amount),description=String(r.description||'').trim(),type=r.entry_type;if(r.needs_clarification||Number(r.confidence)<.65||!Number.isFinite(amount)||amount<=0||!description||!['income','expense'].includes(type)){say(r.clarification||'Amount, income/expense ya entry ka naam clear nahi hua. Dobara saaf bolein.');return}pending={id:crypto.randomUUID(),date:indiaDate(),amount:Math.round(amount*100)/100,description:description.slice(0,160),type};renderPending();say('Final confirmation: ₹'+pending.amount.toLocaleString('en-IN')+' '+pending.description+' '+(type==='expense'?'ka kharcha':'ki jama entry')+'. Kya ye sahi hai? Haan confirm ya Nahi.');return}if(r.intent==='navigation'&&r.navigation&&tabMap[r.navigation]){document.querySelector('.tabs [data-tab="'+tabMap[r.navigation]+'"]')?.click();say(r.summary||r.navigation+' section khol diya.');return}if(r.needs_clarification){say(r.clarification||'Is command ke liye thodi aur detail chahiye.');return}if(r.intent==='review_reply'){await prepareFeedbackReply(r);return}say(r.intent==='general'?(r.summary||'Ji, boliye. Main sun raha hoon.'):'Command samajh aaya, lekin is action ka safe execution abhi enable nahi hai. Koi store data change nahi hua.')}catch(e){say('JARVIS command process nahi kar saka: '+(e?.message||'Unknown error')+'. Koi store action perform nahi hua.')}finally{setBusy(false)}}
