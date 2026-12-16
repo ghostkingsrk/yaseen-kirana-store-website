@@ -153,8 +153,29 @@ async function prepareCounterSale(r){
  if(!['cash','upi','card','credit'].includes(method)||!['paid','pending'].includes(status)||!Array.isArray(a.items)||!a.items.length){say('Bill items aur payment method/status clear karein.');return}
  if(status==='pending'&&(customer.length<2||mobile.replace(/\D/g,'').length<10||mobile.replace(/\D/g,'').length>15)){say('Udhaar bill ke liye customer ka naam aur 10-15 digit mobile zaroori hai.');return}
  const q=await supabase.from('store_products').select('id,name_en,name_hi,sku,price,stock_qty,unit,is_available').limit(1000);if(q.error)throw q.error;
+ const productIds=(q.data||[]).map(x=>x.id);
+ const [pricingQuery,optionsQuery]=await Promise.all([
+  productIds.length?supabase.from('store_product_pricing').select('product_id,pricing_mode,single_unit_price,bundle_quantity,bundle_price,custom_weight_enabled').in('product_id',productIds):Promise.resolve({data:[],error:null}),
+  productIds.length?supabase.from('store_product_price_options').select('product_id,option_kind,label,price,is_active').eq('is_active',true).in('product_id',productIds):Promise.resolve({data:[],error:null})
+ ]);
+ if(pricingQuery.error)throw pricingQuery.error;if(optionsQuery.error)throw optionsQuery.error;
  const items=[];let total=0;
- for(const item of a.items){const name=String(item.product_name||'').trim(),qty=Number(item.quantity);if(!name||!Number.isFinite(qty)||qty<=0)throw new Error('Har bill item ka exact naam aur positive quantity chahiye.');const matches=(q.data||[]).filter(x=>[x.name_en,x.name_hi,x.sku].some(v=>String(v||'').trim().toLowerCase()===name.toLowerCase()));if(matches.length!==1)throw new Error(matches.length?'Product '+name+' multiple match hua.':'Product '+name+' exact match nahi hua.');const p=matches[0],price=Number(p.price),stock=Number(p.stock_qty),unit=String(p.unit||'piece');if(!p.is_available)throw new Error(name+' available nahi hai.');if(!Number.isFinite(price)||price<0||qty>stock)throw new Error(name+' ka current price/stock valid nahi hai.');items.push({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity:qty,unit_price:price,is_custom:false});total+=qty*price}
+ for(const item of a.items){
+  const name=String(item.product_name||'').trim(),qty=Number(item.quantity);
+  if(!name||!Number.isFinite(qty)||qty<=0)throw new Error('Har bill item ka exact naam aur positive quantity chahiye.');
+  const matches=(q.data||[]).filter(x=>[x.name_en,x.name_hi,x.sku].some(v=>String(v||'').trim().toLowerCase()===name.toLowerCase()));
+  if(matches.length!==1)throw new Error(matches.length?'Product '+name+' multiple match hua.':'Product '+name+' exact match nahi hua.');
+  const p=matches[0],price=Number(p.price),stock=Number(p.stock_qty),unit=String(p.unit||'piece');
+  if(!p.is_available)throw new Error(name+' available nahi hai.');
+  if(!Number.isFinite(price)||price<0||qty>stock)throw new Error(name+' ka current price/stock valid nahi hai.');
+  const pr=(pricingQuery.data||[]).find(x=>x.product_id===p.id),weightOptions=(optionsQuery.data||[]).filter(x=>x.product_id===p.id&&x.option_kind==='weight');
+  if(pr?.custom_weight_enabled||weightOptions.length)throw new Error(name+' ke pack/weight options configured hain. Exact pack select karne ke liye Counter screen use karein; JARVIS ne guessed rate se bill nahi banaya.');
+  const single=pr?.pricing_mode==='quantity'?Number(pr.single_unit_price??p.price):price;
+  const bundleQty=pr?.pricing_mode==='quantity'?Number(pr.bundle_quantity||0):0,bundlePrice=Number(pr?.bundle_price??0),whole=Math.trunc(qty);
+  const lineTotal=pr?.pricing_mode==='quantity'&&Number.isInteger(qty)&&bundleQty>1&&bundlePrice>=0?Math.floor(whole/bundleQty)*bundlePrice+(whole%bundleQty)*single:qty*single;
+  const effectivePrice=lineTotal/qty;
+  items.push({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity:qty,unit_price:effectivePrice,is_custom:false});total+=lineTotal;
+ }
  if(method==='credit'&&status!=='pending')throw new Error('Credit payment status pending hona chahiye.');
  const plan={clientBillId:crypto.randomUUID(),customer,mobile,method,status,notes:String(a.notes||'JARVIS counter bill'),items,total};pending={kind:'counter',plan,summary:items.map(x=>x.product_name+' × '+x.quantity+' '+x.unit).join(', ')+' · Total ₹'+total.toFixed(2)+' · '+customer+' · '+method+'/'+status};renderPending();say('Final confirmation: '+pending.summary+'. Haan confirm ya Nahi boliye.');
 }
