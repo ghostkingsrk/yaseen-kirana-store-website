@@ -118,6 +118,31 @@ async function prepareCatalogAction(r){
    if(kind==='category_archive')plan.body={is_active:false};else{plan.body={};for(const k of ['name_en','name_hi','description_hi','description_en'])if(Object.hasOwn(fields,k))plan.body[k]=fields[k];if(Object.hasOwn(fields,'parent_name')){const parent=String(fields.parent_name||'').trim();if(!parent)plan.body.parent_id=null;else{const matches=exact(data,parent,['name_en','name_hi','slug']);if(matches.length!==1||matches[0].parent_id||matches[0].id===plan.id)throw new Error('Parent main category exact match nahi hui.');plan.body.parent_id=matches[0].id}}if(!Object.keys(plan.body).length)throw new Error('Category update field missing.');if(plan.body.name_en){const key=slug(plan.body.name_en);if(!key||data.some(x=>x.id!==plan.id&&x.slug===key))throw new Error('New category name/slug unique nahi hai.');plan.body.slug=key}}
    plan.summary=kind==='category_archive'?'Category '+matches[0].name_en+' hide hogi.':'Category '+matches[0].name_en+' update hogi.';
   }
+ }else if(kind.startsWith('banner_')){
+  const {data,error}=await supabase.from('store_banners').select('id,title,image_url,placement,is_active,sort_order').limit(500);if(error)throw error;
+  const placements=new Set(['home_hero','home_middle','category']);
+  if(kind==='banner_create'){
+   const title=String(fields.title||'').trim(),image=String(fields.image_url||'').trim(),placement=String(fields.placement||'home_hero');
+   if(title.length<2||!/^https:\/\//i.test(image))throw new Error('Banner title aur existing public HTTPS image URL chahiye. Voice se image upload nahi hota.');
+   if(!placements.has(placement))throw new Error('Placement home_hero, home_middle ya category hona chahiye.');
+   if(data.some(x=>String(x.title||'').trim().toLowerCase()===title.toLowerCase()))throw new Error('Same title ka banner pehle se hai; exact existing banner update karein.');
+   const sort=Number(fields.sort_order??0);if(!Number.isInteger(sort))throw new Error('Banner sort order whole number hona chahiye.');
+   plan.body={title,subtitle:String(fields.subtitle||''),image_url:image,mobile_image_url:fields.mobile_image_url||null,link_url:fields.link_url||null,placement,sort_order:sort,is_active:fields.is_active!==false};
+   plan.summary='Naya banner '+title+' · '+placement+' · '+(plan.body.is_active?'Active':'Inactive')+' create hoga.';
+  }else{
+   const matches=exact(data,target,['title']);if(matches.length!==1)throw new Error(matches.length?'Multiple banners match hue.':'Exact banner title nahi mila.');
+   plan.id=matches[0].id;
+   if(kind==='banner_archive'){plan.body={is_active:false};plan.summary='Banner '+matches[0].title+' customer website se hide hoga.'}
+   else{
+    const allowed=['title','subtitle','image_url','mobile_image_url','link_url','placement','sort_order','is_active'];
+    plan.body=Object.fromEntries(allowed.filter(k=>Object.hasOwn(fields,k)).map(k=>[k,fields[k]]));
+    if(Object.hasOwn(plan.body,'image_url')&&!/^https:\/\//i.test(String(plan.body.image_url)))throw new Error('Banner image URL HTTPS hona chahiye.');
+    if(Object.hasOwn(plan.body,'placement')&&!placements.has(String(plan.body.placement)))throw new Error('Placement home_hero, home_middle ya category hona chahiye.');
+    if(Object.hasOwn(plan.body,'sort_order')&&!Number.isInteger(Number(plan.body.sort_order)))throw new Error('Banner sort order whole number hona chahiye.');
+    if(!Object.keys(plan.body).length)throw new Error('Banner update field missing.');
+    plan.summary='Banner '+matches[0].title+' ki details update hongi.';
+   }
+  }
  }else if(kind==='festival_save'){
   const title=String(fields.title||'').trim(),start=String(a.start_date||''),end=String(a.end_date||''),names=Array.isArray(a.product_names)?a.product_names:[];
   if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end||!names.length)throw new Error('Festival title, valid dates aur exact products chahiye.');
@@ -140,11 +165,19 @@ async function saveCatalogAction(){
    const q=await supabase.from(table).select('*').eq('id',p.id).single();if(q.error)throw q.error;
    for(const [k,v] of Object.entries(p.body))if(String(q.data[k]??'')!==String(v??''))throw new Error('Database read-back mismatch: '+k);
    savedName=q.data.name_en||q.data.name_hi;
+  }else if(p.kind==='banner_create'){
+   const q=await supabase.from('store_banners').insert(p.body).select('id,title,image_url,placement,is_active').single();if(q.error)throw q.error;
+   if(q.data.title!==p.body.title||q.data.image_url!==p.body.image_url||q.data.placement!==p.body.placement||q.data.is_active!==p.body.is_active)throw new Error('Banner create read-back mismatch.');savedName=q.data.title;
+  }else if(['banner_update','banner_archive'].includes(p.kind)){
+   const {error}=await supabase.from('store_banners').update(p.body).eq('id',p.id);if(error)throw error;
+   const q=await supabase.from('store_banners').select('*').eq('id',p.id).single();if(q.error)throw q.error;
+   for(const [k,v] of Object.entries(p.body))if(String(q.data[k]??'')!==String(v??''))throw new Error('Banner read-back mismatch: '+k);
+   savedName=q.data.title;
   }else if(p.kind==='festival_save'){
    const {data,error}=await supabase.rpc('admin_save_store_festival_campaign',{p_campaign_id:p.campaignId,p_title:p.title,p_subtitle:p.subtitle||null,p_image_url:p.imageUrl||null,p_start_date:p.startDate,p_end_date:p.endDate,p_is_active:p.active,p_sort_order:p.sortOrder,p_product_ids:p.productIds});if(error)throw error;
    const id=data?.campaign_id||p.campaignId;if(!id)throw new Error('Festival RPC returned no campaign ID.');const q=await supabase.from('store_festival_campaigns').select('id,title').eq('id',id).single();if(q.error||q.data?.title!==p.title)throw q.error||new Error('Festival read-back mismatch.');savedName=q.data.title;
   }
-  pending=null;renderPending();document.querySelector('.tabs [data-tab="'+(p.kind.startsWith('product_')?'products':p.kind.startsWith('category_')?'categories':'festival')+'"]')?.click();say('Ji, '+savedName+' ka catalog action save aur database se verify ho gaya.');
+  pending=null;renderPending();document.querySelector('.tabs [data-tab="'+(p.kind.startsWith('product_')?'products':p.kind.startsWith('category_')?'categories':p.kind.startsWith('banner_')?'banners':'festival')+'"]')?.click();say('Ji, '+savedName+' ka catalog action save aur database se verify ho gaya.');
  }catch(e){say('Catalog action save verify nahi hua: '+(e?.message||'Unknown error')+'. Success confirm nahi kiya.')}finally{setBusy(false)}
 }
 async function prepareCounterSale(r){
