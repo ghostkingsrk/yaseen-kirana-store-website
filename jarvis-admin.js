@@ -151,7 +151,7 @@ async function prepareCatalogAction(r){
   }
  }else if(kind==='offer_create'){
   const title=String(fields.title||'').trim(),description=String(fields.description||''),code=String(fields.code||'').trim().toUpperCase(),kindValue=String(fields.offer_kind||''),rewardName=String(fields.reward_product_name||'').trim(),minimum=Number(fields.minimum_order),rewardPrice=Number(fields.reward_price),starts=String(fields.starts_at||'').trim(),ends=String(fields.ends_at||'').trim();
-  if(title.length<3||!rewardName||!['discounted_product','free_product'].includes(kindValue)||!Number.isFinite(minimum)||minimum<0||!Number.isFinite(rewardPrice)||rewardPrice<0||(kindValue==='free_product'&&rewardPrice!==0))throw new Error('Offer title, exact reward product, offer kind, minimum cart aur valid reward price chahiye.');
+  if(title.length<3||!rewardName||!['discounted_product','free_product'].includes(kindValue)||!Number.isFinite(minimum)||minimum<0||!Number.isFinite(rewardPrice)||rewardPrice<0||(kindValue==='free_product'&&rewardPrice!==0)||!Number.isInteger(minimum*100)||!Number.isInteger(rewardPrice*100))throw new Error('Offer title, exact reward product, offer kind, minimum cart aur valid 2-decimal reward price chahiye.');
   if(code&&!/^[A-Z0-9-]{3,20}$/.test(code))throw new Error('Offer code 3-20 characters A-Z, 0-9 ya hyphen hona chahiye.');
   const hasZone=x=>/Z$|[+-]\d{2}:\d{2}$/.test(x);
   if((starts&&!hasZone(starts))||(ends&&!hasZone(ends))||(starts&&!Number.isFinite(Date.parse(starts)))||(ends&&!Number.isFinite(Date.parse(ends)))||(starts&&ends&&Date.parse(ends)<=Date.parse(starts)))throw new Error('Offer dates valid ISO timestamp with timezone mein dein; end time start se baad ho.');
