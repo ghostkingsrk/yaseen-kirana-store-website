@@ -359,7 +359,7 @@ async function answerReadOnly(r){
  }
  if(r.intent==='offers'){
   const {data,error}=await supabase.from('store_offers').select('title,description,discount_type,discount_value,minimum_order,ends_at,offer_kind,is_active').eq('is_active',true).order('sort_order',{ascending:true}).limit(20);if(error)throw error;
-  const rows=data||[];say(rows.length?'Active offers ('+rows.length+'):\\n'+rows.map(x=>x.title+' · '+x.discount_type+' '+x.discount_value+' · Min order ₹'+Number(x.minimum_order||0).toFixed(2)+(x.ends_at?' · Ends '+x.ends_at.slice(0,10):'')).join('\\n'):'Koi active offer nahi hai.',false);return;
+  const now=Date.now(),rows=(data||[]).filter(x=>(!x.starts_at||Date.parse(x.starts_at)<=now)&&(!x.ends_at||Date.parse(x.ends_at)>=now));say(rows.length?'Active offers ('+rows.length+'):\\n'+rows.map(x=>x.title+' · '+x.discount_type+' '+x.discount_value+' · Min order ₹'+Number(x.minimum_order||0).toFixed(2)+(x.ends_at?' · Ends '+x.ends_at.slice(0,10):'')).join('\\n'):'Koi active offer nahi hai.',false);return;
  }
  if(r.intent==='categories'){
   const {data,error}=await supabase.from('store_categories').select('name_en,name_hi,is_active,parent_id').order('sort_order',{ascending:true}).limit(200);if(error)throw error;
@@ -378,7 +378,7 @@ async function answerReadOnly(r){
  }
  if(r.intent==='customers'){
   const {data,error}=await supabase.from('store_orders').select('customer_name,customer_mobile,created_at').order('created_at',{ascending:false}).limit(1000);if(error)throw error;
-  const seen=new Set(),unique=[];for(const x of data||[]){const key=String(x.customer_mobile||'').replace(/\\D/g,'')||String(x.customer_name||'').toLowerCase();if(key&&!seen.has(key)){seen.add(key);unique.push(x)}}
+  const seen=new Set(),unique=[];for(const x of data||[]){const key=String(x.customer_mobile||'').replace(/\D/g,'')||String(x.customer_name||'').toLowerCase();if(key&&!seen.has(key)){seen.add(key);unique.push(x)}}
   say('Recent order customers: '+unique.length+' unique customers in latest 1,000 orders\\n'+unique.slice(0,8).map(x=>(x.customer_name||'Customer')+' · '+(x.customer_mobile||'mobile not saved')).join('\\n'),false);return;
  }
  if(r.intent==='top_products'){
