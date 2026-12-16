@@ -16,14 +16,14 @@ panel.innerHTML=[
 '<label for="jaTranscript" style="display:block;font-weight:650;margin:8px 0 5px">Command / voice transcript</label><textarea id="jaTranscript" maxlength="1200" placeholder="Cashbook mein 1500 rupaye shakkar ka kharcha likho…"></textarea>',
 '<div class="ja-controls"><button type="button" class="ja-primary" id="jaSend">Send command</button></div>',
 '<div id="jaPending" class="ja-pending" hidden></div><div class="ja-controls" id="jaConfirmControls" hidden><button type="button" class="ja-gold" id="jaConfirm">Haan, confirm</button><button type="button" id="jaCancel">Cancel</button></div>',
-'<div class="ja-note">Catalog create/update/archive, Festival save, Counter billing, Feedback reply aur Cashbook actions ek final confirmation ke baad execute aur database read-back se verify hote hain. Voice ke saath text command bhi available hai.</div>'
+'<div class="ja-note">Catalog create/update/archive, Festival save, Counter billing, Debtor ledger, Inventory purchase, Feedback reply aur Cashbook actions ek final confirmation ke baad execute aur database read-back se verify hote hain. Voice ke saath text command bhi available hai.</div>'
 ].join('');
 document.body.append(panel);
 const $=id=>panel.querySelector('#'+id),status=$('jaStatus'),input=$('jaTranscript'),send=$('jaSend'),mic=$('jaMic'),confirm=$('jaConfirm'),cancel=$('jaCancel'),pendingBox=$('jaPending'),confirmControls=$('jaConfirmControls');
 function speak(t){if(!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t||''));u.lang='hi-IN';u.rate=1;u.pitch=.96;speechSynthesis.speak(u)}catch(_){}}
 function say(t,voice=true){status.textContent=t;if(voice)speak(t)}
 function setBusy(v){busy=v;send.disabled=v;mic.disabled=v;confirm.disabled=v;cancel.disabled=v}
-function renderPending(){pendingBox.hidden=!pending;confirmControls.hidden=!pending;if(!pending)return;if(pending.kind==='feedback'){pendingBox.textContent='Final confirmation required\nCustomer: '+pending.customer+'\nFeedback: '+pending.message+'\nReply: '+pending.reply;return}if(['catalog','counter'].includes(pending.kind)){pendingBox.textContent='Final confirmation required\n'+pending.summary;return}pendingBox.textContent='Final confirmation required\n₹'+pending.amount.toLocaleString('en-IN',{maximumFractionDigits:2})+' · '+(pending.type==='expense'?'Expense / Kharcha':'Income / Jama')+'\n'+pending.description+'\nDate: '+pending.date}
+function renderPending(){pendingBox.hidden=!pending;confirmControls.hidden=!pending;if(!pending)return;if(pending.kind==='feedback'){pendingBox.textContent='Final confirmation required\nCustomer: '+pending.customer+'\nFeedback: '+pending.message+'\nReply: '+pending.reply;return}if(['catalog','counter','debtor','purchase'].includes(pending.kind)){pendingBox.textContent='Final confirmation required\n'+pending.summary;return}pendingBox.textContent='Final confirmation required\n₹'+pending.amount.toLocaleString('en-IN',{maximumFractionDigits:2})+' · '+(pending.type==='expense'?'Expense / Kharcha':'Income / Jama')+'\n'+pending.description+'\nDate: '+pending.date}
 function syncVisibility(){const d=document.getElementById('dashboard'),visible=!!d&&!d.classList.contains('hidden')&&!!session?.access_token;fab.hidden=!visible;if(!visible)panel.hidden=true}
 const dash=document.getElementById('dashboard');if(dash)new MutationObserver(syncVisibility).observe(dash,{attributes:true,attributeFilter:['class']});
 fab.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)input.focus()});
@@ -163,8 +163,76 @@ async function saveCounterSale(){
  try{await freshSession();const {data,error}=await supabase.rpc('create_counter_sale_with_balance',{p_client_bill_id:p.clientBillId,p_customer_name:p.customer,p_customer_mobile:p.mobile,p_payment_method:p.method,p_payment_status:p.status,p_notes:p.notes,p_items:p.items,p_previous_balance:0});if(error)throw error;const id=data?.id;if(!id)throw new Error('Counter RPC returned no sale ID.');const q=await supabase.from('store_counter_sales').select('id,counter_number,total,payment_method,payment_status').eq('id',id).single();if(q.error||Number(q.data?.total)!==Number(p.total)||q.data?.payment_method!==p.method||q.data?.payment_status!==p.status)throw q.error||new Error('Counter bill read-back mismatch.');pending=null;renderPending();document.querySelector('.tabs [data-tab="counter"]')?.click();say('Ji, Counter Bill #'+q.data.counter_number+' ₹'+Number(q.data.total).toFixed(2)+' save aur verify ho gaya. Stock database RPC se deduct hua.');}
  catch(e){say('Counter bill save verify nahi hua: '+(e?.message||'Unknown error')+'. Preview pending rahega; same bill ID se retry safe hai.')}finally{setBusy(false)}
 }
-async function savePending(){if(pending?.kind==='feedback')return saveFeedbackReply();if(pending?.kind==='catalog')return saveCatalogAction();if(pending?.kind==='counter')return saveCounterSale();return saveEntry()}
-async function handle(t){t=String(t||'').trim();if(!t||busy)return;input.value=t;if(pending){if(isNo(t)){pending=null;renderPending();say('Theek hai, action cancel kar diya. Koi change save nahi hua.');return}if(isYes(t)){if(pending.kind==='cashbook'){const a=amountIn(t);if(a!==null&&Math.abs(a-pending.amount)>.005){say('Confirmation amount match nahi hua. Entry save nahi ki. Preview ko dobara sahi amount ke saath confirm karein.');return}}await savePending();return}say('Preview pending hai. “Haan confirm” bolein ya “Nahi” bolkar cancel karein.');return}setBusy(true);try{const r=await interpret(t);if(r.intent==='catalog_action'){await prepareCatalogAction(r);return}if(r.intent==='counter_sale'){await prepareCounterSale(r);return}if(r.intent==='cashbook_entry'){const amount=Number(r.amount),description=String(r.description||'').trim(),type=r.entry_type;if(r.needs_clarification||Number(r.confidence)<.65||!Number.isFinite(amount)||amount<=0||!description||!['income','expense'].includes(type)){say(r.clarification||'Amount, income/expense ya entry ka naam clear nahi hua. Dobara saaf bolein.');return}pending={id:crypto.randomUUID(),date:indiaDate(),amount:Math.round(amount*100)/100,description:description.slice(0,160),type};renderPending();say('Final confirmation: ₹'+pending.amount.toLocaleString('en-IN')+' '+pending.description+' '+(type==='expense'?'ka kharcha':'ki jama entry')+'. Kya ye sahi hai? Haan confirm ya Nahi.');return}if(r.intent==='navigation'&&r.navigation&&tabMap[r.navigation]){document.querySelector('.tabs [data-tab="'+tabMap[r.navigation]+'"]')?.click();say(r.summary||r.navigation+' section khol diya.');return}if(r.needs_clarification){say(r.clarification||'Is command ke liye thodi aur detail chahiye.');return}if(r.intent==='review_reply'){await prepareFeedbackReply(r);return}if(['orders','products','inventory','reports','complaints'].includes(r.intent)){say('Request samajh aayi, lekin is section ka live-data answer abhi enable nahi hai. Main koi number guess nahi karunga; koi store data change nahi hua.');return}say(r.intent==='general'?(r.summary||'Ji, boliye. Main sun raha hoon.'):'Command samajh aaya, lekin is action ka safe execution abhi enable nahi hai. Koi store data change nahi hua.')}catch(e){say('JARVIS command process nahi kar saka: '+(e?.message||'Unknown error')+'. Koi store action perform nahi hua.')}finally{setBusy(false)}}
+
+async function prepareDebtorEntry(r){
+ const a=r.debtor_entry||{},name=String(a.customer_name||'').trim(),mobile=String(a.customer_mobile||'').replace(/\D/g,''),type=String(a.entry_type||''),amount=Number(a.amount),description=String(a.description||'').trim();
+ if(r.needs_clarification||Number(r.confidence)<.65||name.length<2||mobile.length<10||mobile.length>15||!['debit','payment'].includes(type)||!Number.isFinite(amount)||amount<=0||!description){say(r.clarification||'Customer ka exact naam, 10-15 digit mobile, udhaar/payment aur amount clear karein. Koi ledger entry save nahi hui.');return}
+ pending={kind:'debtor',clientRequestId:crypto.randomUUID(),name,mobile,type,amount:Math.round(amount*100)/100,description};
+ renderPending();say('Debtor ledger preview: '+name+' • '+mobile+' • '+(type==='debit'?'naya udhaar':'jama payment')+' ₹'+pending.amount.toFixed(2)+' • '+description+'. Ek baar haan confirm boliye.');
+}
+async function saveDebtorEntry(){
+ if(!pending||pending.kind!=='debtor'||busy)return;const p=pending;setBusy(true);say('Debtor ledger entry save aur verify kar raha hoon…');
+ try{
+  await freshSession();
+  const {data,error}=await supabase.rpc('admin_add_debtor_ledger_entry',{p_client_request_id:p.clientRequestId,p_customer_name:p.name,p_customer_mobile:p.mobile,p_entry_type:p.type,p_amount:p.amount,p_description:p.description});
+  if(error)throw error;if(!data?.id)throw new Error('Debtor RPC returned no entry ID.');
+  const q=await supabase.from('store_debtor_ledger').select('id,customer_name,customer_mobile,entry_type,amount,balance_after').eq('id',data.id).single();
+  if(q.error)throw q.error;const row=q.data;
+  if(row.customer_mobile!==p.mobile||row.entry_type!==p.type||Math.abs(Number(row.amount)-p.amount)>.009||Math.abs(Number(row.balance_after)-Number(data.balance_after))>.009)throw new Error('Debtor ledger read-back mismatch.');
+  pending=null;renderPending();say('Ji, '+row.customer_name+' ki '+(p.type==='debit'?'udhaar':'payment')+' ₹'+p.amount.toFixed(2)+' save aur verify ho gayi. Current bakaya ₹'+Number(row.balance_after).toFixed(2)+' hai.');
+ }catch(e){say('Debtor entry verify nahi hui: '+(e?.message||'Unknown error')+'. Same request ID se safe retry karein.')}finally{setBusy(false)}
+}
+async function lookupDebtorBalance(r){
+ const target=String(r.debtor_balance?.target||'').trim();if(r.needs_clarification||!target){say(r.clarification||'Customer ka exact naam ya mobile batayein.');return}
+ try{
+  await freshSession();const digits=target.replace(/\D/g,'');
+  const {data,error}=await supabase.rpc('admin_get_debtor_balances',{p_customer_mobile:digits.length>=10&&digits.length<=15?digits:null});
+  if(error)throw error;let rows=Array.isArray(data)?data:[];
+  if(!(digits.length>=10&&digits.length<=15))rows=rows.filter(x=>String(x.customer_name||'').trim().toLowerCase()===target.toLowerCase());
+  if(rows.length!==1){say(rows.length?'Is naam se multiple customers mile. Exact mobile number batayein.':target+' ka outstanding debtor record nahi mila.');return}
+  const row=rows[0];say(row.customer_name+' ka current bakaya ₹'+Number(row.balance??row.balance_after??0).toFixed(2)+' hai.');
+ }catch(e){say('Debtor balance load nahi hua: '+(e?.message||'Unknown error'))}
+}
+async function prepareInventoryPurchase(r){
+ const a=r.inventory_purchase||{},supplier=String(a.supplier_name||'').trim(),method=String(a.payment_method||''),paid=Number(a.paid_amount),raw=Array.isArray(a.items)?a.items:[];
+ if(r.needs_clarification||Number(r.confidence)<.65||supplier.length<2||!['cash','upi','bank','credit'].includes(method)||!raw.length||!Number.isFinite(paid)||paid<0||(method==='credit'&&paid!==0)){say(r.clarification||'Supplier, products, quantities, per-unit cost, payment method aur paid amount clear karein.');return}
+ const {data:products,error}=await supabase.from('store_products').select('id,name_en,name_hi,sku,unit,stock_qty,purchase_cost').limit(1000);if(error)throw error;
+ const items=[];let total=0;
+ for(const x of raw){
+  const name=String(x.product_name||'').trim(),quantity=Number(x.quantity),unitCost=Number(x.unit_cost);
+  if(!name||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0)throw new Error('Har purchase item ka exact product, positive quantity aur valid unit cost chahiye.');
+  const matches=(products||[]).filter(p=>[p.name_en,p.name_hi,p.sku].some(v=>String(v||'').trim().toLowerCase()===name.toLowerCase()));
+  if(matches.length!==1)throw new Error(matches.length?'Product '+name+' multiple match hua.':'Product '+name+' exact match nahi hua.');
+  const p=matches[0];items.push({product_id:p.id,product_name:p.name_en||p.name_hi,unit:p.unit||'piece',quantity,unit_cost:unitCost,stock_before:Number(p.stock_qty||0)});total+=quantity*unitCost;
+ }
+ total=Math.round(total*100)/100;if(total<=0||paid>total+.009)throw new Error('Paid amount purchase total se zyada nahi ho sakta. Total ₹'+total.toFixed(2)+'.');
+ const date=String(a.purchase_date||'').trim()||indiaDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('Purchase date YYYY-MM-DD format mein honi chahiye.');
+ pending={kind:'purchase',clientRequestId:crypto.randomUUID(),supplier,invoice:String(a.invoice_number||''),date,method,paid,notes:String(a.notes||''),items,total};
+ pending.summary='Supplier '+supplier+' • '+items.map(x=>x.product_name+' × '+x.quantity+' @ ₹'+x.unit_cost).join(', ')+' • Total ₹'+total.toFixed(2)+' • Paid ₹'+paid.toFixed(2)+' • '+method.toUpperCase()+'. Stock badhega; paid amount Cashbook expense mein jayega.';
+ renderPending();say('Purchase preview: '+pending.summary+' Ek baar haan confirm boliye.');
+}
+async function saveInventoryPurchase(){
+ if(!pending||pending.kind!=='purchase'||busy)return;const p=pending;setBusy(true);say('Inventory purchase save aur stock verify kar raha hoon…');
+ try{
+  await freshSession();
+  const {data,error}=await supabase.rpc('admin_record_inventory_purchase',{p_client_request_id:p.clientRequestId,p_supplier_name:p.supplier,p_invoice_number:p.invoice||null,p_purchase_date:p.date,p_payment_method:p.method,p_paid_amount:p.paid,p_notes:p.notes||null,p_items:p.items.map(({product_id,quantity,unit_cost})=>({product_id,quantity,unit_cost}))});
+  if(error)throw error;if(!data?.id)throw new Error('Purchase RPC returned no ID.');
+  const q=await supabase.from('store_inventory_purchases').select('id,supplier_name,total_amount,paid_amount,pending_amount,payment_method').eq('id',data.id).single();
+  if(q.error)throw q.error;const row=q.data;
+  if(row.supplier_name!==p.supplier||Math.abs(Number(row.total_amount)-p.total)>.02||Math.abs(Number(row.paid_amount)-p.paid)>.02||row.payment_method!==p.method)throw new Error('Purchase header read-back mismatch.');
+  const iq=await supabase.from('store_inventory_purchase_items').select('product_id,quantity,unit_cost').eq('purchase_id',data.id);if(iq.error)throw iq.error;
+  if(iq.data.length!==p.items.length)throw new Error('Purchase item count mismatch.');
+  for(const expected of p.items){
+   const line=iq.data.find(x=>x.product_id===expected.product_id);if(!line||Math.abs(Number(line.quantity)-expected.quantity)>.0001||Math.abs(Number(line.unit_cost)-expected.unit_cost)>.009)throw new Error('Purchase item read-back mismatch.');
+   const stock=await supabase.from('store_products').select('stock_qty,purchase_cost').eq('id',expected.product_id).single();if(stock.error)throw stock.error;
+   if(Math.abs(Number(stock.data.stock_qty)-(expected.stock_before+expected.quantity))>.0001||Math.abs(Number(stock.data.purchase_cost)-expected.unit_cost)>.009)throw new Error('Stock/cost update read-back mismatch.');
+  }
+  pending=null;renderPending();document.querySelector('.tabs [data-tab="inventory"]')?.click();
+  say('Ji, '+row.supplier_name+' ka purchase ₹'+Number(row.total_amount).toFixed(2)+' save ho gaya. Paid ₹'+Number(row.paid_amount).toFixed(2)+', pending ₹'+Number(row.pending_amount).toFixed(2)+'. Stock aur cashbook verify ho gaye.');
+ }catch(e){say('Inventory purchase verify nahi hua: '+(e?.message||'Unknown error')+'. Same request ID se safe retry karein.')}finally{setBusy(false)}
+}
+async function savePending(){if(pending?.kind==='feedback')return saveFeedbackReply();if(pending?.kind==='catalog')return saveCatalogAction();if(pending?.kind==='counter')return saveCounterSale();if(pending?.kind==='debtor')return saveDebtorEntry();if(pending?.kind==='purchase')return saveInventoryPurchase();return saveEntry()}
+async function handle(t){t=String(t||'').trim();if(!t||busy)return;input.value=t;if(pending){if(isNo(t)){pending=null;renderPending();say('Theek hai, action cancel kar diya. Koi change save nahi hua.');return}if(isYes(t)){if(pending.kind==='cashbook'){const a=amountIn(t);if(a!==null&&Math.abs(a-pending.amount)>.005){say('Confirmation amount match nahi hua. Entry save nahi ki. Preview ko dobara sahi amount ke saath confirm karein.');return}}await savePending();return}say('Preview pending hai. “Haan confirm” bolein ya “Nahi” bolkar cancel karein.');return}setBusy(true);try{const r=await interpret(t);if(r.intent==='catalog_action'){await prepareCatalogAction(r);return}if(r.intent==='counter_sale'){await prepareCounterSale(r);return}if(r.intent==='debtor_entry'){await prepareDebtorEntry(r);return}if(r.intent==='debtor_balance'){await lookupDebtorBalance(r);return}if(r.intent==='inventory_purchase'){await prepareInventoryPurchase(r);return}if(r.intent==='cashbook_entry'){const amount=Number(r.amount),description=String(r.description||'').trim(),type=r.entry_type;if(r.needs_clarification||Number(r.confidence)<.65||!Number.isFinite(amount)||amount<=0||!description||!['income','expense'].includes(type)){say(r.clarification||'Amount, income/expense ya entry ka naam clear nahi hua. Dobara saaf bolein.');return}pending={id:crypto.randomUUID(),date:indiaDate(),amount:Math.round(amount*100)/100,description:description.slice(0,160),type};renderPending();say('Final confirmation: ₹'+pending.amount.toLocaleString('en-IN')+' '+pending.description+' '+(type==='expense'?'ka kharcha':'ki jama entry')+'. Kya ye sahi hai? Haan confirm ya Nahi.');return}if(r.intent==='navigation'&&r.navigation&&tabMap[r.navigation]){document.querySelector('.tabs [data-tab="'+tabMap[r.navigation]+'"]')?.click();say(r.summary||r.navigation+' section khol diya.');return}if(r.needs_clarification){say(r.clarification||'Is command ke liye thodi aur detail chahiye.');return}if(r.intent==='review_reply'){await prepareFeedbackReply(r);return}if(['orders','products','inventory','reports','complaints'].includes(r.intent)){say('Request samajh aayi, lekin is section ka live-data answer abhi enable nahi hai. Main koi number guess nahi karunga; koi store data change nahi hua.');return}say(r.intent==='general'?(r.summary||'Ji, boliye. Main sun raha hoon.'):'Command samajh aaya, lekin is action ka safe execution abhi enable nahi hai. Koi store data change nahi hua.')}catch(e){say('JARVIS command process nahi kar saka: '+(e?.message||'Unknown error')+'. Koi store action perform nahi hua.')}finally{setBusy(false)}}
 send.addEventListener('click',()=>handle(input.value));
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handle(input.value)}});
 confirm.addEventListener('click',savePending);
