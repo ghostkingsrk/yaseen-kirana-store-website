@@ -149,6 +149,17 @@ async function prepareCatalogAction(r){
     plan.summary='Banner '+matches[0].title+' ki details update hongi.';
    }
   }
+ }else if(kind==='offer_create'){
+  const title=String(fields.title||'').trim(),description=String(fields.description||''),code=String(fields.code||'').trim().toUpperCase(),kindValue=String(fields.offer_kind||''),rewardName=String(fields.reward_product_name||'').trim(),minimum=Number(fields.minimum_order),rewardPrice=Number(fields.reward_price),starts=String(fields.starts_at||'').trim(),ends=String(fields.ends_at||'').trim();
+  if(title.length<3||!rewardName||!['discounted_product','free_product'].includes(kindValue)||!Number.isFinite(minimum)||minimum<0||!Number.isFinite(rewardPrice)||rewardPrice<0||(kindValue==='free_product'&&rewardPrice!==0))throw new Error('Offer title, exact reward product, offer kind, minimum cart aur valid reward price chahiye.');
+  if(code&&!/^[A-Z0-9-]{3,20}$/.test(code))throw new Error('Offer code 3-20 characters A-Z, 0-9 ya hyphen hona chahiye.');
+  const hasZone=x=>/Z$|[+-]\\d{2}:\\d{2}$/.test(x);
+  if((starts&&!hasZone(starts))||(ends&&!hasZone(ends))||(starts&&!Number.isFinite(Date.parse(starts)))||(ends&&!Number.isFinite(Date.parse(ends)))||(starts&&ends&&Date.parse(ends)<=Date.parse(starts)))throw new Error('Offer dates valid ISO timestamp with timezone mein dein; end time start se baad ho.');
+  const p=await supabase.from('store_products').select('id,name_en,name_hi,is_available').limit(1000);if(p.error)throw p.error;
+  const matches=exact(p.data||[],rewardName,['name_en','name_hi']);if(matches.length!==1||!matches[0].is_available)throw new Error('Reward product exact match aur customer store par active hona chahiye.');
+  if(code){const c=await supabase.from('store_offers').select('id').eq('code',code).maybeSingle();if(c.error)throw c.error;if(c.data)throw new Error('Offer code pehle se use ho raha hai. Unique code dein.')}
+  plan.clientRequestId=crypto.randomUUID();plan.title=title;plan.description=description;plan.code=code;plan.startsAt=starts||null;plan.endsAt=ends||null;plan.minimum=minimum;plan.offerKind=kindValue;plan.rewardProductId=matches[0].id;plan.rewardProductName=matches[0].name_en||matches[0].name_hi;plan.rewardPrice=rewardPrice;plan.firstOrder=fields.is_first_order_only===true;
+  plan.summary='Naya active offer '+title+' · Minimum cart ₹'+minimum.toFixed(2)+' · '+plan.rewardProductName+' · '+kindValue+' · Reward ₹'+rewardPrice.toFixed(2)+' create hoga; existing active offer deactivate hogi.';
  }else if(kind==='festival_save'){
   const title=String(fields.title||'').trim(),start=String(a.start_date||''),end=String(a.end_date||''),names=Array.isArray(a.product_names)?a.product_names:[];
   if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end||!names.length)throw new Error('Festival title, valid dates aur exact products chahiye.');
@@ -179,11 +190,18 @@ async function saveCatalogAction(){
    const q=await supabase.from('store_banners').select('*').eq('id',p.id).single();if(q.error)throw q.error;
    for(const [k,v] of Object.entries(p.body))if(String(q.data[k]??'')!==String(v??''))throw new Error('Banner read-back mismatch: '+k);
    savedName=q.data.title;
+  }else if(p.kind==='offer_create'){
+   const {data,error}=await supabase.rpc('admin_create_replace_active_offer',{p_client_request_id:p.clientRequestId,p_title:p.title,p_description:p.description||null,p_code:p.code||null,p_starts_at:p.startsAt,p_ends_at:p.endsAt,p_minimum_order:p.minimum,p_offer_kind:p.offerKind,p_reward_product_id:p.rewardProductId,p_reward_price:p.rewardPrice,p_is_first_order_only:p.firstOrder});if(error)throw error;
+   const id=data?.offer_id;if(!id)throw new Error('Offer RPC returned no offer ID.');
+   const q=await supabase.from('store_offers').select('id,title,is_active,minimum_order,offer_kind,reward_product_id,reward_price').eq('id',id).single();if(q.error)throw q.error;
+   if(q.data.title!==p.title||!q.data.is_active||Number(q.data.minimum_order)!==p.minimum||q.data.offer_kind!==p.offerKind||q.data.reward_product_id!==p.rewardProductId||Number(q.data.reward_price)!==p.rewardPrice)throw new Error('Offer exact read-back mismatch.');
+   const active=await supabase.from('store_offers').select('id').eq('is_active',true).limit(3);if(active.error)throw active.error;if((active.data||[]).length!==1||(active.data||[])[0].id!==id)throw new Error('Single-active-offer rule verification failed.');
+   savedName=q.data.title;
   }else if(p.kind==='festival_save'){
    const {data,error}=await supabase.rpc('admin_save_store_festival_campaign',{p_campaign_id:p.campaignId,p_title:p.title,p_subtitle:p.subtitle||null,p_image_url:p.imageUrl||null,p_start_date:p.startDate,p_end_date:p.endDate,p_is_active:p.active,p_sort_order:p.sortOrder,p_product_ids:p.productIds});if(error)throw error;
    const id=data?.campaign_id||p.campaignId;if(!id)throw new Error('Festival RPC returned no campaign ID.');const q=await supabase.from('store_festival_campaigns').select('id,title').eq('id',id).single();if(q.error||q.data?.title!==p.title)throw q.error||new Error('Festival read-back mismatch.');savedName=q.data.title;
   }
-  pending=null;renderPending();document.querySelector('.tabs [data-tab="'+(p.kind.startsWith('product_')?'products':p.kind.startsWith('category_')?'categories':p.kind.startsWith('banner_')?'banners':'festival')+'"]')?.click();say('Ji, '+savedName+' ka catalog action save aur database se verify ho gaya.');
+  pending=null;renderPending();document.querySelector('.tabs [data-tab="'+(p.kind.startsWith('product_')?'products':p.kind.startsWith('category_')?'categories':p.kind.startsWith('banner_')?'banners':p.kind==='offer_create'?'offers':'festival')+'"]')?.click();say('Ji, '+savedName+' ka catalog action save aur database se verify ho gaya.');
  }catch(e){say('Catalog action save verify nahi hua: '+(e?.message||'Unknown error')+'. Success confirm nahi kiya.')}finally{setBusy(false)}
 }
 async function prepareCounterSale(r){
