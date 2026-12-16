@@ -123,7 +123,10 @@ async function prepareCatalogAction(r){
   const placements=new Set(['home_hero','home_middle','category']);
   if(kind==='banner_create'){
    const title=String(fields.title||'').trim(),image=String(fields.image_url||'').trim(),placement=String(fields.placement||'home_hero');
+   const mobileImage=String(fields.mobile_image_url||'').trim(),link=String(fields.link_url||'').trim();
    if(title.length<2||!/^https:\/\//i.test(image))throw new Error('Banner title aur existing public HTTPS image URL chahiye. Voice se image upload nahi hota.');
+   if(mobileImage&&!/^https:\/\//i.test(mobileImage))throw new Error('Mobile banner image URL HTTPS hona chahiye.');
+   if(link&&!/^https?:\/\//i.test(link))throw new Error('Banner link valid HTTP/HTTPS URL hona chahiye.');
    if(!placements.has(placement))throw new Error('Placement home_hero, home_middle ya category hona chahiye.');
    if(data.some(x=>String(x.title||'').trim().toLowerCase()===title.toLowerCase()))throw new Error('Same title ka banner pehle se hai; exact existing banner update karein.');
    const sort=Number(fields.sort_order??0);if(!Number.isInteger(sort))throw new Error('Banner sort order whole number hona chahiye.');
@@ -137,6 +140,9 @@ async function prepareCatalogAction(r){
     const allowed=['title','subtitle','image_url','mobile_image_url','link_url','placement','sort_order','is_active'];
     plan.body=Object.fromEntries(allowed.filter(k=>Object.hasOwn(fields,k)).map(k=>[k,fields[k]]));
     if(Object.hasOwn(plan.body,'image_url')&&!/^https:\/\//i.test(String(plan.body.image_url)))throw new Error('Banner image URL HTTPS hona chahiye.');
+    if(Object.hasOwn(plan.body,'mobile_image_url')&&plan.body.mobile_image_url&&!/^https:\/\//i.test(String(plan.body.mobile_image_url)))throw new Error('Mobile banner image URL HTTPS hona chahiye.');
+    if(Object.hasOwn(plan.body,'link_url')&&plan.body.link_url&&!/^https?:\/\//i.test(String(plan.body.link_url)))throw new Error('Banner link valid HTTP/HTTPS URL hona chahiye.');
+    if(Object.hasOwn(plan.body,'title')&&data.some(x=>x.id!==plan.id&&String(x.title||'').trim().toLowerCase()===String(plan.body.title||'').trim().toLowerCase()))throw new Error('New banner title kisi existing banner se duplicate hai.');
     if(Object.hasOwn(plan.body,'placement')&&!placements.has(String(plan.body.placement)))throw new Error('Placement home_hero, home_middle ya category hona chahiye.');
     if(Object.hasOwn(plan.body,'sort_order')&&!Number.isInteger(Number(plan.body.sort_order)))throw new Error('Banner sort order whole number hona chahiye.');
     if(!Object.keys(plan.body).length)throw new Error('Banner update field missing.');
