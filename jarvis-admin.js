@@ -301,7 +301,7 @@ async function answerReadOnly(r){
    supabase.from('store_counter_sales').select('total,payment_status').gte('created_at',start).lt('created_at',end)
   ]);
   if(orders.error)throw orders.error;if(counter.error)throw counter.error;
-  const online=orders.data||[],offline=counter.data||[],all=[...online,...offline],total=all.reduce((n,x)=>n+Number(x.total||0),0),paid=all.filter(x=>x.payment_status==='paid').reduce((n,x)=>n+Number(x.total||0),0),pending=all.filter(x=>x.payment_status!=='paid').reduce((n,x)=>n+Number(x.total||0),0);
+  const online=(orders.data||[]).filter(x=>!['cancelled','canceled','rejected'].includes(String(x.order_status||'').toLowerCase())),offline=counter.data||[],all=[...online,...offline],total=all.reduce((n,x)=>n+Number(x.total||0),0),paid=all.filter(x=>x.payment_status==='paid').reduce((n,x)=>n+Number(x.total||0),0),pending=all.filter(x=>x.payment_status!=='paid').reduce((n,x)=>n+Number(x.total||0),0);
   say('Aaj ka sales report ('+date+')\nTotal sale: ₹'+total.toFixed(2)+'\nPaid: ₹'+paid.toFixed(2)+' · Pending: ₹'+pending.toFixed(2)+'\nOnline orders: '+online.length+' · Counter bills: '+offline.length,false);return;
  }
  if(r.intent==='complaints'){
