@@ -16,7 +16,7 @@ panel.innerHTML=[
 '<label for="jaTranscript" style="display:block;font-weight:650;margin:8px 0 5px">Command / voice transcript</label><textarea id="jaTranscript" maxlength="1200" placeholder="Cashbook mein 1500 rupaye shakkar ka kharcha likho…"></textarea>',
 '<div class="ja-controls"><button type="button" class="ja-primary" id="jaSend">Send command</button></div>',
 '<div id="jaPending" class="ja-pending" hidden></div><div class="ja-controls" id="jaConfirmControls" hidden><button type="button" class="ja-gold" id="jaConfirm">Haan, confirm</button><button type="button" id="jaCancel">Cancel</button></div>',
-'<div class="ja-note">Cashbook entry ek final confirmation ke baad save hoti hai. Abhi safe navigation aur Cashbook entry enabled hain; baaki actions enable hone par hi chalenge.</div>'
+'<div class="ja-note">Catalog create/update/archive, Festival save, Counter billing, Feedback reply aur Cashbook actions ek final confirmation ke baad execute aur database read-back se verify hote hain. Voice ke saath text command bhi available hai.</div>'
 ].join('');
 document.body.append(panel);
 const $=id=>panel.querySelector('#'+id),status=$('jaStatus'),input=$('jaTranscript'),send=$('jaSend'),mic=$('jaMic'),confirm=$('jaConfirm'),cancel=$('jaCancel'),pendingBox=$('jaPending'),confirmControls=$('jaConfirmControls');
