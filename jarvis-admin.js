@@ -176,9 +176,14 @@ async function saveDebtorEntry(){
   await freshSession();
   const {data,error}=await supabase.rpc('admin_add_debtor_ledger_entry',{p_client_request_id:p.clientRequestId,p_customer_name:p.name,p_customer_mobile:p.mobile,p_entry_type:p.type,p_amount:p.amount,p_description:p.description});
   if(error)throw error;if(!data?.id)throw new Error('Debtor RPC returned no entry ID.');
-  const q=await supabase.from('store_debtor_ledger').select('id,customer_name,customer_mobile,entry_type,amount,balance_after').eq('id',data.id).single();
+  const q=await supabase.from('store_debtor_ledger').select('id,customer_name,customer_mobile,entry_type,amount,balance_after,cashbook_entry_id').eq('id',data.id).single();
   if(q.error)throw q.error;const row=q.data;
   if(row.customer_mobile!==p.mobile||row.entry_type!==p.type||Math.abs(Number(row.amount)-p.amount)>.009||Math.abs(Number(row.balance_after)-Number(data.balance_after))>.009)throw new Error('Debtor ledger read-back mismatch.');
+  if(p.type==='payment'){
+   if(!row.cashbook_entry_id)throw new Error('Debtor payment cashbook link missing.');
+   const cb=await supabase.from('store_cashbook_entries').select('id,entry_type,category,amount,is_voided').eq('id',row.cashbook_entry_id).single();
+   if(cb.error)throw cb.error;if(cb.data.entry_type!=='income'||cb.data.category!=='Debtor collection'||cb.data.is_voided||Math.abs(Number(cb.data.amount)-p.amount)>.009)throw new Error('Debtor collection cashbook mismatch.');
+  }
   pending=null;renderPending();say('Ji, '+row.customer_name+' ki '+(p.type==='debit'?'udhaar':'payment')+' ₹'+p.amount.toFixed(2)+' save aur verify ho gayi. Current bakaya ₹'+Number(row.balance_after).toFixed(2)+' hai.');
  }catch(e){say('Debtor entry verify nahi hui: '+(e?.message||'Unknown error')+'. Same request ID se safe retry karein.')}finally{setBusy(false)}
 }
