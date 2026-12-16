@@ -167,7 +167,7 @@ async function saveCounterSale(){
 async function prepareDebtorEntry(r){
  const a=r.debtor_entry||{},name=String(a.customer_name||'').trim(),mobile=String(a.customer_mobile||'').replace(/\D/g,''),type=String(a.entry_type||''),amount=Number(a.amount),description=String(a.description||'').trim();
  if(r.needs_clarification||Number(r.confidence)<.65||name.length<2||mobile.length<10||mobile.length>15||!['debit','payment'].includes(type)||!Number.isFinite(amount)||amount<=0||!description){say(r.clarification||'Customer ka exact naam, 10-15 digit mobile, udhaar/payment aur amount clear karein. Koi ledger entry save nahi hui.');return}
- pending={kind:'debtor',clientRequestId:crypto.randomUUID(),name,mobile,type,amount:Math.round(amount*100)/100,description};
+ pending={kind:'debtor',clientRequestId:crypto.randomUUID(),name,mobile,type,amount:Math.round(amount*100)/100,description,summary:'Customer '+name+' • '+mobile+' • '+(type==='debit'?'naya udhaar':'jama payment')+' ₹'+(Math.round(amount*100)/100).toFixed(2)+' • '+description};
  renderPending();say('Debtor ledger preview: '+name+' • '+mobile+' • '+(type==='debit'?'naya udhaar':'jama payment')+' ₹'+pending.amount.toFixed(2)+' • '+description+'. Ek baar haan confirm boliye.');
 }
 async function saveDebtorEntry(){
@@ -189,8 +189,9 @@ async function lookupDebtorBalance(r){
   const {data,error}=await supabase.rpc('admin_get_debtor_balances',{p_customer_mobile:digits.length>=10&&digits.length<=15?digits:null});
   if(error)throw error;let rows=Array.isArray(data)?data:[];
   if(!(digits.length>=10&&digits.length<=15))rows=rows.filter(x=>String(x.customer_name||'').trim().toLowerCase()===target.toLowerCase());
-  if(rows.length!==1){say(rows.length?'Is naam se multiple customers mile. Exact mobile number batayein.':target+' ka outstanding debtor record nahi mila.');return}
-  const row=rows[0];say(row.customer_name+' ka current bakaya ₹'+Number(row.balance??row.balance_after??0).toFixed(2)+' hai.');
+  if(!(digits.length>=10&&digits.length<=15)&&rows.length!==1){say(rows.length?'Is naam se multiple customers mile. Exact mobile number batayein.':target+' ka outstanding debtor record nahi mila.');return}
+  if(digits.length>=10&&digits.length<=15)rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  const row=rows[0];if(!row){say(target+' ka outstanding debtor record nahi mila.');return}say(row.customer_name+' ka current bakaya ₹'+Number(row.balance??row.balance_after??0).toFixed(2)+' hai.');
  }catch(e){say('Debtor balance load nahi hua: '+(e?.message||'Unknown error'))}
 }
 async function prepareInventoryPurchase(r){
@@ -203,7 +204,7 @@ async function prepareInventoryPurchase(r){
   if(!name||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0)throw new Error('Har purchase item ka exact product, positive quantity aur valid unit cost chahiye.');
   const matches=(products||[]).filter(p=>[p.name_en,p.name_hi,p.sku].some(v=>String(v||'').trim().toLowerCase()===name.toLowerCase()));
   if(matches.length!==1)throw new Error(matches.length?'Product '+name+' multiple match hua.':'Product '+name+' exact match nahi hua.');
-  const p=matches[0];items.push({product_id:p.id,product_name:p.name_en||p.name_hi,unit:p.unit||'piece',quantity,unit_cost:unitCost,stock_before:Number(p.stock_qty||0)});total+=quantity*unitCost;
+  const p=matches[0];if(items.some(v=>v.product_id===p.id))throw new Error('Same product ko purchase list mein do baar na boliye; quantity combine karke boliye.');items.push({product_id:p.id,product_name:p.name_en||p.name_hi,unit:p.unit||'piece',quantity,unit_cost:unitCost,stock_before:Number(p.stock_qty||0)});total+=Math.round(quantity*unitCost*100)/100;
  }
  total=Math.round(total*100)/100;if(total<=0||paid>total+.009)throw new Error('Paid amount purchase total se zyada nahi ho sakta. Total ₹'+total.toFixed(2)+'.');
  const date=String(a.purchase_date||'').trim()||indiaDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('Purchase date YYYY-MM-DD format mein honi chahiye.');
