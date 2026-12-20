@@ -1135,11 +1135,14 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
 const $=id=>document.getElementById(id);
 let categories=[],products=[],priceOptions=[],pricingRows=[],activeCategory=null,searchText='',brandFilter='',budgetLimit=null,festivalCampaigns=[],activeFestivalProductIds=null,activeFestivalTitle='',photoSearchIds=null,activeOffer=null,claimedOfferId=null;
-let cart=JSON.parse(localStorage.getItem('yaseen_cart')||'[]');
-let wishlistIds=JSON.parse(localStorage.getItem('yaseen_wishlist')||'[]').filter(x=>typeof x==='string');
-let myOrderIds=JSON.parse(localStorage.getItem('yaseen_my_order_ids')||'[]');
+// Recover gracefully if an older/corrupted browser storage value is not valid JSON.
+// A bad saved cart or order cache must never stop the storefront module before loadStore().
+function readStoredArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[]}catch(error){console.warn('Ignoring invalid saved customer data for '+key,error);return []}}
+let cart=readStoredArray('yaseen_cart');
+let wishlistIds=readStoredArray('yaseen_wishlist').filter(x=>typeof x==='string');
+let myOrderIds=readStoredArray('yaseen_my_order_ids');
 let customerOrderAccessKey=localStorage.getItem('yaseen_customer_order_access_key_v1')||'';
-let customerOrderAccessBoundIds=JSON.parse(localStorage.getItem('yaseen_customer_order_access_bound_ids_v1')||'[]');if(!Array.isArray(customerOrderAccessBoundIds))customerOrderAccessBoundIds=[];
+let customerOrderAccessBoundIds=readStoredArray('yaseen_customer_order_access_bound_ids_v1');
 function ensureCustomerOrderAccessKey(){if(!customerOrderAccessKey){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);customerOrderAccessKey=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('yaseen_customer_order_access_key_v1',customerOrderAccessKey)}return customerOrderAccessKey}
 let deliverySettings={delivery_enabled:true,delivery_charge:20,free_delivery_minimum:800,minimum_order_amount:null};
 let shopControl={shop_open:true,delivery_orders_enabled:true,pickup_orders_enabled:true,schedule_enabled:false,busy_mode:false,extra_prep_minutes:0};
