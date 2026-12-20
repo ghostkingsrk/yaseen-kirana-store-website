@@ -125,5 +125,15 @@ jobs:
             }
             checked++;
           }
+          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js'];
+          for (const file of localModules) {
+            if (!fs.existsSync(file)) continue;
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write('Syntax error in ' + file + '\\n');
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(1);
+            }
+          }
           console.log('Parsed ' + checked + ' storefront/admin inline scripts and checked local JavaScript modules.');
           NODE
