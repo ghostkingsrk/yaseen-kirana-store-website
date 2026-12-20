@@ -539,7 +539,146 @@ function toggleWishlist(id){if(wishlistIds.includes(id))wishlistIds=wishlistIds.
 function renderWishlistPanel(){const el=$('wishlistItems');const rows=wishlistIds.map(id=>products.find(p=>p.id===id)).filter(Boolean);el.innerHTML=rows.length?rows.map(p=>'<div class="cart-row"><div style="min-width:0"><b>'+esc(p.name_hi||p.name_en)+'</b><div class="tracking-note">₹'+Number(p.price||0).toFixed(2)+' / '+esc(p.unit||'piece')+'</div></div><div class="qty-controls"><button type="button" data-wishlist-add="'+esc(p.id)+'">Add</button><button type="button" data-wishlist-remove="'+esc(p.id)+'">♥</button></div></div>').join(''):'<div class="empty">Abhi wishlist khaali hai. Products par ♡ dabakar favourite save karein.</div>'}
 $('wishlistOpenBtn').onclick=()=>{$('wishlistPanel').classList.add('open');renderWishlistPanel()};$('closeWishlistBtn').onclick=()=>$('wishlistPanel').classList.remove('open');$('wishlistPanel').addEventListener('click',e=>{if(e.target===$('wishlistPanel'))$('wishlistPanel').classList.remove('open');const add=e.target.closest('[data-wishlist-add]');if(add){addToCart(add.dataset.wishlistAdd);return}const remove=e.target.closest('[data-wishlist-remove]');if(remove)toggleWishlist(remove.dataset.wishlistRemove)});$('wishlistOpenBtn').innerHTML='♡ My Wishlist<small>'+wishlistIds.length+' favourite product(s) saved</small>';
 function reorderCustomerOrder(orderId){const order=lastCustomerOrders.find(o=>o.id===orderId);if(!order)return;let added=0,skipped=0;for(const item of order.items||[]){const p=products.find(x=>x.id===item.product_id&&x.is_available);if(!p){skipped++;continue}const qty=Number(item.quantity);if(!Number.isFinite(qty)||qty<=0){skipped++;continue}const option=priceOptions.find(x=>x.product_id===p.id&&x.is_active&&String(x.label).toLowerCase()===String(item.unit||'').toLowerCase());const grams=String(item.unit||'').match(/^(\d+(?:\.\d+)?)\s*(g|gm|gram)$/i);let line;if(option){line={id:p.id,key:p.id+'|'+option.id,name:(p.name_hi||p.name_en)+' · '+option.label,price:Number(option.price),unit:option.label,qty,option_id:option.id}}else if(grams){const g=Math.round(Number(grams[1]));const pr=pricingRows.find(x=>x.product_id===p.id)||{};if(!pr.custom_weight_enabled){skipped++;continue}line={id:p.id,key:p.id+'|custom|'+g,name:(p.name_hi||p.name_en)+' · '+g+'g',price:Number(pr.custom_weight_rate_per_kg||0)*g/1000,unit:g+'g',qty,custom_weight_grams:g}}else{line={id:p.id,key:p.id,name:p.name_hi||p.name_en,price:Number(p.price||0),unit:p.unit||'piece',qty}}if(addCartLine(line))added++;else skipped++}saveCart();renderCart();$('cartPanel').classList.add('open');if(skipped)alert(added+' item(s) cart mein add hue. '+skipped+' item(s) ab available nahi hain ya unki pack setting badal gayi hai. Prices current catalogue ke hisaab se hain.');else alert('Previous order ke '+added+' item(s) current prices par cart mein add ho gaye.')}
-function printCustomerInvoice(orderId){const o=lastCustomerOrders.find(x=>x.id===orderId);if(!o)return;const w=window.open('','_blank');if(!w){alert('Invoice print karne ke liye browser pop-up allow karein.');return}const rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.product_name)+'<br><small>'+esc(i.unit||'')+'</small></td><td>'+Number(i.quantity)+'</td><td>₹'+Number(i.unit_price).toFixed(2)+'</td><td>₹'+Number(i.line_total).toFixed(2)+'</td></tr>').join('');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Invoice '+o.order_number+'</title><style>body{font:14px Arial;color:#222;padding:28px;max-width:760px;margin:auto}.bill-brand{display:block;width:min(420px,100%);max-height:112px;object-fit:contain;margin:0 auto 10px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}th{background:#f4f1e9}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:18px}.foot{margin-top:30px;color:#777;font-size:12px}@media print{body{padding:12px}}</style></head><body><img class="bill-brand" src="/assets/pali-home-delivery-logo.png" alt="Yaseen Kirana Store"><div class="muted" style="text-align:center">Tax invoice / Order bill</div><hr><b>Order #'+o.order_number+'</b><p class="muted">Date: '+new Date(o.created_at).toLocaleString('en-IN')+'<br>Customer: '+esc(o.customer_name||'Customer')+'<br>Mobile: '+esc($('myOrdersMobile').value.trim())+'<br>Payment: '+esc(o.payment_method||'')+' · '+esc(o.payment_status||'')+'<br>'+(o.order_type==='pickup'?'Pickup: '+esc(o.delivery_slot_label||o.pickup_time||'-'):'Delivery: '+esc(o.delivery_address||'-')+(o.delivery_slot_label?' · Slot: '+esc(o.delivery_slot_label):''))+'</p><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">Subtotal: ₹'+Number(o.subtotal).toFixed(2)+'<br>Delivery: ₹'+Number(o.delivery_charge).toFixed(2)+'<br>Grand Total: ₹'+Number(o.total).toFixed(2)+'</div><div class="foot">Thank you for shopping with Yaseen Kirana Store.</div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');w.document.close()}
+function printCustomerInvoice(orderId){const o=lastCustomerOrders.find(x=>x.id===orderId);if(!o)return;const w=window.open('','_blank');if(!w){alert('Invoice print karne ke liye browser pop-up allow karein.');return}const rows=(o.items||[]).map(i=>'<tr><td>'+esc(i.product_name)+'<br><small>'+esc(i.unit||'')+'</small></td><td>'+Number(i.quantity)+'</td><td>₹'+Number(i.unit_price).toFixed(2)+'</td><td>₹'+Number(i.line_total).toFixed(2)+'</td></tr>').join('');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Invoice '+o.order_number+'</title><style>body{font:14px Arial;color:#222;padding:28px;max-width:760px;margin:auto}.bill-brand{display:block;width:min(420px,100%);max-height:112px;object-fit:contain;margin:0 auto 10px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}th{background:#f4f1e9}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:18px}.foot{margin-top:30px;color:#777;font-size:12px}@media print{body{padding:12px}}</style></head><body><img class="bill-brand" src="/assets/pali-home-delivery-logo.png" alt="Yaseen Kirana Store"><div class="muted" style="text-align:center">Tax invoice / Order bill</div><hr><b>Order #'+o.order_number+'</b><p class="muted">Date: '+new Date(o.created_at).toLocaleString('en-IN')+'<br>Customer: '+esc(o.customer_name||'Customer')+'<br>Mobile: '+esc($('myOrdersMobile').value.trim())+'<br>Payment: '+esc(o.payment_method||'')+' · '+esc(o.payment_status||'')+'<br>'+(o.order_type==='pickup'?'Pickup: '+esc(o.delivery_slot_label||o.pickup_time||'-'):'Delivery: '+esc(o.delivery_address||'-')+(o.delivery_slot_label?' · Slot: '+esc(o.delivery_slot_label):''))+'</p><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">Subtotal: ₹'+Number(o.subtotal).toFixed(2)+'<br>Delivery: ₹'+Number(o.delivery_charge).toFixed(2)+'<br>Grand Total: ₹'+Number(o.total).toFixed(2)+'</div><div class="foot">Thank you for shopping with Yaseen Kirana Store.</div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script><style id="ystore-premium-customer-polish-batch-1">
+/* Yaseen Kirana Store — Customer storefront premium polish batch 1.
+   Presentation-only layer; existing store and checkout logic remains unchanged. */
+:root {
+  --ystore-forest: #173d32;
+  --ystore-forest-deep: #102d25;
+  --ystore-sage: #eaf1e9;
+  --ystore-gold: #c9a96e;
+  --ystore-cream: #fbfaf6;
+  --ystore-border: #e7e4da;
+  --ystore-shadow-soft: 0 10px 28px rgba(23, 61, 50, .075);
+  --ystore-shadow-card: 0 5px 18px rgba(23, 61, 50, .055);
+}
+body {
+  background: radial-gradient(ellipse at 8% 0%, rgba(215, 189, 131, .10), transparent 32rem), var(--ystore-cream);
+  color: #202923;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+header {
+  min-height: 76px;
+  padding: 12px max(20px, calc((100vw - 1200px) / 2));
+  background: linear-gradient(112deg, var(--ystore-forest-deep), var(--ystore-forest) 62%, #285a45);
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  box-shadow: 0 8px 24px rgba(16,45,37,.16);
+}
+.header-note { max-width: 160px; line-height: 1.45; letter-spacing: .015em; }
+.cart-open {
+  min-height: 44px;
+  border-color: rgba(215,189,131,.72);
+  background: rgba(255,255,255,.075);
+  transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+.cart-open:hover { background: rgba(255,255,255,.15); border-color: var(--ystore-gold); }
+.search-wrap { padding: 22px 16px 8px; }
+.search {
+  min-height: 58px; padding: 7px; border: 1px solid #e5e4da; border-radius: 17px;
+  background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(23,61,50,.065);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.search:focus-within {
+  border-color: rgba(40,90,69,.55);
+  box-shadow: 0 0 0 4px rgba(40,90,69,.08), 0 10px 28px rgba(23,61,50,.08);
+}
+.search input { padding: 12px 14px; font-size: 15px; }
+.search button, .photo-search-row button {
+  min-height: 42px; border-radius: 11px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.search button:hover, .photo-search-row button:hover { box-shadow: 0 5px 14px rgba(23,61,50,.15); }
+section { padding-top: 20px; padding-bottom: 24px; }
+.section-head { margin-bottom: 12px; }
+.section-head h2, h2 { color: #1d382d; letter-spacing: -.025em; }
+.section-head button {
+  min-height: 40px; padding: 7px 11px; border-radius: 10px;
+  background: rgba(234,241,233,.72); transition: background .18s ease, transform .18s ease;
+}
+.section-head button:hover { background: #e0ebdf; }
+.categories { gap: 12px; }
+.category {
+  min-height: 126px; padding: 16px 8px 13px; border-color: var(--ystore-border);
+  border-radius: 17px; background: linear-gradient(155deg, #fff, #fcfbf7);
+  box-shadow: 0 3px 12px rgba(23,61,50,.035);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.category:focus-visible { outline: 3px solid var(--ystore-gold); outline-offset: 3px; }
+.category .cat-image {
+  width: 62px; height: 62px; border: 1px solid rgba(23,61,50,.06);
+  box-shadow: 0 4px 12px rgba(23,61,50,.07);
+}
+.category b { color: #263b30; font-size: 12px; letter-spacing: .005em; }
+.offer {
+  border-color: #e6d7b9; border-radius: 19px;
+  background: linear-gradient(115deg, #f5eddd, #fffaf0 72%, #f2ead9);
+  box-shadow: var(--ystore-shadow-card);
+}
+.products { gap: 13px; }
+.product {
+  border-color: var(--ystore-border); border-radius: 17px; padding: 11px;
+  background: linear-gradient(155deg, #fff 0%, #fff 70%, #fcfbf7 100%);
+  box-shadow: var(--ystore-shadow-card);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.product .pic { height: 142px; border-radius: 12px; background: linear-gradient(145deg, #f8f7f1, #f0f3eb); }
+.product h3 { color: #273b30; font-size: 13px; line-height: 1.42; }
+.product .desc { color: #737b73; }
+.price { color: var(--ystore-forest); letter-spacing: -.015em; }
+.add-cart, .cart-dock-action {
+  min-height: 44px; border-radius: 11px; background: linear-gradient(115deg, #173d32, #285a45);
+  box-shadow: 0 4px 12px rgba(23,61,50,.12);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.add-cart:hover:not(:disabled), .cart-dock-action:hover:not(:disabled) {
+  box-shadow: 0 7px 18px rgba(23,61,50,.19); filter: brightness(1.04);
+}
+.cart-box, .orders-box, .detail-box, .complaint-box {
+  border: 1px solid rgba(231,228,218,.9); box-shadow: 0 -12px 42px rgba(16,45,37,.16);
+}
+.checkout-step { border-color: #e9e8de; background: linear-gradient(145deg, #fbfaf6, #f5f7f1); }
+.checkout-form input:focus, .checkout-form select:focus, .checkout-form textarea:focus {
+  border-color: rgba(40,90,69,.65); box-shadow: 0 0 0 3px rgba(40,90,69,.09);
+}
+.banner { border: 1px solid rgba(255,255,255,.15); box-shadow: var(--ystore-shadow-card); }
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(201,169,110,.9); outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .category:hover { transform: translateY(-3px); border-color: #d5dfd2; box-shadow: 0 10px 24px rgba(23,61,50,.09); }
+  .product:hover { transform: translateY(-4px); border-color: #d9e2d6; box-shadow: 0 13px 28px rgba(23,61,50,.105); }
+  .add-cart:hover:not(:disabled), .cart-dock-action:hover:not(:disabled) { transform: translateY(-1px); }
+}
+@media (min-width: 700px) {
+  .search-wrap { padding-top: 26px; }
+  .categories { gap: 14px; }
+  .products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .product { padding: 13px; }
+  .product .pic { height: 178px; }
+}
+@media (max-width: 600px) {
+  header { min-height: 68px; gap: 8px; }
+  .header-note { max-width: 112px; font-size: 10px; }
+  .search-wrap { padding: 15px 14px 6px; }
+  section { padding: 16px 14px 20px; }
+  .categories { gap: 9px; }
+  .category { min-height: 116px; padding: 13px 5px 11px; border-radius: 15px; }
+  .category .cat-image { width: 56px; height: 56px; }
+  .products { gap: 10px; }
+  .product { padding: 9px; border-radius: 15px; }
+  .product .pic { height: 116px; }
+  .product h3 { font-size: 12px; }
+  .add-cart { padding: 11px 7px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search, .search button, .photo-search-row button, .section-head button,
+  .category, .product, .add-cart, .cart-dock-action, .cart-open {
+    transition: none !important; transform: none !important;
+  }
+}
+</style>
+</body></html>');w.document.close()}
 async function showMyOrders(silent=false){const out=$('myOrdersResults'),mobile=localStorage.getItem('yaseen_customer_mobile')||'',ids=[...new Set((Array.isArray(myOrderIds)?myOrderIds:[]).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(0,20);if(!mobile||!ids.length){lastCustomerOrders=[];refreshComplaintOrderOptions();refreshFeedbackOrderOptions();out.textContent='Is device par abhi koi saved order nahi hai. Naye orders automatically yahan dikhenge.';return}if(!silent)out.textContent='Aapke saved orders load ho rahe hain...';try{const accessKey=ensureCustomerOrderAccessKey();const pending=ids.filter(id=>!customerOrderAccessBoundIds.includes(id));const bindResults=await Promise.all(pending.map(async id=>({id,...await supabase.rpc('bind_customer_order_access',{p_order_id:id,p_mobile:mobile,p_access_key:accessKey})})));for(const item of bindResults){if(item.error)console.warn('Order access binding failed:',item.id,item.error.message);else if(!customerOrderAccessBoundIds.includes(item.id))customerOrderAccessBoundIds.push(item.id)}localStorage.setItem('yaseen_customer_order_access_bound_ids_v1',JSON.stringify(customerOrderAccessBoundIds));const {data,error}=await supabase.rpc('get_customer_store_orders_secure',{p_mobile:mobile,p_access_key:accessKey});if(error)throw error;loadCustomerNotifications();const rows=(Array.isArray(data)?data:[]).filter(o=>ids.includes(o.id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));lastCustomerOrders=rows;refreshComplaintOrderOptions();refreshFeedbackOrderOptions();const labels={new:'Order received · Store confirmation pending',accepted:'Accepted · Order confirmed',processing:'Preparing your order',out_for_delivery:'Out for Delivery · Live tracking',completed:'Completed',cancelled:'Cancelled'};clearCustomerMaps();out.innerHTML=rows.length?rows.map(o=>'<div class="order-status-card" id="order-card-'+o.id+'"><h3>Order #'+o.order_number+' · ₹'+Number(o.total).toFixed(2)+'</h3>'+(String(o.payment_status||'pending').toLowerCase()!=='paid'?'<div class="order-payment-qr" id="order-payment-qr-'+o.id+'"><small>Payment QR load ho raha hai...</small></div>':'<div class="otp-box">✓ Payment Admin ne Paid mark kar diya hai.</div>')+'<p><b>Status:</b> '+esc(labels[o.order_status]||o.order_status)+'<br><b>Date:</b> '+new Date(o.created_at).toLocaleString('en-IN')+'<br><b>Payment:</b> '+esc(o.payment_method)+' · '+esc(o.payment_status)+'<br><b>Items:</b> '+(o.items||[]).map(i=>esc(i.product_name)+' × '+i.quantity+' = ₹'+Number(i.line_total).toFixed(2)).join(', ')+'<br><b>Subtotal:</b> ₹'+Number(o.subtotal).toFixed(2)+' · <b>Delivery:</b> '+(Number(o.delivery_charge)===0?'FREE':'₹'+Number(o.delivery_charge).toFixed(2))+' · <b>Total:</b> ₹'+Number(o.total).toFixed(2)+(o.order_type==='pickup'?'<br><b>Pickup:</b> '+esc(o.pickup_time||'-'):'<br><b>Address:</b> '+esc(o.delivery_address||'-'))+'</p>'+(o.status_history?.length?'<div class="tracking-note order-timeline"><b>Order Timeline</b>'+o.status_history.map((h,i)=>'<div class="timeline-step"><span class="timeline-dot">✓</span><span><b>'+esc(labels[h.status]||h.status)+'</b><small>'+new Date(h.changed_at).toLocaleString('en-IN')+'</small></span></div>').join('')+'</div>':'')+(o.order_status!=='completed'&&o.delivery_otp?'<div class="otp-box">Delivery OTP: '+esc(o.delivery_otp)+'<div class="tracking-note">Delivery complete karte waqt delivery person ko ye OTP batayein. SMS nahi bheja gaya hai.</div></div>':'')+(o.bill_revision_note?'<div class="tracking-note"><b>Bill revision note:</b> '+esc(o.bill_revision_note)+'</div>':'')+(o.order_type==='home_delivery'?'<h4 style="margin:12px 0 5px">Shop to Delivery Route</h4><div class="order-map" id="order-map-'+o.id+'"></div><div class="tracking-note">'+(o.customer_latitude!==null&&o.customer_longitude!==null?'Shop se aapke delivery pin tak ka road route.':'Delivery address map pin available nahi hai.')+'</div>':'')+'<div class="form-actions"><button type="button" class="btn light tiny" data-reorder-order="'+o.id+'">Reorder</button>'+(o.order_status==='completed'?'<button type="button" class="btn light tiny" data-print-bill="'+o.id+'">Download / Print Bill PDF</button>':'')+'</div>'+(['accepted','processing'].includes(o.order_status)&&Date.now()-new Date(o.created_at).getTime()<=900000?'<button type="button" class="add-cart" data-cancel-order="'+o.id+'" style="background:#9c3d35;margin-top:10px">Cancel Order (15 min window)</button>':'')+'</div>').join(''):'<div class="empty">Is mobile number par abhi koi order nahi mila.</div>';await renderOrderPaymentQrs(rows);await renderCustomerMaps(rows)}catch(err){if(!silent)out.textContent='Orders load nahi hue: '+(err.message||'Please try again.')}}
 
 function refreshComplaintOrderOptions(){const sel=$('complaintOrder');if(!sel)return;const current=sel.value;sel.innerHTML='<option value="">Order select karein</option>'+lastCustomerOrders.map(o=>'<option value="'+esc(o.id)+'">'+esc('#'+o.order_number+' · ₹'+Number(o.total).toFixed(2))+'</option>').join('');if(lastCustomerOrders.some(o=>o.id===current))sel.value=current;refreshComplaintItems()}
