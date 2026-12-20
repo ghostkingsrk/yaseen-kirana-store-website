@@ -1,5 +1,21 @@
 # Yaseen Kirana Store — Animation Project Handover
 
+## Current authoritative status — 2026-12-20
+
+This section supersedes older status statements below. Older dated JARVIS notes are historical records only and must not be treated as current instructions.
+
+- **JARVIS / voice assistant:** Removed from the active Yaseen Kirana Store website and Admin integration. There is no integrated JARVIS assistant or voice model in the current project. Do not restore or resume it without the user's explicit approval.
+- **Website branch:** Continue only on `main`; do not create or switch branches.
+- **Current website head:** `ace571d9e63c220a39591b96e7d3ef2cfdf93b89`.
+- **Technical repair:** Fixed an actual JavaScript parse error in the Customer invoice-print function. A literal newline had split a single-quoted HTML string, preventing the entire Customer module from executing and leaving the category/product loading placeholders visible.
+- **Validation:** Website/Admin syntax workflow run 223 passed. It verified 34 required feature/integration hooks, parsed 5 inline scripts, and checked the configured local JavaScript modules.
+- **Still unverified:** Live Cloudflare Worker deployment and real-device/browser visual smoke test. A green GitHub check does not prove that the live Worker has deployed or that the storefront has been tested on a phone.
+- **Next priority:** Confirm live storefront data loading, then continue the premium website UI audit/redesign without changing existing business logic or backend data.
+
+Last updated: 2026-12-20 (Asia/Kolkata)
+Priority: Stabilize and verify the live website, then continue the premium UI work.
+
+
 Last updated: 2026-12-14 (Asia/Kolkata)
 Priority: COMPLETE ANIMATION WORK across Customer Website, Customer APK, Admin APK, and Admin Website.
 JARVIS: RESUMED by explicit user request on 2026-12-15. Animation source work was marked complete; continue JARVIS across Admin Website and Admin APK using the shared Supabase Edge Function.
