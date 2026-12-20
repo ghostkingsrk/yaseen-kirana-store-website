@@ -901,6 +901,82 @@ section { scroll-margin-top: 86px; }
 @media(max-width:380px){.home-option-picker{padding:7px}.home-option-picker select,.home-custom-weight input{padding:9px;font-size:11px}.home-option-picker .add-cart{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.home-option-picker *{transition:none!important}}
 </style>
+
+<style id="ystore-detail-cart-checkout-polish-batch-4">
+/* Premium product detail, cart and checkout surfaces; presentation only. */
+.detail-panel,.cart-panel{padding:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.detail-panel.open,.cart-panel.open{animation:ystore-overlay-in .2s ease both}
+.detail-box,.cart-box{
+  width:min(100%,680px);max-height:min(90vh,900px);padding:22px;
+  border:1px solid rgba(231,228,218,.95);border-radius:24px;
+  background:linear-gradient(155deg,#fff 0%,#fff 76%,#fbfaf5 100%);
+  box-shadow:0 22px 70px rgba(9,30,21,.24);
+  scrollbar-width:thin;overscroll-behavior:contain;
+}
+.detail-box{max-width:720px}
+.detail-image{height:clamp(210px,34vh,320px);border:1px solid #eee9de;background:radial-gradient(circle at 50% 42%,#fff 0%,#f8f6ef 72%,#f0f2e9 100%)}
+.detail-box>h2{color:#243b30;font-size:clamp(23px,4vw,30px);line-height:1.2}
+.detail-meta{line-height:1.55}
+.detail-description{color:#59645b}
+.detail-add-cart-bar{margin:18px -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom));border-radius:0 0 24px 24px;background:linear-gradient(180deg,rgba(255,255,255,.9),#fff 35%);box-shadow:0 -8px 22px rgba(23,61,50,.045)}
+.detail-add-cart-bar .add-cart{min-height:50px;font-size:14px;letter-spacing:.01em}
+.cart-box>.section-head{position:sticky;top:-22px;z-index:3;margin:-2px -2px 14px;padding:5px 2px 13px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid #eee9df}
+.cart-box>.section-head h2{margin:0;color:#233b30;font-size:26px}
+.cart-box>.section-head button{border:1px solid #e9e3d8;background:#f7f5ef;border-radius:10px;padding:9px 12px;color:#425348;font-weight:700}
+.cart-row{align-items:center;margin:9px 0;padding:13px;border:1px solid #eee9df;border-radius:15px;background:linear-gradient(120deg,#fff,#fbfaf6);box-shadow:0 3px 12px rgba(23,61,50,.035)}
+.cart-row>div:first-child{min-width:0;line-height:1.45}
+.cart-row>div:first-child>b{display:block;color:#263b30;font-size:13px;line-height:1.4}
+.qty-controls{flex:0 0 auto;gap:7px;padding:4px;border:1px solid #e9e5da;border-radius:11px;background:#f8f6f0}
+.qty-controls button{width:34px;height:34px;padding:0;background:#e9eee7;color:#173d32;font-weight:800}
+.qty-controls b{min-width:20px;text-align:center;color:#233b30}
+.cart-box>.section-head[style]{margin-top:16px;padding:13px 2px;border-top:1px solid #eae5da}
+#startCheckout{min-height:50px;font-size:14px!important}
+.checkout-title{margin:6px 0;color:#223a2f;font-size:27px;line-height:1.2}
+.checkout-sub{line-height:1.55;color:#70786f}
+#checkoutForm{padding-top:8px;border-top:1px solid #eee9df}
+.checkout-step{padding:16px;margin:13px 0;border:1px solid #e9e7dc;border-radius:17px;background:linear-gradient(145deg,#fff,#f7f8f2);box-shadow:0 4px 16px rgba(23,61,50,.035)}
+.checkout-step h4{display:flex;align-items:center;gap:9px;margin:0 0 14px;color:#234333;font-size:14px;letter-spacing:.01em}
+.checkout-form label{margin:12px 0 6px;color:#48564b;font-size:12px}
+.checkout-form input,.checkout-form select,.checkout-form textarea{border-color:#e2e4d9;border-radius:11px;background:#fff;transition:border-color .18s ease,box-shadow .18s ease}
+.choice-row{gap:10px}
+.choice-card{min-height:76px;padding:13px;border:1px solid #e5e5da;border-radius:14px;background:#fff;color:#34483a;line-height:1.55;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.choice-card b{font-size:13px}
+.choice-card span{color:#737b72;font-size:11px}
+.choice-card.active{border:1.5px solid #285a45;background:linear-gradient(135deg,#eff6ef,#fff);box-shadow:0 4px 13px rgba(23,61,50,.08);color:#173d32}
+.checkout-total{margin-top:12px;padding:17px;border:1px solid rgba(215,189,131,.35);border-radius:14px;background:linear-gradient(115deg,#173d32,#285a45);box-shadow:0 8px 20px rgba(23,61,50,.12);font-size:15px}
+#placeOrder{min-height:54px;margin-top:6px;font-size:15px!important;box-shadow:0 8px 20px rgba(23,61,50,.17)}
+#checkoutMsg{padding:0 3px;line-height:1.5}
+@keyframes ystore-overlay-in{from{opacity:0}to{opacity:1}}
+@media(min-width:700px){
+  .detail-panel,.cart-panel{align-items:center}
+  .detail-box,.cart-box{border-radius:24px}
+  .detail-add-cart-bar{position:sticky;bottom:-22px}
+}
+@media(max-width:699px){
+  .detail-panel,.cart-panel{padding:0;align-items:flex-end}
+  .detail-box,.cart-box{width:100%;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+  .detail-add-cart-bar{margin:16px -16px calc(-18px - env(safe-area-inset-bottom));padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:0}
+  .cart-box>.section-head{top:-18px;margin-top:-2px}
+  .cart-row{gap:8px;padding:11px}
+  .qty-controls{gap:5px}
+  .qty-controls button{width:32px;height:34px}
+  .checkout-step{padding:13px;border-radius:15px}
+  .choice-row{gap:8px}
+  .choice-card{padding:11px 9px;min-height:78px;font-size:11px}
+  .checkout-title{font-size:24px}
+}
+@media(max-width:360px){
+  .detail-panel .detail-box,.cart-panel .cart-box{padding-left:13px;padding-right:13px}
+  .cart-row{align-items:flex-start;flex-direction:column}
+  .qty-controls{align-self:flex-end}
+  .choice-card{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .detail-panel.open,.cart-panel.open{animation:none!important}
+  .checkout-form input,.checkout-form select,.checkout-form textarea,.choice-card{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
