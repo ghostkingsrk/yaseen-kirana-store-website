@@ -1105,6 +1105,15 @@ section { scroll-margin-top: 86px; }
 .search-clear-btn.hidden{display:none}
 @media(prefers-reduced-motion:reduce){.search-clear-btn{transition:none}}
 </style>
+<style id="ystore-search-empty-state-polish-batch-9">
+.search-empty-state{grid-column:1/-1;max-width:560px;margin:22px auto;padding:clamp(22px,5vw,38px);text-align:center;border:1px solid rgba(23,61,50,.12);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(247,245,239,.94));box-shadow:0 18px 45px rgba(23,61,50,.08)}
+.search-empty-icon{width:54px;height:54px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:rgba(23,61,50,.08);color:#173d32;font-size:34px}
+.search-empty-state h3{margin:0 0 8px;color:#173d32;font-size:clamp(18px,4vw,22px)}
+.search-empty-state p{max-width:420px;margin:0 auto;color:#716d62;font-size:14px;line-height:1.65}
+.search-empty-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:20px}
+.search-empty-actions button{min-width:124px}
+@media(max-width:420px){.search-empty-state{margin:14px 0;padding:22px 16px;border-radius:19px}.search-empty-actions{display:grid;grid-template-columns:1fr 1fr}.search-empty-actions button{min-width:0}}
+</style>
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
@@ -1194,7 +1203,9 @@ function renderProducts(){
  $('searchResults').classList.toggle('hidden',!searching);
  $('productSection').classList.toggle('hidden',searching);
  if(searching){
-  $('searchResults').innerHTML='<div class="search-results-head"><span>Search Results · '+list.length+' product(s)</span><small>'+terms.length+' word(s) searched</small></div><div class="products">'+(list.length?list.map(productCard).join(''):'<div class="empty">“'+esc(searchText)+'” ke liye koi product nahi mila. Dusre words try karein.</div>')+'</div>';
+  $('searchResults').innerHTML='<div class="search-results-head"><span>Search Results · '+list.length+' product(s)</span><small>'+terms.length+' word(s) searched</small></div><div class="products">'+(list.length?list.map(productCard).join(''):'<div class="search-empty-state"><div class="search-empty-icon" aria-hidden="true">⌕</div><h3>Koi matching product nahi mila</h3><p>“'+esc(searchText)+'” ke liye result nahi mila. Spelling check karein ya Hindi/English naam se search karke dekhein.</p><div class="search-empty-actions"><button type="button" class="filter-clear" id="clearNoResultsSearch">Clear search</button><button type="button" class="filter-clear" id="clearNoResultsFilters">Clear filters</button></div></div>')+'</div>';
+  const clearNoResultsSearch=$('clearNoResultsSearch');if(clearNoResultsSearch)clearNoResultsSearch.onclick=()=>$('clearSearchBtn').click();
+  const clearNoResultsFilters=$('clearNoResultsFilters');if(clearNoResultsFilters)clearNoResultsFilters.onclick=()=>{$('clearShoppingFilters').click();$('clearSearchBtn').click()};
  }else{
   $('products').innerHTML=list.length?list.map(productCard).join(''):'<div class="empty">'+(activeCategory?'Is category mein abhi products available nahi hain.':'Products abhi available nahi hain.')+'</div>';
   $('productHeading').textContent=photoSearchIds?'Photo Search Results':(activeFestivalTitle|| (activeCategory?(categories.find(c=>c.id===activeCategory)?.name_hi||categories.find(c=>c.id===activeCategory)?.name_en||'Category')+' Products':'Popular Products'));
