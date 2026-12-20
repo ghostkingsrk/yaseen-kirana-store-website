@@ -4,16 +4,21 @@
 
 This section supersedes older status statements below. Older dated JARVIS notes are historical records only and must not be treated as current instructions.
 
-- **JARVIS / voice assistant:** Removed from the active Yaseen Kirana Store website and Admin integration. There is no integrated JARVIS assistant or voice model in the current project. Do not restore or resume it without the user's explicit approval.
+- **JARVIS / voice assistant:** Removed from the active Yaseen Kirana Store website and Admin integration. There is no integrated JARVIS assistant or voice model in the current project. Do not restore or resume it without the user's explicit approval. Customer browser speech-to-text search is a separate existing search control, not an assistant.
 - **Website branch:** Continue only on `main`; do not create or switch branches.
-- **Current website head:** `ace571d9e63c220a39591b96e7d3ef2cfdf93b89`.
-- **Technical repair:** Fixed an actual JavaScript parse error in the Customer invoice-print function. A literal newline had split a single-quoted HTML string, preventing the entire Customer module from executing and leaving the category/product loading placeholders visible.
-- **Validation:** Website/Admin syntax workflow run 223 passed. It verified 34 required feature/integration hooks, parsed 5 inline scripts, and checked the configured local JavaScript modules.
-- **Still unverified:** Live Cloudflare Worker deployment and real-device/browser visual smoke test. A green GitHub check does not prove that the live Worker has deployed or that the storefront has been tested on a phone.
-- **Next priority:** Confirm live storefront data loading, then continue the premium website UI audit/redesign without changing existing business logic or backend data.
+- **Current website main head:** `0bdad3bde745bafa85c0ef57097dbe5caf7b5d8f`.
+- **Storefront loading repair:** Commit `ace571d9e63c220a39591b96e7d3ef2cfdf93b89` fixed a JavaScript parse error in the Customer invoice-print function. A literal newline had split a single-quoted HTML string, preventing the entire Customer module from executing and leaving category/product loading placeholders visible. User confirmed the storefront now loads correctly.
+- **Failed visual-polish attempts diagnosed:** Customer design commits `061784e` and `f6ad142` failed syntax workflow runs #218 and #219 because the new multi-line CSS block was accidentally inserted inside the invoice-print JavaScript string. The CSS has since been moved out of the script and placed in the document head; the invoice function was repaired. Do not reinsert CSS inside JavaScript-generated invoice markup.
+- **Customer website visual work now committed:** `2c2b86147ddfdec0fa97fc2511b362ce9add4f7a` moves the existing premium polish stylesheet into the document head and adds responsive hero, banner, offer, typography and product-image refinements. Existing shopping, cart, checkout, order and Supabase logic were not changed by this visual batch.
+- **Admin website visual work now committed:** `0bdad3bde745bafa85c0ef57097dbe5caf7b5d8f` adds a presentation-only dashboard, stat-card, Quick Launch, sticky tab navigation and form-focus polish. Existing Admin feature actions and data logic were not changed.
+- **Validation:** Customer UI commit passed workflow run #224; Admin UI commit passed workflow run #225. Both runs checked required feature hooks and parsed storefront/Admin inline scripts. Earlier workflow repair run #223 also passed.
+- **Duplicate audit:** Previous audit found no byte-identical tracked files and no duplicate HTML IDs in Customer, Admin or bill pages. Similar delivery-map migrations are intentionally retained for migration-history alignment; do not delete them.
+- **Backend safety:** No Supabase schema, RLS policies, migrations, store settings, catalog data or Edge Functions were changed during the UI work.
+- **Still unverified:** The latest visual CSS commits are on GitHub `main` and CI passed, but their live Cloudflare deployment and actual visual appearance on a physical phone/browser have not yet been independently verified. User confirmation that the storefront loads refers to the earlier loading repair; it is not proof that these newest visual changes are live.
+- **Scope:** Continue website work on `main` only. Do not touch the Native Android repository unless the user explicitly authorizes that phase. Preserve existing features and avoid duplicate UI components.
 
 Last updated: 2026-12-20 (Asia/Kolkata)
-Priority: Stabilize and verify the live website, then continue the premium UI work.
+Priority: Continue premium Customer/Admin website redesign in small, reviewable visual-only batches; verify live deployment and mobile appearance before claiming completion.
 
 
 Last updated: 2026-12-14 (Asia/Kolkata)
