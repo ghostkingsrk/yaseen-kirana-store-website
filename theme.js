@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
-const defaults={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial'};
+const defaults={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial',brandName:'Yaseen Kirana Store',brandNameEnabled:true};
 function validColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback}
 function applyTheme(theme){
  const t={...defaults,...(theme||{})};
@@ -21,6 +21,8 @@ function applyTheme(theme){
  document.body.style.fontFamily='var(--theme-font)';
  document.body.style.background=t.mode==='dark'?'#202923':'var(--paper)';
  document.body.style.color='var(--ink)';
+ const brandName=document.querySelector('#customerBrandName');
+ if(brandName){brandName.textContent=typeof t.brandName==='string'&&t.brandName.trim()?t.brandName.trim():'Yaseen Kirana Store';brandName.style.display=t.brandNameEnabled===false?'none':'block'}
  const brandTag=document.querySelector('header .brand small');
  if(brandTag){brandTag.textContent=typeof t.headerTagline==='string'?t.headerTagline:'';brandTag.style.display=t.headerTaglineEnabled===false||!t.headerTagline?'none':'block'}
  const intro=document.querySelector('#hero .hero-copy');
