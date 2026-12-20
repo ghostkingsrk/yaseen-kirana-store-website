@@ -1114,6 +1114,65 @@ section { scroll-margin-top: 86px; }
 .search-empty-actions button{min-width:124px}
 @media(max-width:420px){.search-empty-state{margin:14px 0;padding:22px 16px;border-radius:19px}.search-empty-actions{display:grid;grid-template-columns:1fr 1fr}.search-empty-actions button{min-width:0}}
 </style>
+
+<style id="ystore-homepage-premium-polish-batch-10">
+/* Homepage visual refinement: premium hero, clearer category discovery and calmer section rhythm. */
+.hero{
+  isolation:isolate;
+  min-height:clamp(218px,28vw,286px);
+  border:1px solid rgba(215,189,131,.3);
+  border-radius:24px;
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(215,189,131,.2),transparent 34%),
+    radial-gradient(ellipse at 4% 100%,rgba(113,151,119,.24),transparent 42%),
+    linear-gradient(118deg,#102f27 0%,#1d4939 54%,#315d46 100%);
+  box-shadow:0 18px 42px rgba(17,48,37,.18),inset 0 1px 0 rgba(255,255,255,.13);
+}
+.hero:before,.hero:after{content:"";position:absolute;pointer-events:none;z-index:0;border:1px solid rgba(215,189,131,.2);border-radius:50%}
+.hero:before{width:260px;height:260px;right:-78px;top:-112px;box-shadow:0 0 0 22px rgba(215,189,131,.035),0 0 0 48px rgba(215,189,131,.025)}
+.hero:after{width:130px;height:130px;right:13%;bottom:-88px;background:radial-gradient(circle,rgba(215,189,131,.14),transparent 68%)}
+.hero-copy{padding:clamp(24px,4vw,38px);max-width:720px}
+.hero small{display:inline-flex;align-items:center;gap:8px;color:#e4cf9f;font-weight:700;letter-spacing:2.1px}
+.hero small:before{content:"";width:20px;height:1px;background:#d7bd83}
+.hero h1{max-width:620px;text-wrap:balance;text-shadow:0 3px 20px rgba(0,0,0,.16)}
+.hero p{max-width:490px;color:rgba(246,247,239,.88)}
+section{padding-top:clamp(17px,2.4vw,25px);padding-bottom:clamp(20px,2.7vw,28px)}
+section>.section-head{margin-bottom:13px}
+section>.section-head h2{letter-spacing:-.35px}
+.categories{gap:clamp(9px,1.5vw,14px)}
+.category{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(215,189,131,.28);
+  border-radius:17px;
+  padding:16px 7px 14px;
+  background:linear-gradient(150deg,#fff 0%,#fbfaf6 100%);
+  box-shadow:0 5px 15px rgba(27,55,40,.045),inset 0 1px 0 #fff;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;
+}
+.category:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(215,189,131,.62),transparent);opacity:.65}
+.category .cat-image{width:64px;height:64px;border-radius:15px;box-shadow:0 5px 13px rgba(27,55,40,.09);transition:transform .22s ease,box-shadow .22s ease}
+.category .emoji{width:46px;height:46px;background:linear-gradient(145deg,#f6f1e5,#ece6d6);box-shadow:inset 0 1px 0 #fff}
+.category b{font-size:12px;letter-spacing:.05px}
+.category small{line-height:1.35}
+@media(hover:hover) and (pointer:fine){
+  .category:hover{transform:translateY(-3px);border-color:rgba(23,61,50,.28);box-shadow:0 12px 24px rgba(23,61,50,.1),inset 0 1px 0 #fff}
+  .category:hover .cat-image{transform:scale(1.045);box-shadow:0 8px 18px rgba(27,55,40,.14)}
+}
+.category:focus-visible{outline:3px solid rgba(215,189,131,.8);outline-offset:3px}
+@media(max-width:600px){
+  .hero{width:calc(100% - 24px);margin-top:12px;min-height:218px;border-radius:20px}
+  .hero-copy{padding:23px 21px}
+  .hero h1{font-size:clamp(29px,8vw,36px);margin:10px 0}
+  .hero p{font-size:13px;max-width:290px}
+  section{padding-left:14px;padding-right:14px}
+  .category{padding:13px 5px 12px;border-radius:15px}
+  .category .cat-image{width:56px;height:56px;border-radius:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .category,.category .cat-image{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><img src="/assets/yaseen-main-logo.png" alt="Yaseen Kirana Store" style="display:block;width:min(230px,42vw);height:auto;max-height:58px;object-fit:contain"><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
