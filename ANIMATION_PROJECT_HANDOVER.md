@@ -345,3 +345,15 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Native Admin supplier bill screen aligned to the shared `supplier_name` database field and uses the same supplier master/foreign-key grouping flow. Customer APK intentionally unchanged.
 - Fixed supplier-name Edge Function Bearer token parsing and redeployed `supplier-bill-name` as Active v4.
 - Website UI/Edge checks and native release build are pending; no physical-device scan/share test has been performed. Gemini extraction accuracy has not been verified with a real sample. PDF supplier-name AI extraction remains manual; PDF original archiving is supported.
+
+## 2026-12-21 — Admin Search, Customer Khata Limits & Supplier Bill Archive follow-up
+
+- Admin Quick Launch search indexes Admin tabs and includes dedicated icons for Supplier Bill Scan and Khata Management. Search aliases include supplier/bill/invoice/purchase and udhaar/Mera Khata.
+- Customer Khata now has a per-customer credit limit (default ₹200), reminder time (default 19:00 IST), reminder enable/disable and last-reminder timestamp.
+- Customer UI distinguishes approved ledger balance from pending requests and calculates available credit as limit minus both. The customer cannot submit a request above available credit.
+- The database RPC enforces the same reservation rule, so bypassing the UI cannot create an over-limit request. A ledger trigger rechecks the limit when a self-entry request is approved; ordinary manual shopkeeper entries remain unaffected.
+- Admin can edit each approved customer's limit/reminder time, open WhatsApp with a balance-aware prefilled Hinglish message, then mark the reminder sent only after manually pressing Send in WhatsApp. This is not automatic WhatsApp delivery.
+- Supplier bill archive history now has a Share Original action for already-saved images/PDFs. On supported mobile browsers it shares the unchanged original file through the device share sheet; fallback opens the signed original file for manual sharing.
+- Supplier bill archive continues to store only the original file and supplier association. Saving/sharing does not create stock, purchase, supplier-balance, or cashbook entries.
+- Supabase migration customer_khata_limits_and_reminders is applied; customer-khata Edge Function deployed as version 3 with admin-only settings and reminder-status actions. The trigger function's direct execute permission is revoked from public, anon and authenticated roles.
+- Verification so far: schema columns, trigger and RPC presence confirmed; GitHub Admin JavaScript workflow passed for the Khata core commit. Full browser/device WhatsApp share and end-to-end customer-limit scenarios still require runtime QA.
