@@ -114,11 +114,11 @@ async function saveOriginalBill() {
     const {error:uploadError}=await client.storage.from("supplier-bills").upload(uploadedPath,currentFile,{contentType:currentFile.type,upsert:false});
     if(uploadError) throw uploadError;
     const {error:insertError}=await client.from("store_supplier_bill_scans").insert({
-      supplier_id:supplier.id,supplier_name:supplier.supplier_name,storage_path:uploadedPath,
+      supplier_id:supplier.id,supplier_name:supplier.name,storage_path:uploadedPath,
       original_file_name:currentFile.name||("supplier-bill."+ext),mime_type:currentFile.type,created_by:userId
     });
     if(insertError) throw insertError;
-    status("Original "+(ext==="pdf"?"PDF":"photo")+" unchanged save ho gaya — "+supplier.supplier_name+" Khata mein. Stock, purchase, balance aur cashbook untouched.",true);
+    status("Original "+(ext==="pdf"?"PDF":"photo")+" unchanged save ho gaya — "+supplier.name+" Khata mein. Stock, purchase, balance aur cashbook untouched.",true);
     await loadArchiveHistory();
     clearDraft(false);
   } catch(error) {
@@ -128,7 +128,7 @@ async function saveOriginalBill() {
 }
 async function shareOriginal() {
   if(!currentFile) throw new Error("Pehle original bill select karein.");
-  const supplier=suppliers.find(s=>s.id===$("supplierBillSupplierSelect").value)?.supplier_name||"Supplier";
+  const supplier=suppliers.find(s=>s.id===$("supplierBillSupplierSelect").value )?.name||"Supplier";
   if(navigator.share&&navigator.canShare?.({files:[currentFile]})){
     await navigator.share({title:"Original Supplier Bill · "+supplier,text:"Unchanged original bill file",files:[currentFile]});
     status("Original file device share sheet mein ready hai. WhatsApp select kar sakte hain.",true);
