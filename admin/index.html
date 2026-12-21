@@ -1051,7 +1051,7 @@ async function showDashboard(user){msg('loginMsg','Admin access verify ho raha h
 window.__adminLoginWithDashboard=async(email,password)=>{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw new Error('Login user details nahi mile.');await beginAdminMfa(data.user)};
 
 $('logout').onclick=async()=>{await supabase.auth.signOut();location.reload()};
-const quickFeatureIcons={cashbook:'📒',shopControl:'🏪',products:'🛍️',categories:'🗂️',banners:'🖼️',offers:'🎁',notifications:'📣',delivery:'🚚',payment:'💳',counter:'🧾',orders:'📦',complaints:'📝',notificationHistory:'🔔',inventory:'📊',salesReport:'📈',theme:'🎨',feedback:'⭐',festival:'🎉',whatsappImport:'💬'};
+const quickFeatureIcons={cashbook:'📒',shopControl:'🏪',products:'🛍️',categories:'🗂️',banners:'🖼️',offers:'🎁',notifications:'📣',delivery:'🚚',payment:'💳',counter:'🧾',orders:'📦',complaints:'📝',notificationHistory:'🔔',inventory:'📊',salesReport:'📈',theme:'🎨',feedback:'⭐',festival:'🎉',whatsappImport:'💬',supplierBillScan:'🧾',khata:'💳'};
 function renderDashboardQuickLinks(){
  const host=$('dashboardQuickLinks');if(!host)return;
  const navButtons=[...document.querySelectorAll('.tabs [data-tab]')];
