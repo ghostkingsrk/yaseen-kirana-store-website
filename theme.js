@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
-const defaults={primary:'#173d32',accent:'#c9a96e',background:'#f5f3ed',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Arial',brandName:'Yaseen Kirana Store',brandNameEnabled:true};
+const defaults={primary:'#7045a5',accent:'#d7b5f5',background:'#f7f5ef',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Georgia',brandName:'Yaseen Kirana Store',brandNameEnabled:true};
 function validColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback}
 function applyTheme(theme){
  const t={...defaults,...(theme||{})};
