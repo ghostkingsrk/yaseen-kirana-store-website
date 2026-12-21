@@ -245,3 +245,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website syntax workflow run `50726714580` was queued when documented; verify before marking it passed.
 - Native Admin commit `ac83d861bc0e1f36755802064e6c21e2603a0b21` restructures the filter controls into a single valid LazyColumn item/Column. Native release run `50726635487` was still in progress; do not distribute APKs until it passes signed build and verification steps.
 - Live Worker deployment and physical device/browser QA remain unconfirmed.
+
+
+## 2026-12-21 continuation — Stable refresh and scroll preservation (website)
+- Customer Website commit `de1daa06fb64e3164213dc762b611e047996a543` makes the 30-second product-stock poll change-only: identical product data no longer triggers `renderProducts()`; when stock actually changes, the currently visible product card is kept anchored. The 15-second My Orders poll now compares the returned order snapshot and skips rebuilding order cards/maps when nothing changed; changed snapshots preserve the visible order-card position.
+- Admin Website commit `39fc9702bbb13dd47055e20a56e8afdc294ff2e4` keeps the previous order cards visible while a manual refresh is in flight, skips DOM replacement when the fetched order snapshot is identical, and anchors the visible order card when changed data is rendered. On refresh failure, already-loaded order cards remain visible.
+- Website syntax workflow runs 274 (`50727648663`) and 275 (`50727673730`) completed successfully. These verify JavaScript syntax/checks, not live Cloudflare deployment or visual browser QA.
+- No polling cadence, checkout/cart/payment behavior, order status workflow, database schema, RLS, or Edge Function behavior was changed.
+- Live Worker deployment and real-device/browser scroll QA remain unconfirmed.
