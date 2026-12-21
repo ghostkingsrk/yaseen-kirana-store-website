@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_login(p_customer_mobile
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_mobile text := regexp_replace(coalesce(p_customer_mobile,''),'[^0-9]','','g');
   v_account public.store_debtor_customer_accounts%rowtype;
@@ -40,7 +40,7 @@ begin
   return jsonb_build_object('ok',true,'session_id',v_session_id,'customer_id',v_account.id,
     'customer_name',v_account.customer_name,'customer_mobile',v_account.customer_mobile);
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.service_customer_khata_register(p_customer_name text, p_customer_mobile text, p_pin text)
@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_register(p_customer_nam
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_name text := btrim(coalesce(p_customer_name,''));
   v_mobile text := regexp_replace(coalesce(p_customer_mobile,''),'[^0-9]','','g');
@@ -69,7 +69,7 @@ begin
   values(v_name,v_mobile,extensions.crypt(p_pin,extensions.gen_salt('bf',12)));
   return jsonb_build_object('ok',true,'status','pending');
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.service_customer_khata_reset_pin(p_customer_id uuid, p_new_pin text, p_admin_user_id uuid)
@@ -77,7 +77,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_reset_pin(p_customer_id
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 begin
   if not exists(select 1 from public.store_admin_users where user_id=p_admin_user_id) then raise exception 'Admin access required.'; end if;
   if coalesce(p_new_pin,'') !~ '^[0-9]{6}$' then raise exception 'PIN exactly 6 digits ka hona chahiye.'; end if;
@@ -89,5 +89,5 @@ begin
     where customer_id=p_customer_id and revoked_at is null;
   return jsonb_build_object('ok',true);
 end;
-$function$
+$function$;
 
