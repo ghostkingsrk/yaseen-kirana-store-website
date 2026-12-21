@@ -324,6 +324,62 @@ select:focus, textarea:focus {
   .tabs { background: #fbfaf6; }
 }
 </style>
+
+<style id="ystore-admin-product-inventory-polish-batch-1">
+/* Product catalog rows: clearer hierarchy while preserving existing Edit/Show/Delete controls. */
+#productList{display:grid;gap:9px}
+#productList>.row{
+  align-items:center;
+  gap:12px;
+  margin:0;
+  padding:13px 14px;
+  border:1px solid #e8e2d6;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fff 0%,#fff 62%,#f7f8f2 100%);
+  box-shadow:0 5px 14px rgba(23,61,50,.045),inset 0 1px 0 #fff;
+}
+#productList>.row>div:first-child{min-width:0;flex:1 1 240px}
+#productList>.row>div:first-child>b{display:block;color:#203b2f;font-size:14px;line-height:1.4}
+#productList>.row>div:first-child>small{margin-top:6px;line-height:1.65;color:#69736b}
+#productList>.row .actions{flex:0 1 auto;justify-content:flex-end;align-items:center}
+#productList>.row .actions .btn{min-height:36px}
+#productList>.row .actions [data-delete]{box-shadow:none}
+#productList>.row:focus-within{border-color:rgba(201,169,110,.8);box-shadow:0 0 0 3px rgba(201,169,110,.12),0 6px 16px rgba(23,61,50,.06)}
+/* Inventory alerts: make stock state and the Manage action easy to scan. */
+#inventoryAlerts{display:grid;gap:9px}
+#inventoryAlerts>.row{
+  align-items:center;
+  gap:12px;
+  margin:0;
+  padding:13px 14px;
+  border:1px solid #e8e2d6;
+  border-left:3px solid #c9a96e;
+  border-radius:13px;
+  background:linear-gradient(145deg,#fff,#faf8f2);
+  box-shadow:0 5px 14px rgba(23,61,50,.045),inset 0 1px 0 #fff;
+}
+#inventoryAlerts>.row>div{min-width:0;flex:1}
+#inventoryAlerts>.row>div>b{display:block;color:#203b2f;font-size:14px;line-height:1.4}
+#inventoryAlerts>.row>div>small{line-height:1.7;color:#68736b}
+#inventoryAlerts>.row>div>small b[style*="b42318"]{display:inline-block;padding:2px 7px;border-radius:999px;background:#fff0ed;color:#a52c22!important;font-size:10px;letter-spacing:.035em}
+#inventoryAlerts>.row>div>small b[style*="a15c00"]{display:inline-block;padding:2px 7px;border-radius:999px;background:#fff4df;color:#8a5200!important;font-size:10px;letter-spacing:.035em}
+#inventoryAlerts>.row>.btn{flex:0 0 auto;min-height:38px}
+#inventoryAlerts>.notice{border:1px solid #dce9dc;background:linear-gradient(145deg,#f3f8f1,#eaf3e8);color:#285a38}
+@media(max-width:620px){
+  #productList>.row{align-items:stretch;flex-direction:column;padding:12px}
+  #productList>.row .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  #productList>.row .actions .btn{width:100%;padding:9px 6px;font-size:11px}
+  #inventoryAlerts>.row{align-items:flex-start;padding:12px;gap:9px}
+  #inventoryAlerts>.row>.btn{align-self:center}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+  #productList>.row,#inventoryAlerts>.row{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+  #productList>.row:hover,#inventoryAlerts>.row:hover{transform:translateY(-2px);border-color:rgba(201,169,110,.58);box-shadow:0 9px 20px rgba(23,61,50,.075),inset 0 1px 0 #fff}
+}
+@media(prefers-reduced-motion:reduce){
+  #productList>.row,#inventoryAlerts>.row{transition:none!important}
+}
+</style>
 </head><body>
 <header><div><b>Yaseen Kirana Store</b><small>ADMIN CONTROL PANEL</small></div><button id="logout" class="btn light hidden">Logout</button></header>
 <div class="wrap"><section id="loginBox" class="panel login"><h1>Admin Login</h1><p class="muted">Authorized store admin account se sign in karein.</p><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="loginBtn" class="btn" style="width:100%;margin-top:16px">Secure Login</button><a href="https://github.com/ghostkingsrk/Yaseen-Kirana-Store-Native/releases/latest/download/admin-release.apk" class="btn light" rel="noopener" style="display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none">Download & Install Admin App ↓</a><div class="hint" style="text-align:center">APK download hone ke baad file open karke Install karein.</div><div id="loginMsg" class="status"></div></section>
