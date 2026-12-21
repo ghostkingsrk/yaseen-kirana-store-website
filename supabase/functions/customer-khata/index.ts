@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(creditLimit) || creditLimit < 0 || creditLimit > 100000) {
         return reply({ error: "Credit limit ₹0 se ₹1,00,000 ke beech honi chahiye." }, 400, origin);
       }
-      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(reminderTime)) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) {
         return reply({ error: "Reminder time valid HH:MM format mein set karein." }, 400, origin);
       }
       const { data, error } = await db.from("store_debtor_customer_accounts")
