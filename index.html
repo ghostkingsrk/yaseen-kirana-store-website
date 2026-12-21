@@ -1700,6 +1700,46 @@ button:disabled,.add-cart:disabled,.cart-dock-action:disabled{opacity:.58;cursor
   #categories>.category::after{transition:none!important}
 }
 
+/* Premium product-card finish: visual-only hover/focus feedback; cart actions stay immediate. */
+.product{
+  border-color:#e7dfd1;
+  box-shadow:0 2px 8px rgba(32,37,31,.025);
+  transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .2s ease,border-color .2s ease;
+}
+.product .pic{
+  background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f8f6f0 62%,#f0ece2 100%);
+  transition:background .22s ease;
+}
+.product h3{letter-spacing:.005em}
+.add-cart{
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 2px 6px rgba(23,61,50,.09);
+  transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .product:hover{
+    transform:translateY(-3px);
+    border-color:rgba(201,169,110,.72);
+    box-shadow:0 12px 24px rgba(23,61,50,.09),0 2px 6px rgba(23,61,50,.035);
+  }
+  .product:hover .pic{
+    background:radial-gradient(ellipse at 50% 38%,#fff 0%,#f8f5eb 65%,#eee8d9 100%);
+  }
+  .product:hover .add-cart{
+    background:#285a45;
+    box-shadow:0 5px 12px rgba(23,61,50,.17);
+  }
+}
+.add-cart:focus-visible,.product-qty-control button:focus-visible,.wishlist-heart:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  .product,.product .pic,.add-cart{transition:none!important}
+  .product:hover{transform:none!important}
+}
+
 </style>
 </body>
 </html>
