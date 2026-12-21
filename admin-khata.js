@@ -20,12 +20,14 @@ async function loadAdminKhata() {
   try {
     const [data,balancesResult,ordersResult]=await Promise.all([
       adminKhataCall("admin-list"),
-      adminKhata().rpc("admin_get_debtor_balances",{p_customer_mobile:null}),
-      adminKhata().rpc("admin_list_store_orders")
+      adminKhata().rpc("admin_get_debtor_balances",{p_customer_mobile:null})
     ]);
     if(balancesResult.error)throw balancesResult.error;
-    if(ordersResult.error)throw ordersResult.error;
-    adminKhataOrderCustomers=dedupeKhataOrderCustomers(ordersResult.data||[]);
+    try {
+      const ordersResult=await adminKhata().rpc("admin_list_store_orders");
+      if(!ordersResult.error)adminKhataOrderCustomers=dedupeKhataOrderCustomers(Array.isArray(ordersResult.data)?ordersResult.data:[]);
+      else console.warn("Khata customer directory unavailable:",ordersResult.error.message);
+    } catch(directoryError) { console.warn("Khata customer directory unavailable:",directoryError); }
     adminKhataData={customers:data.customers||[],requests:data.requests||[],balances:balancesResult.data||[]};
     renderAdminKhata();
   } catch(error) {if(root)root.innerHTML='<div class="notice">'+adminKhataEscape(error.message||"Khata load nahi hua.")+' <button type="button" class="btn light tiny" id="khataAdminRetry">Retry</button></div>';document.getElementById("khataAdminRetry")?.addEventListener("click",loadAdminKhata);}
