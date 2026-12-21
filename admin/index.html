@@ -1385,4 +1385,28 @@ button:disabled,.btn:disabled{opacity:.58;cursor:not-allowed;transform:none!impo
 @media(max-width:520px){.supplier-bill-new-row{grid-template-columns:1fr}.supplier-khata-grid{grid-template-columns:1fr}.supplier-bill-history-head{align-items:flex-start;flex-direction:column;gap:3px}.supplier-bill-row .row{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.supplier-khata-card{transition:none!important}}
 </style>
+
+<script>
+/* Independent Admin tab fallback: keeps navigation usable even if the main module's
+   tab-router initialization fails. The Khata module still owns all Khata data/actions. */
+document.addEventListener('click',function(event){
+  const button=event.target.closest('.tabs [data-tab], .stat-link[data-tab]');
+  if(!button)return;
+  const tab=button.dataset.tab;
+  const section=document.getElementById(tab);
+  if(!section)return;
+  document.querySelectorAll('.tab').forEach(panel=>panel.classList.add('hidden'));
+  section.classList.remove('hidden');
+  document.querySelectorAll('.tabs [data-tab]').forEach(item=>{
+    const active=item.dataset.tab===tab;
+    item.classList.toggle('active',active);
+    item.classList.toggle('light',!active);
+  });
+  if(tab==='khata'){
+    const root=document.getElementById('khataAdminRoot');
+    if(typeof window.loadAdminKhata==='function')window.loadAdminKhata();
+    else if(root)root.innerHTML='<div class="notice">Khata module abhi load nahi hua. Page refresh karke dobara kholein.</div>';
+  }
+},true);
+</script>
 </body></html>
