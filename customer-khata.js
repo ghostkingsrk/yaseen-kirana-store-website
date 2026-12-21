@@ -58,7 +58,7 @@ async function khataSubmitAuth(event) {
     }
   } catch(error) {
     const msg=document.getElementById("khataAuthMsg");if(msg)msg.textContent=error.message||"Khata request fail hui.";
-  } finally {khataBusy=false;}
+  } finally {khataBusy=false;const authButton=document.querySelector("#khataAuthForm button[type=submit]");if(authButton){authButton.disabled=false;authButton.textContent=khataMode==="register"?"Registration bhejein":"Login karein";}}
 }
 async function khataLoad() {
   const token=localStorage.getItem(KHATA_SESSION_KEY)||"";
@@ -84,7 +84,7 @@ function khataRender() {
         <div class="khata-amount-chips">${[10,20,50,100].map(n=>'<button type="button" data-khata-amount="'+n+'">₹'+n+'</button>').join("")}</div>
         <label for="khataAmount">Amount (₹)</label><input id="khataAmount" type="number" min="1" max="10000" step="0.01" required placeholder="Amount enter karein">
         <label for="khataDescription">Kis cheez ka? (optional)</label><input id="khataDescription" maxlength="160" placeholder="Samaan / Other">
-        <button class="add-cart" type="submit" style="width:100%;margin-top:12px" ${khataBusy?"disabled":""}>＋ Request bhejein</button>
+        <button class="add-cart" type="submit" style="width:100%;margin-top:12px" >＋ Request bhejein</button>
         <div class="status" id="khataRequestMsg" role="status"></div>
       </form>
       <h3>Recent Hisaab</h3>
@@ -109,7 +109,7 @@ async function khataSubmitRequest(event) {
     document.getElementById("khataRequestMsg").textContent=data.already_submitted?"Ye request pehle hi submit ho chuki hai.":"Request Admin approval ke liye bhej di gayi hai.";
     await khataLoad();
   } catch(error) {const msg=document.getElementById("khataRequestMsg");if(msg)msg.textContent=error.message||"Request submit nahi hui.";}
-  finally{khataBusy=false;}
+  finally{khataBusy=false;const currentButton=document.querySelector("#khataRequestForm button[type=submit]");if(currentButton){currentButton.disabled=false;currentButton.textContent="＋ Request bhejein";}}
 }
 function openCustomerKhata(){const panel=khataPanel();if(!panel)return;panel.classList.add("open");khataLoad();}
 function closeCustomerKhata(){khataPanel()?.classList.remove("open");}
