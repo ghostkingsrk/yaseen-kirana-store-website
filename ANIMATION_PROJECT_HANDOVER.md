@@ -337,3 +337,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Admin APK source now mirrors supplier selection/creation, supplier-wise bill counts, individual bill history, original viewing and sharing. Core API shares archived file bytes without image processing. Customer APK is untouched.
 - The scan/archive/share path does not call purchase RPCs and does not update stock, supplier balance, purchase ledger or cashbook.
 - Verification still required: Website JavaScript/feature CI, Native signed Release CI, Admin phone camera/gallery/PDF/view/WhatsApp test, live AI supplier recognition sample, and live Cloudflare storefront deployment. Do not mark those as passed before checking each result.
+
+
+## 2026-12-21 Supplier Khata continuation
+- Added shared `store_suppliers` master with case/whitespace-normalized unique supplier names and Admin-only RLS. Bill archive rows now link to `supplier_id`; each scan remains a separate original-file record.
+- Website supplier bill workspace now supports supplier selection, one-time Add New Supplier, AI suggestion preselection for matching supplier, supplier-wise bill counts/history, individual original-file links, and JPG/PNG/WebP/PDF file intake. Original bytes are uploaded unchanged; PDF stays PDF. No purchase, stock, supplier balance, or cashbook mutation is performed.
+- Native Admin supplier bill screen aligned to the shared `supplier_name` database field and uses the same supplier master/foreign-key grouping flow. Customer APK intentionally unchanged.
+- Fixed supplier-name Edge Function Bearer token parsing and redeployed `supplier-bill-name` as Active v4.
+- Website UI/Edge checks and native release build are pending; no physical-device scan/share test has been performed. Gemini extraction accuracy has not been verified with a real sample. PDF supplier-name AI extraction remains manual; PDF original archiving is supported.
