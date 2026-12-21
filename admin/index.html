@@ -1426,4 +1426,74 @@ document.addEventListener('click',function(event){
   }
 },true);
 </script>
+
+<style id="ystore-admin-orders-premium-ui-20261222">
+/* Orders workspace visual pass: styles only; order, payment, bulk and OTP handlers remain untouched. */
+#orders>h2{display:flex;align-items:center;gap:10px;color:#173d32;letter-spacing:-.35px}
+#orders>h2:before{content:"";width:5px;height:25px;border-radius:5px;background:linear-gradient(#c9a96e,#a98543);flex:0 0 auto}
+#orders>#adminOrderQuickFilters,
+#orders>div.panel:has(#selectAllOrders){
+  border:1px solid #e4e8df!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#fff 0%,#fbfcf8 100%);
+  box-shadow:0 8px 22px rgba(23,61,50,.055);
+}
+#adminOrderQuickFilters>b{font-size:13px;letter-spacing:.15px;color:#173d32}
+#adminOrderQuickFilters label,
+#orders>div.panel:has(#selectAllOrders) label{color:#526154}
+#adminOrderQuickFilters select,
+#orders select{border-color:#d9e0d6;transition:border-color .18s ease,box-shadow .18s ease}
+#adminOrderQuickFilters select:focus,
+#orders select:focus,
+#orders input[type=search]:focus{border-color:#b99a60;box-shadow:0 0 0 3px rgba(201,169,110,.16);outline:none}
+#adminOrderFilterCount,#selectedOrdersCount{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:#edf3ec;color:#285640;font-weight:650}
+#ordersList>[data-order-id]{
+  position:relative;
+  overflow:hidden;
+  border:1px solid #e2e8df!important;
+  border-radius:18px!important;
+  padding:16px!important;
+  margin:12px 0!important;
+  background:linear-gradient(150deg,#fff 0%,#fcfcf8 70%,#f4f7f0 100%)!important;
+  box-shadow:0 6px 20px rgba(23,61,50,.055)!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#ordersList>[data-order-id]:before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:3px;
+  background:linear-gradient(#c9a96e,#173d32);
+  opacity:.7;
+}
+#ordersList>[data-order-id] .pill{font-weight:650;letter-spacing:.1px}
+#ordersList>[data-order-id] button{border-radius:11px;transition:transform .16s ease,box-shadow .16s ease}
+#ordersList>[data-order-id] button:active{transform:scale(.98)}
+#orders #customerDirectorySearch{margin:8px 0 12px;border-radius:12px;background:#fbfcf9}
+#orders #customerDirectory>[data-customer-id],
+#orders #productReviewsAdminList>div{
+  border:1px solid #e6e8df;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fff,#fafbf7);
+  padding:12px;
+  margin:8px 0;
+}
+#orders>div.panel:has(#customerDirectory),
+#orders>div.panel:has(#productReviewsAdminList){border-radius:18px;box-shadow:0 6px 18px rgba(23,61,50,.045)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #ordersList>[data-order-id]:hover{transform:translateY(-2px);border-color:rgba(201,169,110,.75)!important;box-shadow:0 11px 25px rgba(23,61,50,.09)!important}
+}
+@media(max-width:700px){
+  #orders>div.panel:has(#selectAllOrders){padding:12px!important}
+  #adminOrderQuickFilters .form-actions{align-items:stretch}
+  #adminOrderQuickFilters .form-actions button{flex:1 1 130px}
+  #ordersList>[data-order-id]{padding:13px!important;border-radius:15px!important}
+  #orders>div.panel:has(#customerDirectory) .row,
+  #orders>div.panel:has(#productReviewsAdminList) .row{align-items:flex-start;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+  #ordersList>[data-order-id],#ordersList>[data-order-id] button{transition:none!important}
+}
+</style>
+
 </body></html>
