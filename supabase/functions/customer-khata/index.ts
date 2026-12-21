@@ -134,7 +134,7 @@ Deno.serve(async (req: Request) => {
       const name = String(body.customer_name || "").trim();
       const mobile = normalizeMobile(body.customer_mobile);
       const pin = String(body.pin || "");
-      if (name.length < 2 || name.length > 120 || !/^\\d{10}$/.test(mobile) || !/^\\d{6}$/.test(pin)) {
+      if (name.length < 2 || name.length > 120 || !/^\d{10}$/.test(mobile) || !/^\d{6}$/.test(pin)) {
         return reply({ error: "Customer name, 10-digit mobile aur 6-digit PIN check karein." }, 400, origin);
       }
       const { data: registration, error: registrationError } = await db.rpc("service_customer_khata_register", {
