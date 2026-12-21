@@ -45,7 +45,7 @@ async function requireCustomer(sessionToken: unknown) {
     .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
   if (error || !session) throw new Error("Session expire ho gaya. Dobara PIN se login karein.");
   const { data: customer, error: customerError } = await db.from("store_debtor_customer_accounts")
-    .select("id,customer_name,customer_mobile,status").eq("id", session.customer_id).maybeSingle();
+    .select("id,customer_name,customer_mobile,status,credit_limit,reminder_time,reminder_enabled,last_reminder_sent_at").eq("id", session.customer_id).maybeSingle();
   if (customerError || !customer || customer.status !== "approved") throw new Error("Khata account active nahi hai.");
   await db.from("store_debtor_customer_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
   return { session, customer };
@@ -111,14 +111,15 @@ Deno.serve(async (req: Request) => {
       if (ledgerError) throw ledgerError;
       if (requestsError) throw requestsError;
       const balance = ledger?.[0] ? Number(ledger[0].balance_after || 0) : 0;
-      return reply({ ok: true, customer, balance, ledger: ledger || [], requests: requests || [] }, 200, origin);
+      const pendingReservedAmount = (requests || []).filter((row: any) => row.status === "pending").reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+      return reply({ ok: true, customer, balance, pending_reserved_amount: pendingReservedAmount, ledger: ledger || [], requests: requests || [] }, 200, origin);
     }
 
     if (action === "admin-list") {
       await requireAdmin(req);
       const [{ data: customers, error: customerError }, { data: requests, error: requestError }] = await Promise.all([
         db.from("store_debtor_customer_accounts")
-          .select("id,customer_name,customer_mobile,status,created_at,approved_at,last_login_at,failed_attempts,locked_until")
+          .select("id,customer_name,customer_mobile,status,created_at,approved_at,last_login_at,failed_attempts,locked_until,credit_limit,reminder_time,reminder_enabled,last_reminder_sent_at")
           .order("created_at", { ascending: false }).limit(500),
         db.from("store_debtor_customer_requests")
           .select("id,customer_id,amount,description,status,admin_note,created_at,reviewed_at,customer:store_debtor_customer_accounts(customer_name,customer_mobile)")
@@ -127,6 +128,38 @@ Deno.serve(async (req: Request) => {
       if (customerError) throw customerError;
       if (requestError) throw requestError;
       return reply({ ok: true, customers: customers || [], requests: requests || [] }, 200, origin);
+    }
+
+    if (action === "admin-update-customer-settings") {
+      await requireAdmin(req);
+      if (!validUuid(body.customer_id)) return reply({ error: "Invalid customer." }, 400, origin);
+      const creditLimit = Number(body.credit_limit);
+      const reminderTime = String(body.reminder_time || "");
+      const reminderEnabled = body.reminder_enabled === true;
+      if (!Number.isFinite(creditLimit) || creditLimit < 0 || creditLimit > 100000) {
+        return reply({ error: "Credit limit ₹0 se ₹1,00,000 ke beech honi chahiye." }, 400, origin);
+      }
+      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(reminderTime)) {
+        return reply({ error: "Reminder time valid HH:MM format mein set karein." }, 400, origin);
+      }
+      const { data, error } = await db.from("store_debtor_customer_accounts")
+        .update({ credit_limit: Math.round(creditLimit * 100) / 100, reminder_time: reminderTime, reminder_enabled: reminderEnabled, updated_at: new Date().toISOString() })
+        .eq("id", body.customer_id).select("id,credit_limit,reminder_time,reminder_enabled").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "Customer account nahi mila." }, 404, origin);
+      return reply({ ok: true, customer: data }, 200, origin);
+    }
+
+    if (action === "admin-mark-reminder-sent") {
+      await requireAdmin(req);
+      if (!validUuid(body.customer_id)) return reply({ error: "Invalid customer." }, 400, origin);
+      const { data, error } = await db.from("store_debtor_customer_accounts")
+        .update({ last_reminder_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", body.customer_id).eq("status", "approved")
+        .select("id,last_reminder_sent_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "Approved customer account nahi mila." }, 404, origin);
+      return reply({ ok: true, customer: data }, 200, origin);
     }
 
     if (action === "admin-create-customer") {
