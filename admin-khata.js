@@ -35,7 +35,7 @@ async function loadAdminKhata() {
 }
 function dedupeKhataOrderCustomers(rows) {
   const map=new Map();
-  for(const order of rows){const mobile=String(order.customer_mobile||"").replace(/\\D/g,"");const name=String(order.customer_name||"").trim();if(mobile.length<10||name.length<2)continue;const key=mobile.slice(-10);const old=map.get(key);if(!old||new Date(order.created_at||0)>new Date(old.last_order_at||0))map.set(key,{name,mobile:key,last_order_at:order.created_at});}
+  for(const order of rows){const mobile=String(order.customer_mobile||"").replace(/\D/g,"");const name=String(order.customer_name||"").trim();if(mobile.length<10||name.length<2)continue;const key=mobile.slice(-10);const old=map.get(key);if(!old||new Date(order.created_at||0)>new Date(old.last_order_at||0))map.set(key,{name,mobile:key,last_order_at:order.created_at});}
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"en-IN"));
 }
 function renderAdminKhata() {
