@@ -268,3 +268,18 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - The change is CSS-only in the existing `index.html` stylesheet. Product rendering, click targets, cart quantity, wishlist state, prices, stock, checkout and order logic are unchanged. Reduced-motion preferences disable the new transitions.
 - Website syntax workflow for this commit must be checked before marking it CI-passed. Cloudflare deployment and real browser/phone visual QA remain unconfirmed.
 - Native Android Release run 1063 (`50746906054`) for Admin Banner/Offer list motion is still in progress at this note; do not interrupt or supersede it until its result is checked.
+
+
+## Customer Khata implementation (2026-12-21)
+
+- Feature labels: Customer Page **Mera Khata**; Admin **Khata Management**.
+- One common QR opens `/?open=khata`; customer profile is resolved by their mobile + 6-digit PIN on first login, then a remembered device session is stored. No SMS OTP provider is used.
+- New customer registrations remain pending until an Admin verifies the customer in person and approves the account.
+- Customer self-entry is a pending request only; it does not change the ledger until an Admin approves it.
+- Existing `store_debtor_ledger` is reused. No duplicate ledger table was created.
+- New migration: `supabase/migrations/20261221130000_customer_khata_accounts_and_requests.sql`.
+- New Edge Function: `supabase/functions/customer-khata/index.ts` (deployed active; `verify_jwt=false` because public customer PIN/session actions are handled inside the function; Admin actions manually validate the Supabase user and `store_admin_users` membership).
+- New modules: `customer-khata.js`, `admin-khata.js`; Customer and Admin HTML entry points updated.
+- Security: PIN hashes use pgcrypto bcrypt; session tokens are random and only SHA-256 hashes are stored; session and request tables have RLS enabled and no direct customer table grants; admin review uses a service-only SQL function that validates the Admin ID.
+- Website syntax workflow passed on the Khata modules (run #290). Edge Function type-check passed (run #35). Cloudflare live deployment and real customer/admin browser testing are still pending.
+- Native Customer and Admin APK integration is in progress; do not mark the feature complete until both signed release builds pass and device QA is done.
