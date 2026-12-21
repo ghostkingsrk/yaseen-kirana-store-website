@@ -568,23 +568,29 @@ select:focus, textarea:focus {
 <div class="form-actions" style="margin-top:16px"><button class="btn" id="saveThemeBtn" type="button">Save & Apply Theme</button><button class="btn light" id="resetThemeBtn" type="button">Reset Default</button></div>
 <div id="themeMsg" class="status" role="status"></div>
 </section><section id="supplierBillScan" class="panel tab hidden">
-<h2>Supplier Bill Scan</h2>
-<p class="muted">Bill ki photo scan karein. AI sirf supplier ka naam pehchanega; original bill ki photo private storage mein bilkul original save hogi. Koi product, quantity, rate ya purchase auto-entry nahi hogi.</p>
-<div class="panel" style="padding:14px;background:linear-gradient(145deg,#fff,#f7f8f2)">
-<label for="supplierBillPhoto">Original Bill Photo · Camera / Gallery</label>
-<input id="supplierBillPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-<button class="btn gold" id="supplierBillScanAdd" type="button">📷 Scan Bill</button>
+<h2>Supplier Khata · Original Bills</h2>
+<p class="muted">Har supplier ka alag Khata. AI sirf supplier ka naam suggest karega. Original photo/PDF bilkul unchanged private storage mein save hoga; koi product OCR, purchase, stock, balance ya cashbook auto-entry nahi.</p>
+<div class="panel supplier-bill-compose" style="padding:14px;background:linear-gradient(145deg,#fff,#f7f8f2)">
+<label for="supplierBillPhoto">Original Bill · Camera / Gallery / PDF</label>
+<input id="supplierBillPhoto" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" hidden>
+<button class="btn gold" id="supplierBillScanAdd" type="button">📷 Scan / Choose Bill</button>
 <img id="supplierBillPreview" class="hidden" alt="Original supplier bill preview" style="display:block;max-width:100%;max-height:360px;object-fit:contain;margin:12px auto;border-radius:12px;background:#f4f1e9">
-<label for="supplierBillSupplier">Supplier Name (AI detected · editable)</label>
-<input id="supplierBillSupplier" maxlength="160" placeholder="AI supplier name yahan dikhayega">
+<div id="supplierBillPreviewNote" class="notice hidden"></div>
+<label for="supplierBillSupplierSelect">Existing Supplier Khata</label>
+<select id="supplierBillSupplierSelect"><option value="">Supplier select karein…</option></select>
+<div class="supplier-bill-new-row">
+<div><label for="supplierBillNewSupplierName">Naya Supplier (sirf ek baar naam likhein)</label><input id="supplierBillNewSupplierName" maxlength="160" placeholder="e.g. Shyam Lal Traders"></div>
+<button class="btn light" id="supplierBillCreateSupplier" type="button">＋ Add New Supplier</button>
+</div>
 <div class="form-actions">
 <button class="btn gold" id="supplierBillArchiveSave" type="button" disabled>Save Original Bill</button>
-<button class="btn light" id="supplierBillShare" type="button" disabled>Share Original on WhatsApp</button>
+<button class="btn light" id="supplierBillShare" type="button" disabled>Share Original</button>
 <button class="btn light" id="supplierBillClear" type="button">Clear</button>
 </div>
 <div id="supplierBillScanStatus" class="status" role="status" aria-live="polite"></div>
 </div>
-<h3>Saved Original Bills</h3><div id="supplierBillArchiveHistory" class="muted">Saved bills load honge.</div>
+<div class="supplier-bill-history-head"><h3>Supplier Khata List</h3><span>Supplier open karein → individual bills</span></div>
+<div id="supplierBillArchiveHistory" class="muted">Supplier Khata load ho rahe hain…</div>
 </section><section id="khata" class="panel tab hidden"><h2>Khata Management</h2><p class="muted">Customer self-service udhaar registrations, approval requests, manual entries aur common QR.</p><div id="khataAdminRoot"><p class="muted">Khata Management open karne par records load honge.</p></div></section>
 <section id="cashbook" class="panel tab hidden"><h2>Daily Cashbook</h2><p class="muted">Cash sale = closing galla + kharcha − opening galla. Total actual sale mein Admin-verified online UPI orders aur counter UPI bills bhi judenge.</p><div class="grid"><div><label for="cashbookDate">Business Date</label><input id="cashbookDate" type="date"></div><div><label>Opening Galla (₹)</label><input id="cashbookOpening" type="number" min="0" step="0.01" value="0"></div><div><label>Closing Galla (₹)</label><input id="cashbookClosing" type="number" min="0" step="0.01" placeholder="Din ke end mein cash count karein"></div></div><div class="stats" style="margin:14px 0"><div class="stat">Opening Cash<strong id="cashbookOpeningSummary">₹0</strong></div><div class="stat">Total Kharcha<strong id="cashbookExpenseSummary">₹0</strong></div><div class="stat">Other Income / Jama<strong id="cashbookIncomeSummary">₹0</strong></div><div class="stat">Verified UPI Sale<strong id="cashbookUpiSaleSummary">₹0</strong></div><div class="stat">Total Actual Sale<strong id="cashbookSaleSummary">Closing cash save karein</strong></div></div><div class="form-actions"><button class="btn gold" id="cashbookSaveClosing" type="button">Save Closing Cash</button><button class="btn light" id="cashbookRefresh" type="button">Refresh</button></div><div class="notice">Cash sale = closing galla + kharcha − opening galla. Total actual sale mein iske saath sirf Admin-verified UPI payments add hoti hain. Naye din ka opening cash pichhle saved din ke closing galle se automatically aayega.</div><h3>Verified UPI Sales</h3><div id="cashbookUpiSaleList" class="muted">Loading...</div><h3>Add Income / Expense Entry</h3><form id="cashbookExpenseForm"><div class="grid"><div><label for="cashbookEntryType">Entry Type</label><select id="cashbookEntryType"><option value="expense">Expense / Kharcha</option><option value="income">Income / Jama</option></select></div><div><label for="cashbookCategory">Entry ka naam / Category</label><input id="cashbookCategory" required value="Stock Purchase" placeholder="Shakkar purchase"></div><div><label for="cashbookDescription">Details (optional)</label><input id="cashbookDescription" placeholder="50 kg shakkar supplier se"></div><div><label for="cashbookAmount">Amount (₹)</label><input id="cashbookAmount" type="number" min="0.01" step="0.01" required></div></div><div class="form-actions"><button class="btn gold" id="cashbookAddExpense" type="submit">＋ Save Entry</button></div></form><h3>Income & Expense Entries</h3><div id="cashbookExpenseList" class="muted">Loading...</div><div id="cashbookMsg" class="status" role="status"></div></section></main></div>
 <div id="billEditorModal" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:100;align-items:center;justify-content:center;padding:12px"><div class="panel" style="width:100%;max-width:680px;max-height:90vh;overflow:auto;margin:0"><div class="row"><h2>Edit Customer Bill</h2><button class="btn light tiny" id="closeBillEditor">Close ✕</button></div><p id="billEditorOrderLabel" class="muted"></p><div id="billEditorRows"></div><button class="btn light" id="addBillItem" type="button">+ Add item</button><label>Change note</label><input id="billEditorReason" placeholder="Reason for bill revision"><div class="notice" id="billEditorTotal"></div><button class="btn gold" id="saveEditedBill" type="button">Save revised bill</button><div id="billEditorMsg" class="status"></div></div></div><script>
@@ -1360,4 +1366,23 @@ button:disabled,.btn:disabled{opacity:.58;cursor:not-allowed;transform:none!impo
 </style>
 
 <script type="module" src="/admin-khata.js"></script><script type="module" src="/supplier-bill-scan.js"></script>
+
+<style id="supplier-khata-visual-pass">
+.supplier-bill-compose{border:1px solid #e8e1d3;box-shadow:0 8px 24px rgba(23,61,50,.055)}
+.supplier-bill-new-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:10px}
+.supplier-bill-new-row .btn{min-height:44px;white-space:nowrap}
+.supplier-bill-history-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.supplier-bill-history-head h3{margin:0}
+.supplier-bill-history-head span{font-size:11px;color:#777}
+.supplier-khata-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.supplier-khata-card{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:3px 10px;min-width:0;text-align:left;padding:13px;border:1px solid #e6e1d4;border-radius:15px;background:linear-gradient(145deg,#fff,#f7f7f0);color:#173d32;box-shadow:0 5px 16px rgba(23,61,50,.045);cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.supplier-khata-avatar{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#eaf0e7,#f5ead3);font-size:20px}
+.supplier-khata-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750;font-size:13px}
+.supplier-khata-count{font-size:11px;color:#718071}
+.supplier-khata-arrow{grid-column:3;grid-row:1/3;font-size:25px;color:#b18c4b}
+.supplier-bill-row{background:linear-gradient(145deg,#fff,#fbfaf6)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.supplier-khata-card:hover{transform:translateY(-2px);border-color:#c9a96e;box-shadow:0 10px 20px rgba(23,61,50,.1)}}
+@media(max-width:520px){.supplier-bill-new-row{grid-template-columns:1fr}.supplier-khata-grid{grid-template-columns:1fr}.supplier-bill-history-head{align-items:flex-start;flex-direction:column;gap:3px}.supplier-bill-row .row{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.supplier-khata-card{transition:none!important}}
+</style>
 </body></html>
