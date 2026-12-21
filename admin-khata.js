@@ -4,6 +4,7 @@ const adminKhataEscape = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"
 const adminKhataMoney = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
 let adminKhataData={customers:[],requests:[],balances:[]};
 let adminKhataBusy=false;
+let adminKhataOrderCustomers=[];
 async function adminKhataCall(action,body={}) {
   const {data:{session}}=await adminKhata().auth.getSession();
   if(!session?.access_token)throw new Error("Admin session expire ho gaya. Dobara login karein.");
@@ -17,15 +18,23 @@ async function loadAdminKhata() {
   adminKhataBusy=true;
   const root=adminKhataRoot();if(root)root.innerHTML='<p class="muted">Khata records load ho rahe hain…</p>';
   try {
-    const [data,balancesResult]=await Promise.all([
+    const [data,balancesResult,ordersResult]=await Promise.all([
       adminKhataCall("admin-list"),
-      adminKhata().rpc("admin_get_debtor_balances",{p_customer_mobile:null})
+      adminKhata().rpc("admin_get_debtor_balances",{p_customer_mobile:null}),
+      adminKhata().rpc("admin_list_store_orders")
     ]);
     if(balancesResult.error)throw balancesResult.error;
+    if(ordersResult.error)throw ordersResult.error;
+    adminKhataOrderCustomers=dedupeKhataOrderCustomers(ordersResult.data||[]);
     adminKhataData={customers:data.customers||[],requests:data.requests||[],balances:balancesResult.data||[]};
     renderAdminKhata();
   } catch(error) {if(root)root.innerHTML='<div class="notice">'+adminKhataEscape(error.message||"Khata load nahi hua.")+' <button type="button" class="btn light tiny" id="khataAdminRetry">Retry</button></div>';document.getElementById("khataAdminRetry")?.addEventListener("click",loadAdminKhata);}
   finally{adminKhataBusy=false;}
+}
+function dedupeKhataOrderCustomers(rows) {
+  const map=new Map();
+  for(const order of rows){const mobile=String(order.customer_mobile||"").replace(/\\D/g,"");const name=String(order.customer_name||"").trim();if(mobile.length<10||name.length<2)continue;const key=mobile.slice(-10);const old=map.get(key);if(!old||new Date(order.created_at||0)>new Date(old.last_order_at||0))map.set(key,{name,mobile:key,last_order_at:order.created_at});}
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"en-IN"));
 }
 function renderAdminKhata() {
   const root=adminKhataRoot();if(!root)return;
@@ -50,6 +59,7 @@ function renderAdminKhata() {
       <div class="stat">Total Customer Bakaya<strong>${adminKhataMoney(balances.reduce((s,x)=>s+(Number(x.balance)||0),0))}</strong></div>
     </div>
     <section class="panel"><h2>Common Customer QR</h2><p class="muted">Is ek QR ko dukaan par lagayein. Scan karne par Customer Page ka Mera Khata khulega.</p><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><canvas id="khataQrCanvas" width="220" height="220" style="width:190px;height:190px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:12px"></canvas><div><b>Yaseen Kirana Store · Mera Khata</b><p class="hint">QR URL: ${adminKhataEscape(location.origin+"/?open=khata")}</p><div class="actions"><button class="btn gold" type="button" id="khataQrPrint">Print QR</button><button class="btn light" type="button" id="khataQrCopy">Copy Link</button></div></div></div></section>
+    <section class="panel"><h2>Existing Store Customers</h2><p class="muted">Order history se customer search karein. Select karne par naam aur mobile Khata create form mein fill honge; PIN aapko set karna hoga.</p><input id="khataExistingCustomerSearch" type="search" placeholder="Customer naam ya mobile search karein"><div id="khataExistingCustomerList" class="bulk-product-list"></div></section>
     <section class="panel"><h2>Create Customer Khata</h2><p class="muted">Admin yahin se account bana sakta hai. Customer scan karega toh isi mobile + PIN se isi account mein login karega; duplicate account create nahi hoga.</p>
       <form id="khataCreateCustomerForm"><div class="grid"><div><label>Customer Name</label><input id="khataCreateName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataCreateMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Initial 6-digit PIN</label><input id="khataCreatePin" type="password" required inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password"></div></div><button class="btn gold" type="submit">Create Approved Khata</button><div class="status" id="khataCreateMsg" role="status"></div></form>
     </section>
@@ -69,6 +79,8 @@ function renderAdminKhata() {
       <h3>All Registered Accounts & Limit Controls</h3>${customers.length?customers.map(c=>'<div class="row" style="align-items:flex-start"><div style="min-width:180px"><b>'+adminKhataEscape(c.customer_name)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · '+adminKhataEscape(c.status)+' · Limit '+adminKhataMoney(c.credit_limit??200)+' · '+(c.last_login_at?'Last login '+adminKhataEscape(new Date(c.last_login_at).toLocaleDateString("en-IN")):'Never logged in')+'</small></div><div class="actions" style="flex-wrap:wrap"><input aria-label="Udhaari limit" type="number" min="0" max="100000" step="1" value="'+Number(c.credit_limit??200)+'" data-khata-limit-input="'+c.id+'" style="width:105px" '+(c.status!=="approved"?'disabled':'')+'><input aria-label="Reminder time" type="time" value="'+adminKhataEscape(String(c.reminder_time||"19:00").slice(0,5))+'" data-khata-time-input="'+c.id+'" '+(c.status!=="approved"?'disabled':'')+'><label class="hint"><input type="checkbox" data-khata-reminder-enabled="'+c.id+'" '+(c.reminder_enabled!==false?'checked':'')+' '+(c.status!=="approved"?'disabled':'')+'> Reminder ON</label>'+(c.status==="approved"?'<button class="btn gold tiny" data-khata-save-settings="'+c.id+'">Save Limit</button><button class="btn light tiny" data-khata-reset="'+c.id+'">Reset PIN</button>':'')+'</div></div>').join(""):'<p class="muted">Abhi koi account nahi hai.</p>'}
     </section>
     <div class="status" id="khataAdminMsg" role="status"></div>`;
+  renderKhataExistingCustomers();
+  document.getElementById("khataExistingCustomerSearch")?.addEventListener("input",renderKhataExistingCustomers);
   const qrCanvas=document.getElementById("khataQrCanvas");
   if(qrCanvas){
     import("https://esm.sh/qrcode@1.5.4").then(module=>(module.default||module).toCanvas(qrCanvas,location.origin+"/?open=khata",{width:220,margin:2,color:{dark:"#173d32",light:"#ffffff"}})).catch(error=>{
@@ -78,14 +90,20 @@ function renderAdminKhata() {
   }
   document.getElementById("khataQrPrint")?.addEventListener("click",()=>{const canvas=document.getElementById("khataQrCanvas");const win=window.open("","_blank","width=480,height=560");if(!win)return;win.document.write('<title>Yaseen Kirana Store - Mera Khata QR</title><div style="font:20px Arial;text-align:center;padding:24px"><h2>Yaseen Kirana Store</h2><p>Mera Khata</p><img style="width:300px;height:300px" src="'+canvas.toDataURL("image/png")+'"><p>Scan karke apna Khata kholein</p></div>');win.document.close();win.focus();win.print();});
   document.getElementById("khataQrCopy")?.addEventListener("click",async()=>{await navigator.clipboard.writeText(location.origin+"/?open=khata");const n=document.getElementById("khataAdminMsg");if(n)n.textContent="Khata link copied."});
-  document.querySelectorAll("[data-khata-customer]").forEach(button=>button.addEventListener("click",()=>reviewKhataCustomer(button.dataset.id,button.dataset.khataCustomer)));
-  document.querySelectorAll("[data-khata-request]").forEach(button=>button.addEventListener("click",()=>reviewKhataRequest(button.dataset.id,button.dataset.khataRequest)));
-  document.querySelectorAll("[data-khata-reset]").forEach(button=>button.addEventListener("click",()=>resetKhataPin(button.dataset.khataReset)));
-  document.querySelectorAll("[data-khata-save-settings]").forEach(button=>button.addEventListener("click",()=>saveKhataCustomerSettings(button.dataset.khataSaveSettings)));
-  document.querySelectorAll("[data-khata-reminder-open]").forEach(button=>button.addEventListener("click",()=>{const phone=button.dataset.phone||"",message=button.dataset.message||"";if(!phone){alert("Customer mobile number valid nahi hai.");return;}window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener");}));
-  document.querySelectorAll("[data-khata-mark-reminder]").forEach(button=>button.addEventListener("click",()=>markKhataReminderSent(button.dataset.khataMarkReminder)));
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-customer]");if(button)reviewKhataCustomer(button.dataset.id,button.dataset.khataCustomer);});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-request]");if(button)reviewKhataRequest(button.dataset.id,button.dataset.khataRequest);});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-reset]");if(button)resetKhataPin(button.dataset.khataReset);});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-save-settings]");if(button)saveKhataCustomerSettings(button.dataset.khataSaveSettings);});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-reminder-open]");if(!button)return;const phone=button.dataset.phone||"",message=button.dataset.message||"";if(!phone){alert("Customer mobile number valid nahi hai.");return;}window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener");});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-mark-reminder]");if(button)markKhataReminderSent(button.dataset.khataMarkReminder);});
   document.getElementById("khataManualForm")?.addEventListener("submit",saveManualKhataEntry);
   document.getElementById("khataCreateCustomerForm")?.addEventListener("submit",createKhataCustomer);
+}
+function renderKhataExistingCustomers(){
+  const host=document.getElementById("khataExistingCustomerList"),search=document.getElementById("khataExistingCustomerSearch");if(!host)return;
+  const q=String(search?.value||"").trim().toLowerCase();const rows=adminKhataOrderCustomers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.mobile.includes(q));
+  host.innerHTML=rows.length?rows.slice(0,80).map(c=>`<div class="row"><div><b>${adminKhataEscape(c.name)}</b><small>${adminKhataEscape(c.mobile)} · Last order ${adminKhataEscape(c.last_order_at?new Date(c.last_order_at).toLocaleDateString("en-IN"):"-")}</small></div><button type="button" class="btn gold tiny" data-khata-use-customer="${adminKhataEscape(c.mobile)}" data-customer-name="${adminKhataEscape(c.name)}">Use for Khata</button></div>`).join(""):'<p class="muted">Order history mein matching customer nahi mila.</p>';
+  host.onclick=event=>{const button=event.target.closest("[data-khata-use-customer]");if(!button)return;document.getElementById("khataCreateName").value=button.dataset.customerName||"";document.getElementById("khataCreateMobile").value=button.dataset.khataUseCustomer||"";document.getElementById("khataCreatePin").focus();document.getElementById("khataCreateCustomerForm").scrollIntoView({behavior:"smooth",block:"center"});};
 }
 async function saveKhataCustomerSettings(id) {
   const limit=Number(document.querySelector('[data-khata-limit-input="'+id+'"]')?.value);
