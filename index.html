@@ -1185,6 +1185,8 @@ section>.section-head h2{letter-spacing:-.35px}
 </style>
 <style id="ystore-purple-theme-variable-surfaces">
 /* Approved purple storefront palette; color values follow Admin Theme Studio variables. */
+/* Prevent hidden Admin-controlled copy from flashing before saved theme loads. */
+html:not(.store-theme-ready) header .brand small,html:not(.store-theme-ready) #hero .hero-copy{visibility:hidden!important}
 .hero{background:radial-gradient(ellipse at 88% 12%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 34%),linear-gradient(118deg,color-mix(in srgb,var(--green) 78%,#1c1230),var(--green2))!important}
 .banner{background:linear-gradient(110deg,color-mix(in srgb,var(--green) 78%,#1c1230),var(--green2),color-mix(in srgb,var(--gold) 28%,var(--green)))!important}
 .add-cart,.cart-dock-action,.search button,.location-tools button,.orders-shortcut-icon,.product-qty-control button{background:var(--green)!important}
