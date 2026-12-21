@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token || token.length < 20) return reply({ error: "Admin login required." }, 401, origin);
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Admin session invalid." }, 401, origin);
@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
       "Read English or Hindi/Devanagari. Preserve the supplier's printed spelling as closely as possible.",
       "If multiple business names appear and the issuer cannot be determined confidently, return an empty supplier_name.",
       "Return strict JSON only with exactly two keys: supplier_name (string) and confidence (number). No other fields or explanation.",
-    ].join("\\n");
+    ].join("\n");
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
