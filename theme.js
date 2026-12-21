@@ -41,7 +41,7 @@ function applyTheme(theme){
 }
 async function loadTheme(){
  try{const {data,error}=await supabase.from('store_site_theme').select('theme').eq('id',1).maybeSingle();if(error)throw error;applyTheme(data?.theme||defaults)}
- catch(e){console.warn('Theme load skipped; hidden copy remains suppressed.',e);applyTheme({...defaults,headerTaglineEnabled:false,headerNoteEnabled:false,homeIntroEnabled:false})}
+ catch(e){console.warn('Theme load skipped; Admin-controlled copy remains suppressed.',e);applyTheme({...defaults,brandNameEnabled:false,headerTaglineEnabled:false,headerNoteEnabled:false,homeIntroEnabled:false})}
 }
 const style=document.createElement('style');
 style.textContent=`
