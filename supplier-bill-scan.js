@@ -6,12 +6,29 @@ const client = window.__storeSupabase || window.supabase;
 let products = [];
 let workerPromise = null;
 let draftRows = [];
-let busy = false;\nlet settlementPurchaseId = null;\nlet settlementBusy = false;
+let busy = false;
+let settlementPurchaseId = null;
+let settlementBusy = false;
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
 const money = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
 const escapeHtml = value => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(text,ok=false){const el=$("supplierBillScanStatus");if(el){el.textContent=text;el.style.color=ok?"#286341":"#a33b32";}}
 function normalize(value){return String(value||"").toLocaleLowerCase("hi").replace(/[^\p{L}\p{N}]+/gu," ").trim();}
+function matchProduct(line){
+ const words=new Set(normalize(line).split(/\s+/).filter(w=>w.length>1));
+ let best=null,bestScore=0;
+ for(const p of products){
+  const names=[p.name_en,p.name_hi,p.sku].filter(Boolean).map(normalize).filter(n=>n.length>1);
+  for(const name of names){
+   if(normalize(line).includes(name))return p;
+   const tokens=name.split(/\s+/).filter(w=>w.length>1);
+   if(!tokens.length)continue;
+   const score=tokens.filter(w=>words.has(w)).length/tokens.length;
+   if(score>bestScore){best=p;bestScore=score;}
+  }
+ }
+ return bestScore>=0.66?best:null;
+}
 function numbers(line){return (String(line).match(/\d+(?:,\d{3})*(?:\.\d+)?/g)||[]).map(v=>Number(v.replace(/,/g,""))).filter(Number.isFinite);}
 function parseBill(text){
  const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -25,11 +42,11 @@ function parseBill(text){
  const suggested=[];
  for(const line of lines){
   const n=normalize(line);if(!n)continue;
-  const product=products.find(p=>{const en=normalize(p.name_en),hi=normalize(p.name_hi);return (en.length>2&&n.includes(en))||(hi.length>2&&n.includes(hi))});
+  const product=matchProduct(line);
   if(!product)continue;
   const nums=numbers(line);
   let quantity=1,unitCost=0;
-  if(nums.length>=3){quantity=nums[0]>0?nums[0]:1;unitCost=nums[1]>0?nums[1]:nums[2]/quantity;}
+  if(nums.length>=3){const tail=nums.slice(-3);quantity=tail[0]>0?tail[0]:1;unitCost=tail[1]>0?tail[1]:(tail[2]/quantity);}
   else if(nums.length===2){quantity=nums[0]>0?nums[0]:1;unitCost=nums[1];}
   else if(nums.length===1){unitCost=nums[0];}
   suggested.push({product_id:product.id,product_name:product.name_en,unit:product.unit||"piece",quantity:String(quantity),unit_cost:String(unitCost),source:line});
@@ -136,7 +153,8 @@ async function saveSupplierSettlement(form){
 }
 if(root&&client){
  $("supplierBillDate").value=todayIndia();
- $("supplierBillPhoto").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const preview=$("supplierBillPreview");preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");try{await scanImage(file)}catch(error){status(error.message||"OCR scan fail hua.")}});
+ $("supplierBillScanAdd").addEventListener("click",()=>{$("supplierBillPhoto").click()});
+ $("supplierBillPhoto").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const button=$("supplierBillScanAdd");button.disabled=true;button.textContent="Reading bill…";const preview=$("supplierBillPreview");preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");try{await scanImage(file)}catch(error){status(error.message||"OCR scan fail hua.")}finally{button.disabled=false;button.textContent="Scan & Add Items"}});
  $("supplierBillAddItem").addEventListener("click",()=>{draftRows.push({product_id:"",quantity:"1",unit_cost:"0",source:"Manual item"});renderRows()});
  $("supplierBillItems").addEventListener("change",e=>{const p=e.target.closest("[data-supplier-product]");if(p){const row=draftRows[Number(p.dataset.supplierProduct)];row.product_id=p.value;const product=products.find(x=>x.id===p.value);if(product)row.source="Manual selection · "+product.name_en;renderRows()}});
  $("supplierBillItems").addEventListener("input",e=>{const q=e.target.closest("[data-supplier-qty]"),c=e.target.closest("[data-supplier-cost]");if(q)draftRows[Number(q.dataset.supplierQty)].quantity=q.value;if(c)draftRows[Number(c.dataset.supplierCost)].unit_cost=c.value;renderRows()});
