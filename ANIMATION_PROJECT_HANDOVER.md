@@ -238,3 +238,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - The preceding Admin APK release run `50720236731` failed during `:admin:compileReleaseKotlin`; compilation stopped before signed APK generation. The error output pointed at the Orders/Product editor composable scope. The layout has been corrected; verify the new workflow before claiming the APK is built.
 - Website Apply Filters commit `654b17fda254eb22d0642d648a44301d40f9b848` remains CI-passed (run `50720230877`).
 - Do not distribute a new Admin APK until the release workflow passes. Cloudflare deployment and real device/browser verification remain outstanding.
+
+
+## 2026-12-21 continuation — Admin Orders visual polish and native build retry
+- Website Admin commit `d71f6d474e5d35fdf4d9c4eaadaf6b38e185c67c` adds a CSS-only premium pass to the existing Orders workspace: clearer filter-panel hierarchy, more legible select controls and Apply/Clear/count row, calmer order-card surfaces, focus feedback, and compact mobile stacking. No order/payment logic or database behavior changed.
+- Website syntax workflow run `50726714580` was queued when documented; verify before marking it passed.
+- Native Admin commit `ac83d861bc0e1f36755802064e6c21e2603a0b21` restructures the filter controls into a single valid LazyColumn item/Column. Native release run `50726635487` was still in progress; do not distribute APKs until it passes signed build and verification steps.
+- Live Worker deployment and physical device/browser QA remain unconfirmed.
