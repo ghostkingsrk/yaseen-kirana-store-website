@@ -1333,6 +1333,58 @@ html:not(.store-theme-ready) header .brand,html:not(.store-theme-ready) header .
 .orders-shortcut-arrow,.price,.section-head button{color:var(--green)}
 @media(prefers-reduced-motion:reduce){.hero,.banner{animation:none!important}}
 </style>
+
+<style id="ystore-catalog-ui-polish-20261221">
+/* Catalog UI polish — search, filters and product detail surface. Visual-only. */
+.search-wrap{position:relative;z-index:3}
+.search{border-radius:16px;padding:7px;background:rgba(255,255,255,.9);box-shadow:0 9px 24px rgba(23,61,50,.075),inset 0 1px 0 #fff}
+.search input{min-height:44px;padding-inline:13px;color:#173d32}
+.search input::placeholder{color:#89948a}
+.search:focus-within{border-color:rgba(201,169,110,.95);box-shadow:0 0 0 3px rgba(201,169,110,.15),0 12px 26px rgba(23,61,50,.09)}
+.search button{min-width:42px;min-height:42px;border-radius:12px}
+.photo-search-row{margin-top:9px}
+.photo-search-row button{min-height:40px;padding:9px 14px;background:linear-gradient(145deg,#fff,#f6f2e8);border-color:#e3d6b9;color:#234b39}
+.shopping-filters{gap:9px;padding-top:12px;padding-bottom:16px}
+.shopping-filters label{flex:1 1 150px;min-width:0;gap:9px;color:#52675a;font-size:12px}
+.shopping-filters select{flex:1;max-width:none;min-width:0;min-height:42px;padding:9px 30px 9px 11px;font-size:13px}
+.shopping-filters .filter-clear{min-height:40px;padding:9px 14px;color:#315b43;background:rgba(255,255,255,.82);border:1px solid rgba(201,169,110,.38);border-radius:999px}
+.shopping-filters .filter-clear:hover{background:#f6f0e2;border-color:#c9a96e}
+.search-results:not(.hidden){margin-top:8px;padding:12px;border:1px solid rgba(215,205,187,.62);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(248,247,241,.95));box-shadow:0 12px 28px rgba(23,61,50,.075)}
+.search-results-head{padding:3px 3px 12px}
+.search-results .products{gap:12px}
+.product{border-radius:17px;background:linear-gradient(150deg,#fff 0%,#fbfaf6 100%);box-shadow:0 5px 15px rgba(23,61,50,.055),inset 0 1px 0 #fff}
+.product .pic{border-radius:13px;background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f8f6f0 65%,#f0ece2 100%)}
+.product .pic img{transition:transform .24s cubic-bezier(.2,.75,.25,1)}
+.product .price{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.product-qty-control{border-radius:12px}
+.detail-panel{padding:16px;align-items:center;background:rgba(9,22,16,.62);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.detail-box{border:1px solid rgba(255,255,255,.82);border-radius:24px;padding:clamp(17px,3vw,25px);background:linear-gradient(150deg,#fff 0%,#fbfaf6 100%);box-shadow:0 24px 70px rgba(0,0,0,.24),inset 0 1px 0 #fff}
+.detail-image{height:clamp(190px,32vh,280px);border:1px solid #eee8dc;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#f8f6f0 68%,#f0ece2 100%)}
+.detail-close{width:40px;height:40px;border:1px solid #e8dfce;background:#f8f5ed;color:#31513e;box-shadow:0 3px 9px rgba(23,61,50,.07)}
+.detail-close:focus-visible,.shopping-filters button:focus-visible,.shopping-filters select:focus-visible,.photo-search-row button:focus-visible{outline:3px solid #c9a96e;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+ .product:hover{border-color:rgba(201,169,110,.7);box-shadow:0 13px 26px rgba(23,61,50,.11),inset 0 1px 0 #fff}
+ .product:hover .pic img{transform:scale(1.045)}
+}
+@media(max-width:600px){
+ .search-wrap{padding-left:12px;padding-right:12px}
+ .search{border-radius:14px}
+ .shopping-filters{padding-left:12px;padding-right:12px}
+ .shopping-filters label{flex-basis:100%;padding:8px 10px}
+ .shopping-filters select{max-width:62%;font-size:14px}
+ .shopping-filters .filter-clear{flex:1 1 calc(50% - 8px)}
+ .search-results:not(.hidden){width:calc(100% - 20px);padding:9px;border-radius:16px}
+ .detail-panel{padding:0;align-items:flex-end}
+ .detail-box{max-height:90dvh;padding:17px 15px calc(17px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+ .detail-box::before{content:"";display:block;width:42px;height:4px;margin:-5px auto 13px;border-radius:999px;background:#d9d2c4}
+ .detail-image{height:190px}
+}
+@media(prefers-reduced-motion:reduce){
+ .product,.product .pic img,.search,.search button,.detail-panel.open .detail-box{transition:none!important;animation:none!important}
+ .product:hover,.product:hover .pic img{transform:none!important}
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><strong class="brand-wordmark" id="customerBrandName">Yaseen Kirana Store</strong><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div class="header-actions" style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
