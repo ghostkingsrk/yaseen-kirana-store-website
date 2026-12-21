@@ -27,7 +27,7 @@ function khataAuthView(message = "") {
         <input id="khataMobile" name="mobile" inputmode="numeric" autocomplete="tel" maxlength="10" minlength="10" pattern="[0-9]{10}" required placeholder="10 digit mobile number">
         <label for="khataPin">6-digit PIN</label>
         <input id="khataPin" name="pin" inputmode="numeric" autocomplete="current-password" maxlength="6" minlength="6" pattern="[0-9]{6}" type="password" required placeholder="••••••">
-        <button class="add-cart" type="submit" style="width:100%;margin-top:14px" ${khataBusy?"disabled":""}>${khataBusy?"Please wait…":register?"Registration bhejein":"Login karein"}</button>
+        <button class="add-cart" type="submit" style="width:100%;margin-top:14px" >${khataBusy?"Please wait…":register?"Registration bhejein":"Login karein"}</button>
       </form>
       <div class="status" id="khataAuthMsg" role="status">${khataEscape(message)}</div>
       <button type="button" class="khata-link" id="khataModeToggle">${register?"Pehle se Khata hai? Login karein":"Naya Khata banana hai? Register karein"}</button>
