@@ -6,7 +6,7 @@ const client = window.__storeSupabase || window.supabase;
 let products = [];
 let workerPromise = null;
 let draftRows = [];
-let busy = false;
+let busy = false;\nlet settlementPurchaseId = null;\nlet settlementBusy = false;
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
 const money = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
 const escapeHtml = value => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -98,7 +98,22 @@ async function loadHistory(){
  host.textContent="Supplier purchase history load ho rahi hai…";
  const {data,error}=await client.from("store_inventory_purchases").select("id,supplier_name,invoice_number,purchase_date,total_amount,paid_amount,pending_amount,payment_method,created_at").order("created_at",{ascending:false}).limit(50);
  if(error){host.textContent="History load nahi hui: "+error.message;return;}
- host.innerHTML=data?.length?data.map(r=>'<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><div><b>'+escapeHtml(r.supplier_name)+'</b><small>'+escapeHtml(r.invoice_number||"No invoice")+' · '+escapeHtml(r.purchase_date)+' · '+escapeHtml(r.payment_method)+'</small></div><div style="text-align:right"><b>'+money(r.total_amount)+'</b><small>Paid '+money(r.paid_amount)+' · Pending '+money(r.pending_amount)+'</small></div></div>').join(""):'<p class="muted">Abhi supplier purchase record nahi hai.</p>';
+ host.innerHTML=data?.length?data.map(r=>{
+  const pending=Number(r.pending_amount)||0;
+  return '<div class="panel" style="padding:12px;margin:9px 0;border:1px solid #e7e1d6"><div class="row"><div><b>'+escapeHtml(r.supplier_name)+'</b><small>'+escapeHtml(r.invoice_number||"No invoice")+' · '+escapeHtml(r.purchase_date)+' · '+escapeHtml(r.payment_method)+'</small></div><div style="text-align:right"><b>'+money(r.total_amount)+'</b><small>Paid '+money(r.paid_amount)+' · Pending '+money(pending)+'</small></div></div>'+(pending>0?'<button type="button" class="btn light tiny" data-open-supplier-settlement="'+escapeHtml(r.id)+'">Record Supplier Payment</button>':'<small class="hint">✓ Fully paid</small>')+(settlementPurchaseId===r.id?'<form data-supplier-settlement="'+escapeHtml(r.id)+'" style="margin-top:10px"><label>Payment Amount (₹) · Pending '+money(pending)+'</label><input name="amount" type="number" min="0.01" max="'+pending.toFixed(2)+'" step="0.01" required><label>Payment Method</label><select name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank Transfer</option></select><label>Note (optional)</label><input name="notes" maxlength="240" placeholder="Supplier payment note"><div class="form-actions"><button class="btn gold" type="submit" '+(settlementBusy?'disabled':'')+'>Save Payment</button><button class="btn light" type="button" data-cancel-supplier-settlement>Cancel</button></div></form>':'')+'</div>';
+ }).join(""):'<p class="muted">Abhi supplier purchase record nahi hai.</p>';
+}
+async function saveSupplierSettlement(form){
+ if(settlementBusy)return;
+ const id=form.dataset.supplierSettlement,amount=Number(form.elements.amount.value),method=form.elements.method.value,notes=form.elements.notes.value.trim();
+ if(!Number.isFinite(amount)||amount<=0)throw new Error("Valid payment amount enter karein.");
+ settlementBusy=true;
+ try{
+  const {data,error}=await client.rpc("admin_settle_supplier_purchase",{p_client_request_id:crypto.randomUUID(),p_purchase_id:id,p_amount:amount,p_payment_method:method,p_notes:notes||null});
+  if(error)throw error;if(!data?.ok)throw new Error("Supplier payment save verify nahi hua.");
+  settlementPurchaseId=null;status("Supplier payment saved: "+money(amount)+" · Remaining pending "+money(data.pending_amount)+". Cashbook entry linked.",true);
+  await loadHistory();
+ }finally{settlementBusy=false;}
 }
 if(root&&client){
  $("supplierBillDate").value=todayIndia();
@@ -110,6 +125,8 @@ if(root&&client){
  $("supplierBillSave").addEventListener("click",async()=>{try{await savePurchase()}catch(error){status(error.message||"Purchase save nahi hua.")}});
  $("supplierBillClear").addEventListener("click",clearDraft);
  $("supplierBillRefresh").addEventListener("click",loadHistory);
+ $("supplierBillHistory").addEventListener("click",async e=>{const open=e.target.closest("[data-open-supplier-settlement]");if(open){settlementPurchaseId=open.dataset.openSupplierSettlement;await loadHistory();return;}if(e.target.closest("[data-cancel-supplier-settlement]")){settlementPurchaseId=null;await loadHistory();}});
+ $("supplierBillHistory").addEventListener("submit",async e=>{const form=e.target.closest("[data-supplier-settlement]");if(!form)return;e.preventDefault();try{await saveSupplierSettlement(form)}catch(error){status(error.message||"Supplier payment save nahi hua.")}});
  window.loadSupplierScanWorkspace=async()=>{try{await loadProducts();await loadHistory()}catch(error){status("Supplier scan data load nahi hua: "+error.message)}};
  // Data loads only after an authenticated Admin opens this tab.
 }
