@@ -80,6 +80,9 @@ jobs:
             ['customer PIN login module', khata, 'khataCall("login"'],
             ['customer self-entry approval request', khata, 'khataCall("submit-request"'],
             ['Admin Khata Management tab', admin, 'data-tab="khata"'],
+            ['Supplier Bill Scan Admin tab', admin, 'data-tab="supplierBillScan"'],
+            ['Supplier bill Scan & Add button', admin, 'id="supplierBillScanAdd"'],
+            ['Supplier bill OCR module loaded', admin, '/supplier-bill-scan.js'],
             ['Admin Khata approval workflow', adminKhata, 'admin-review-request'],
             ['Khata PIN login backend', khataFunction, 'service_customer_khata_login'],
             ['Khata session tokens hashed server-side', khataFunction, 'sha256Hex'],
@@ -137,7 +140,7 @@ jobs:
             checked++;
           }
           }
-          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'admin-khata.js'];
+          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'admin-khata.js', 'supplier-bill-scan.js'];
           for (const file of localModules) {
             if (!fs.existsSync(file)) continue;
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
