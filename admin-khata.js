@@ -34,6 +34,15 @@ function renderAdminKhata() {
   const pendingCustomers=customers.filter(x=>x.status==="pending");
   const pendingRequests=requests.filter(x=>x.status==="pending");
   const balanceByMobile=new Map(balances.map(x=>[String(x.customer_mobile),Number(x.balance)||0]));
+  const todayIndia=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+  const reminderRows=customers.filter(c=>c.status==="approved"&&c.reminder_enabled!==false&&(balanceByMobile.get(String(c.customer_mobile))||0)>0);
+  const reminderPhone=mobile=>{const digits=String(mobile||"").replace(/\D/g,"");return digits.length===10?"91"+digits:digits;};
+  const reminderMessage=c=>{
+    const balance=balanceByMobile.get(String(c.customer_mobile))||0,limit=Number(c.credit_limit??200);
+    return balance>=limit
+      ? "Namaste "+c.customer_name+" ji, Yaseen Kirana Store ke hisaab se aapka ₹"+balance.toFixed(2)+" udhaar baki hai aur aapki ₹"+limit.toFixed(2)+" ki limit poori ho gayi hai. Kripya pehle purana balance jama karein, uske baad naya udhaar mil sakega. Dhanyavaad."
+      : "Namaste "+c.customer_name+" ji, Yaseen Kirana Store ke hisaab se aapka ₹"+balance.toFixed(2)+" udhaar baki hai. Kripya suvidha anusar payment jama karein. Dhanyavaad.";
+  };
   root.innerHTML=`
     <div class="stats" style="margin-bottom:14px">
       <div class="stat">Registered Customers<strong>${customers.filter(x=>x.status==="approved").length}</strong></div>
@@ -54,8 +63,11 @@ function renderAdminKhata() {
     <section class="panel"><h2>Manual Khata Entry</h2><p class="muted">Agar customer entry karna bhool jaye toh yahan se uska udhaar ya jama add karein.</p>
       <form id="khataManualForm"><div class="grid"><div><label>Customer Name</label><input id="khataManualName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataManualMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Entry Type</label><select id="khataManualType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataManualAmount" type="number" min="0.01" step="0.01" required></div></div><label>Details</label><input id="khataManualDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" style="margin-top:12px" type="submit">Save Khata Entry</button><div class="status" id="khataManualMsg" role="status"></div></form>
     </section>
+    <section class="panel"><h2>WhatsApp Udhaar Reminders (${reminderRows.length})</h2><p class="muted">Configured time par reminder due dikhega. WhatsApp khud open hoga; message tum check karke manually Send karoge. Send karne ke baad hi Mark Sent dabana.</p>
+      ${reminderRows.length?reminderRows.map(c=>{const balance=balanceByMobile.get(String(c.customer_mobile))||0,limit=Number(c.credit_limit??200),sentToday=String(c.last_reminder_sent_at||"").slice(0,10)===todayIndia,phone=reminderPhone(c.customer_mobile),nowTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()),due=nowTime>=String(c.reminder_time||"19:00").slice(0,5),text=reminderMessage(c);return '<div class="row"><div><b>'+adminKhataEscape(c.customer_name)+' · '+adminKhataMoney(balance)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · Limit '+adminKhataMoney(limit)+' · Reminder '+adminKhataEscape(String(c.reminder_time||"19:00").slice(0,5))+' IST · '+(balance>=limit?'Limit reached':due?'Reminder due':'Scheduled')+(sentToday?' · Sent today':'')+'</small></div><div class="actions"><button class="btn light tiny" type="button" data-khata-reminder-open="'+c.id+'" data-phone="'+phone+'" data-message="'+adminKhataEscape(text)+'">Open WhatsApp</button><button class="btn tiny" type="button" data-khata-mark-reminder="'+c.id+'" '+(sentToday?'disabled':'')+'>'+(sentToday?'Marked Sent':'Mark Sent')+'</button></div></div>';}).join(""):'<p class="muted">Abhi kisi approved customer ka outstanding udhaar nahi hai.</p>'}
+    </section>
     <section class="panel"><h2>Customer Ledger</h2><div class="bulk-product-list">${balances.length?balances.map(b=>'<div class="row"><div><b>'+adminKhataEscape(b.customer_name)+'</b><small>'+adminKhataEscape(b.customer_mobile)+'</small></div><b>'+adminKhataMoney(b.balance)+'</b></div>').join(""):'<p class="muted">Abhi koi outstanding balance nahi hai.</p>'}</div>
-      <h3>All Registered Accounts</h3>${customers.length?customers.map(c=>'<div class="row"><div><b>'+adminKhataEscape(c.customer_name)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · '+adminKhataEscape(c.status)+' · '+(c.last_login_at?'Last login '+adminKhataEscape(new Date(c.last_login_at).toLocaleDateString("en-IN")):'Never logged in')+'</small></div><div class="actions">'+(c.status==="approved"?'<button class="btn light tiny" data-khata-reset="'+c.id+'">Reset PIN</button>':'')+'</div></div>').join(""):'<p class="muted">Abhi koi account nahi hai.</p>'}
+      <h3>All Registered Accounts & Limit Controls</h3>${customers.length?customers.map(c=>'<div class="row" style="align-items:flex-start"><div style="min-width:180px"><b>'+adminKhataEscape(c.customer_name)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · '+adminKhataEscape(c.status)+' · Limit '+adminKhataMoney(c.credit_limit??200)+' · '+(c.last_login_at?'Last login '+adminKhataEscape(new Date(c.last_login_at).toLocaleDateString("en-IN")):'Never logged in')+'</small></div><div class="actions" style="flex-wrap:wrap"><input aria-label="Udhaari limit" type="number" min="0" max="100000" step="1" value="'+Number(c.credit_limit??200)+'" data-khata-limit-input="'+c.id+'" style="width:105px" '+(c.status!=="approved"?'disabled':'')+'><input aria-label="Reminder time" type="time" value="'+adminKhataEscape(String(c.reminder_time||"19:00").slice(0,5))+'" data-khata-time-input="'+c.id+'" '+(c.status!=="approved"?'disabled':'')+'><label class="hint"><input type="checkbox" data-khata-reminder-enabled="'+c.id+'" '+(c.reminder_enabled!==false?'checked':'')+' '+(c.status!=="approved"?'disabled':'')+'> Reminder ON</label>'+(c.status==="approved"?'<button class="btn gold tiny" data-khata-save-settings="'+c.id+'">Save Limit</button><button class="btn light tiny" data-khata-reset="'+c.id+'">Reset PIN</button>':'')+'</div></div>').join(""):'<p class="muted">Abhi koi account nahi hai.</p>'}
     </section>
     <div class="status" id="khataAdminMsg" role="status"></div>`;
   QRCode.toCanvas(document.getElementById("khataQrCanvas"),location.origin+"/?open=khata",{width:220,margin:2,color:{dark:"#173d32",light:"#ffffff"}}).catch(console.warn);
@@ -64,8 +76,24 @@ function renderAdminKhata() {
   document.querySelectorAll("[data-khata-customer]").forEach(button=>button.addEventListener("click",()=>reviewKhataCustomer(button.dataset.id,button.dataset.khataCustomer)));
   document.querySelectorAll("[data-khata-request]").forEach(button=>button.addEventListener("click",()=>reviewKhataRequest(button.dataset.id,button.dataset.khataRequest)));
   document.querySelectorAll("[data-khata-reset]").forEach(button=>button.addEventListener("click",()=>resetKhataPin(button.dataset.khataReset)));
+  document.querySelectorAll("[data-khata-save-settings]").forEach(button=>button.addEventListener("click",()=>saveKhataCustomerSettings(button.dataset.khataSaveSettings)));
+  document.querySelectorAll("[data-khata-reminder-open]").forEach(button=>button.addEventListener("click",()=>{const phone=button.dataset.phone||"",message=button.dataset.message||"";if(!phone){alert("Customer mobile number valid nahi hai.");return;}window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener");}));
+  document.querySelectorAll("[data-khata-mark-reminder]").forEach(button=>button.addEventListener("click",()=>markKhataReminderSent(button.dataset.khataMarkReminder)));
   document.getElementById("khataManualForm")?.addEventListener("submit",saveManualKhataEntry);
   document.getElementById("khataCreateCustomerForm")?.addEventListener("submit",createKhataCustomer);
+}
+async function saveKhataCustomerSettings(id) {
+  const limit=Number(document.querySelector('[data-khata-limit-input="'+id+'"]')?.value);
+  const time=document.querySelector('[data-khata-time-input="'+id+'"]')?.value||"19:00";
+  const enabled=!!document.querySelector('[data-khata-reminder-enabled="'+id+'"]')?.checked;
+  if(!Number.isFinite(limit)||limit<0||limit>100000){alert("Credit limit ₹0 se ₹1,00,000 ke beech rakhein.");return;}
+  try{await adminKhataCall("admin-update-customer-settings",{customer_id:id,credit_limit:limit,reminder_time:time,reminder_enabled:enabled});await loadAdminKhata();}
+  catch(e){alert(e.message||"Khata settings save nahi hui.");}
+}
+async function markKhataReminderSent(id) {
+  if(!confirm("Kya tumne WhatsApp par message manually Send kar diya hai?"))return;
+  try{await adminKhataCall("admin-mark-reminder-sent",{customer_id:id});await loadAdminKhata();}
+  catch(e){alert(e.message||"Reminder status save nahi hua.");}
 }
 async function createKhataCustomer(event) {
   event.preventDefault();
