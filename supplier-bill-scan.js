@@ -136,6 +136,20 @@ async function shareOriginal() {
     status("Is browser mein original file sharing supported nahi hai. Original file ko device Gallery/Files se WhatsApp par share karein.");
   }
 }
+async function shareArchivedOriginal(button) {
+  const url=button.dataset.url||"",name=button.dataset.fileName||"supplier-bill",mime=button.dataset.mime||"application/octet-stream";
+  if(!url)throw new Error("Original bill URL nahi mili.");
+  const response=await fetch(url);
+  if(!response.ok)throw new Error("Original bill download nahi ho paya.");
+  const file=new File([await response.blob()],name,{type:mime});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+    await navigator.share({title:"Original Supplier Bill",text:"Unchanged original supplier bill",files:[file]});
+    status("Original archived bill share sheet mein ready hai. WhatsApp select kar sakte hain.",true);
+  } else {
+    window.open(url,"_blank","noopener");
+    status("Share sheet supported nahi hai. Original file open ho gayi; browser download/share option se WhatsApp par bhejein.");
+  }
+}
 async function loadArchiveHistory() {
   const host=$("supplierBillArchiveHistory"); if(!host)return;
   host.textContent="Supplier Khata load ho rahe hain…";
@@ -158,7 +172,7 @@ async function loadArchiveHistory() {
         const url=signed?.signedUrl||"";
         const date=new Date(row.created_at).toLocaleString("en-IN");
         const isPdf=row.mime_type==="application/pdf";
-        return '<div class="panel" style="padding:11px;margin:8px 0;background:#fff"><div class="row" style="align-items:center;gap:8px"><div style="min-width:0;flex:1"><b>'+esc(row.original_file_name)+'</b><small style="display:block">'+(isPdf?"PDF":"Original photo")+' · '+esc(date)+'</small></div>'+(url?'<a class="btn light tiny" href="'+esc(url)+'" target="_blank" rel="noopener">View Original</a>':'<span class="muted">File unavailable</span>')+'</div></div>';
+        return '<div class="panel" style="padding:11px;margin:8px 0;background:#fff"><div class="row" style="align-items:center;gap:8px"><div style="min-width:0;flex:1"><b>'+esc(row.original_file_name)+'</b><small style="display:block">'+(isPdf?"PDF":"Original photo")+' · '+esc(date)+'</small></div>'+(url?'<div class="actions"><a class="btn light tiny" href="'+esc(url)+'" target="_blank" rel="noopener">View Original</a><button class="btn gold tiny" type="button" data-share-archived-bill="1" data-url="'+esc(url)+'" data-file-name="'+esc(row.original_file_name)+'" data-mime="'+esc(row.mime_type)+'">Share Original</button></div>':'<span class="muted">File unavailable</span>')+'</div></div>';
       }));
       return '<details class="panel" style="padding:13px;margin:10px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+esc(g.name)+'</b><span class="badge">'+g.bills.length+' bills</span></summary><div style="padding-top:10px">'+bills.join("")+'</div></details>';
     }));
@@ -181,5 +195,6 @@ if(root&&client){
   $("supplierBillArchiveSave").addEventListener("click",async()=>{try{await saveOriginalBill();}catch(error){status(error.message||"Original bill save nahi hua.");}});
   $("supplierBillShare").addEventListener("click",async()=>{try{await shareOriginal();}catch(error){if(error.name!=="AbortError")status(error.message||"Share fail hua.");}});
   $("supplierBillClear").addEventListener("click",()=>clearDraft());
+  $("supplierBillArchiveHistory").addEventListener("click",async event=>{const button=event.target.closest("[data-share-archived-bill]");if(!button)return;button.disabled=true;try{await shareArchivedOriginal(button);}catch(error){if(error.name!=="AbortError")status(error.message||"Archived bill share nahi hua.");}finally{button.disabled=false;}});
   window.loadSupplierScanWorkspace=async()=>{await loadSuppliers();await loadArchiveHistory();};
 }
