@@ -80,16 +80,22 @@ function khataRender() {
   const data=khataSnapshot||{}, customer=data.customer||{};
   const ledger=Array.isArray(data.ledger)?data.ledger:[];
   const requests=Array.isArray(data.requests)?data.requests:[];
+  const approvedBalance=Number(data.balance)||0;
+  const creditLimit=Number(customer.credit_limit??200);
+  const pendingReserved=Number(data.pending_reserved_amount)||0;
+  const availableCredit=Math.max(0,creditLimit-approvedBalance-pendingReserved);
+  const limitReached=availableCredit<=0;
   khataContent().innerHTML=`
     <div class="khata-card">
       <div class="khata-topline"><div><div class="khata-eyebrow">PERSONAL LEDGER</div><h3>Namaste, ${khataEscape(customer.customer_name||"Customer")}</h3><small>${khataEscape(customer.customer_mobile||"")}</small></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="khata-link" id="khataRefresh">Refresh</button><button type="button" class="khata-link" id="khataLogout">Logout</button></div></div>
       <div class="khata-balance"><small>Abhi ka baaki udhaar</small><strong>${khataMoney(data.balance)}</strong><span>Sirf aapka personal hisaab</span></div>
+      <div class="khata-limit-note" style="margin:10px 0;padding:12px;border:1px solid #e5e0d4;border-radius:12px;background:#faf9f5"><b>Udhaari limit: ${khataMoney(creditLimit)}</b><p style="margin:5px 0 0">Approved baki: ${khataMoney(approvedBalance)} · Pending request: ${khataMoney(pendingReserved)} · Available: <strong>${khataMoney(availableCredit)}</strong></p>${limitReached?'<p class="status" style="margin:8px 0 0">Aapki udhaari limit poori ho gayi hai. Pehle purana balance jama karein, phir nayi request bhej sakenge.</p>':''}</div>
       <form id="khataRequestForm">
         <h3>Naya Udhaar Jodein</h3>
         <div class="khata-amount-chips">${[10,20,50,100].map(n=>'<button type="button" data-khata-amount="'+n+'">₹'+n+'</button>').join("")}</div>
         <label for="khataAmount">Amount (₹)</label><input id="khataAmount" type="number" min="1" max="10000" step="0.01" required placeholder="Amount enter karein">
         <label for="khataDescription">Kis cheez ka? (optional)</label><input id="khataDescription" maxlength="160" placeholder="Samaan / Other">
-        <button class="add-cart" type="submit" style="width:100%;margin-top:12px" >＋ Request bhejein</button>
+        <button class="add-cart" type="submit" style="width:100%;margin-top:12px"  ${limitReached?"disabled":""}>${limitReached?"Limit poori ho gayi":"＋ Request bhejein"}</button>
         <div class="status" id="khataRequestMsg" role="status"></div>
       </form>
       <h3>Recent Hisaab</h3>
@@ -108,6 +114,8 @@ async function khataSubmitRequest(event) {
   const amount=Number(document.getElementById("khataAmount").value);
   const description=document.getElementById("khataDescription").value.trim()||"Customer self-entry";
   if(!Number.isFinite(amount)||amount<=0||amount>10000){document.getElementById("khataRequestMsg").textContent="₹1 se ₹10,000 ke beech amount enter karein.";return;}
+  const customer=khataSnapshot?.customer||{}, approvedBalance=Number(khataSnapshot?.balance)||0, pendingReserved=Number(khataSnapshot?.pending_reserved_amount)||0, available=Math.max(0,Number(customer.credit_limit??200)-approvedBalance-pendingReserved);
+  if(amount>available){document.getElementById("khataRequestMsg").textContent="Aapki available udhaari limit "+khataMoney(available)+" hai. Isse kam ya barabar amount enter karein.";return;}
   khataBusy=true;
   const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Submitting…";
   try {
