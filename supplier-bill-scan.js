@@ -26,11 +26,11 @@ async function currentAdmin() {
 }
 async function loadSuppliers(preselectName="") {
   const select=$("supplierBillSupplierSelect");
-  const {data,error}=await client.from("store_suppliers").select("id,supplier_name").order("supplier_name");
+  const {data,error}=await client.from("store_suppliers").select("id,name").order("supplier_name");
   if(error) throw error;
   suppliers=data||[];
-  const match=suppliers.find(s=>norm(s.supplier_name)===norm(preselectName));
-  select.innerHTML='<option value="">Supplier select karein…</option>'+suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.supplier_name)+'</option>').join("");
+  const match=suppliers.find(s=>norm(s.name)===norm(preselectName));
+  select.innerHTML='<option value="">Supplier select karein…</option>'+suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
   if(match) select.value=match.id;
   return match||null;
 }
@@ -83,19 +83,19 @@ async function createSupplier() {
   setBusy(true);
   try {
     const userId=await currentAdmin();
-    const {data,error}=await client.from("store_suppliers").insert({supplier_name:name,created_by:userId}).select("id,supplier_name").single();
+    const {data,error}=await client.from("store_suppliers").insert({name,created_by:userId}).select("id,name").single();
     if(error){
       if(error.code==="23505"){
         await loadSuppliers(name);
-        const existing=suppliers.find(s=>norm(s.supplier_name)===norm(name));
+        const existing=suppliers.find(s=>norm(s.name)===norm(name));
         if(existing){$("supplierBillSupplierSelect").value=existing.id;$("supplierBillNewSupplierName").value="";status("Ye supplier pehle se hai. Wahi Khata select kar diya.",true);return;}
       }
       throw error;
     }
-    await loadSuppliers(data.supplier_name);
+    await loadSuppliers(data.name);
     $("supplierBillSupplierSelect").value=data.id;
     $("supplierBillNewSupplierName").value="";
-    status(data.supplier_name+" ka Supplier Khata ban gaya. Ab original bill save karein.",true);
+    status(data.name+" ka Supplier Khata ban gaya. Ab original bill save karein.",true);
   } finally {setBusy(false);}
 }
 async function saveOriginalBill() {
@@ -141,12 +141,12 @@ async function loadArchiveHistory() {
   host.textContent="Supplier Khata load ho rahe hain…";
   try {
     const {data,error}=await client.from("store_supplier_bill_scans")
-      .select("id,supplier_id,supplier_name,storage_path,original_file_name,mime_type,created_at,supplier:store_suppliers(id,supplier_name)")
+      .select("id,supplier_id,supplier_name,storage_path,original_file_name,mime_type,created_at,supplier:store_suppliers(id,name)")
       .order("created_at",{ascending:false}).limit(500);
     if(error) throw error;
     const groups=new Map();
     (data||[]).forEach(row=>{
-      const supplierName=row.supplier?.supplier_name||row.supplier_name||"Unassigned supplier";
+      const supplierName=row.supplier?.name||row.supplier_name||"Unassigned supplier";
       const key=row.supplier_id||("legacy:"+norm(supplierName));
       if(!groups.has(key)) groups.set(key,{name:supplierName,bills:[]});
       groups.get(key).bills.push(row);
