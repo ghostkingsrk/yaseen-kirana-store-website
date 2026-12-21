@@ -320,3 +320,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Applied Supabase migration `supplier_bill_scan_archive` and committed matching file `20261221190000_supplier_bill_scan_archive.sql`. Storage and table access are limited to authenticated Admin users; no public bill URLs.
 - Added Edge Function `supplier-bill-name` (ACTIVE v1, `verify_jwt=false` with explicit Supabase user + `store_admin_users` validation) using the existing `GEMINI_API_KEY` secret. The function receives only the selected image for supplier-name recognition; original image upload is a separate authenticated Storage operation.
 - Scan/archive does not write inventory purchases, stock, supplier balance or cashbook. Existing purchase accounting RPC remains untouched. Live AI recognition with a real bill, mobile camera/share, Cloudflare deployment and website CI are still pending verification.
+
+
+## 2026-12-21 continuation — Customer hero and campaign banner polish
+- Website commit `2c9503d15365440a1d65d358225f432396b28d4e` adds a presentation-only premium finish to the existing Customer home hero and dynamic campaign banners: layered forest-green/gold background, decorative depth, clearer mobile typography, image treatment, campaign-card elevation and restrained desktop hover.
+- Existing hero/banner data, Admin-managed campaign content, rendering, click behavior, search, cart, checkout, orders and backend contracts are unchanged. No new assets or dependencies were added; reduced-motion preferences are respected.
+- Website CI and live Cloudflare deployment are pending verification for this commit. Physical mobile/browser appearance remains unverified.
+- Next UI batch: continue the existing Admin Website high-use screen consistency pass, then return to remaining Customer storefront sections. Native APK visual work remains a separate phase.
