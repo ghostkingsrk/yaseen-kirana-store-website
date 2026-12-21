@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
       "Do not return the buyer, delivery address, customer, GSTIN holder if it is clearly the buyer, or Yaseen Kirana Store unless it is actually the issuer.",
       "Read English or Hindi/Devanagari. Preserve the supplier's printed spelling as closely as possible.",
       "If multiple business names appear and the issuer cannot be determined confidently, return an empty supplier_name.",
-      "Return strict JSON only: {\\"supplier_name\\":\\"...\\",\\"confidence\\":0.0}. No other fields or explanation.",
+      "Return strict JSON only with exactly two keys: supplier_name (string) and confidence (number). No other fields or explanation.",
     ].join("\\n");
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", {
       method: "POST",
