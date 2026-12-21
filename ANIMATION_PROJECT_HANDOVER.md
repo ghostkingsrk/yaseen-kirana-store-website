@@ -192,3 +192,12 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website CI run 187 passed for global assistant wiring and JavaScript syntax checks; run 188 passed for feedback reply workflow; run 189 passed for the final confirmation guard change; run 190 passed after adding a guard against AI-invented store statistics.
 - Native Android Build 973 passed on `ghostkingsrk/Yaseen-Kirana-Store-Native` main at `fc5707f22db6ab16a695183989757349cddceb8b`; both signed APK artifacts were generated (26,705,575 bytes combined). This CI result does not replace physical-device testing.
 - Still pending: authenticated live provider test using the Admin session, physical-device/browser voice test, confirmation that the Cloudflare deployment has picked up the new Admin Website source, and systematic parity implementation for additional Admin operations. Do not claim end-to-end completion until those checks pass.
+
+## 2026-12-21 continuation — Customer category and search polish
+- Website main source head before this batch: `97b5a6ea450041efb6068842ce84c947c4a89733`.
+- Customer Website commit `0427c0a095faa0c127e92aced88eb943b9faeed7` updates only the final customer storefront stylesheet in `index.html`: category navigation cards receive a restrained cream/gold finish, the existing “All Categories” back control gets clearer hierarchy, and the existing search-results panel/header receives a subtle entrance and improved count styling. Existing category/search/cart/product data and event logic are unchanged.
+- Reduced-motion behavior is explicitly respected. No new dependency, backend contract, Supabase schema, order/payment behavior, or upload flow was changed.
+- Website workflow run 268 (`50717886912`) was queued when this handover note was written; do not mark the commit CI-passed until the run completes successfully.
+- Cloudflare live deployment and visual browser/device verification remain unconfirmed.
+- Project status correction: JARVIS/voice assistant is **removed from the Yaseen Kirana Store project** per the user's latest explicit correction. Historical JARVIS implementation notes above are archival only and must not be treated as current functionality or resumed without fresh explicit approval.
+- Next: continue customer storefront visual refinement in small batches, then Admin Website UI; Native APK UI remains a separate phase. Preserve main-only workflow and inspect existing code before edits.
