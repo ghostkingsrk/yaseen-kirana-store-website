@@ -129,6 +129,28 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, customers: customers || [], requests: requests || [] }, 200, origin);
     }
 
+    if (action === "admin-create-customer") {
+      const adminId = await requireAdmin(req);
+      const name = String(body.customer_name || "").trim();
+      const mobile = normalizeMobile(body.customer_mobile);
+      const pin = String(body.pin || "");
+      if (name.length < 2 || name.length > 120 || !/^\\d{10}$/.test(mobile) || !/^\\d{6}$/.test(pin)) {
+        return reply({ error: "Customer name, 10-digit mobile aur 6-digit PIN check karein." }, 400, origin);
+      }
+      const { data: registration, error: registrationError } = await db.rpc("service_customer_khata_register", {
+        p_customer_name: name, p_customer_mobile: mobile, p_pin: pin,
+      });
+      if (registrationError) throw registrationError;
+      if (!registration?.ok) return reply(registration, 200, origin);
+      const { data: customer, error: customerError } = await db.from("store_debtor_customer_accounts")
+        .update({ status: "approved", approved_by: adminId, approved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("customer_mobile", mobile).eq("status", "pending")
+        .select("id,customer_name,customer_mobile,status").maybeSingle();
+      if (customerError) throw customerError;
+      if (!customer) throw new Error("Customer account create hua, lekin approval confirm nahi hua. Refresh karke account check karein.");
+      return reply({ ok: true, customer }, 200, origin);
+    }
+
     if (action === "admin-customer-status") {
       const adminId = await requireAdmin(req);
       if (!validUuid(body.customer_id) || !["approved", "rejected"].includes(String(body.status))) {
