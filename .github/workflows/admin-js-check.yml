@@ -37,6 +37,9 @@ jobs:
           const bill = fs.readFileSync('bill.html', 'utf8');
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
           const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
+          const khata = fs.readFileSync('customer-khata.js', 'utf8');
+          const adminKhata = fs.readFileSync('admin-khata.js', 'utf8');
+          const khataFunction = fs.readFileSync('supabase/functions/customer-khata/index.ts', 'utf8');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
             ['admin product brand field', admin, 'name="brand"'],
@@ -126,7 +129,7 @@ jobs:
             checked++;
           }
           }
-          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js'];
+          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'admin-khata.js'];
           for (const file of localModules) {
             if (!fs.existsSync(file)) continue;
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
