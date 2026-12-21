@@ -401,6 +401,13 @@ select:focus, textarea:focus {
 #adminOrderQuickFilters #applyAdminOrderFilters{min-height:42px;padding-inline:18px;box-shadow:0 4px 10px rgba(23,61,50,.12)}
 #adminOrderQuickFilters #clearAdminOrderFilters{min-height:38px}
 #adminOrderFilterCount{margin-left:auto;padding:7px 11px;border:1px solid #dce8dc;border-radius:999px;background:#edf5ed;color:#315c3d!important;font-weight:700}
+/* Subtle feedback while configuring and applying order filters. */
+#adminOrderQuickFilters{transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+#adminOrderQuickFilters:focus-within{border-color:#c9a96e;box-shadow:0 0 0 3px rgba(201,169,110,.11)}
+#adminOrderFilterCount{transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+#adminOrderQuickFilters #applyAdminOrderFilters:active{transform:scale(.975)}
+@media(prefers-reduced-motion:reduce){#adminOrderQuickFilters,#adminOrderFilterCount{transition:none!important}#adminOrderQuickFilters #applyAdminOrderFilters:active{transform:none}}
+
 #ordersList{display:grid;gap:11px;margin-top:14px}
 #ordersList>[data-order-id]{border:1px solid #e7e1d6;border-radius:17px;background:linear-gradient(145deg,#fff,#fff 70%,#faf9f4);box-shadow:0 6px 17px rgba(23,61,50,.045);overflow:hidden}
 #ordersList>[data-order-id]:focus-within{border-color:rgba(201,169,110,.8);box-shadow:0 0 0 3px rgba(201,169,110,.12),0 8px 20px rgba(23,61,50,.06)}
