@@ -42,6 +42,9 @@ function renderAdminKhata() {
       <div class="stat">Total Customer Bakaya<strong>${adminKhataMoney(balances.reduce((s,x)=>s+(Number(x.balance)||0),0))}</strong></div>
     </div>
     <section class="panel"><h2>Common Customer QR</h2><p class="muted">Is ek QR ko dukaan par lagayein. Scan karne par Customer Page ka Mera Khata khulega.</p><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><canvas id="khataQrCanvas" width="220" height="220" style="width:190px;height:190px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:12px"></canvas><div><b>Yaseen Kirana Store · Mera Khata</b><p class="hint">QR URL: ${adminKhataEscape(location.origin+"/?open=khata")}</p><div class="actions"><button class="btn gold" type="button" id="khataQrPrint">Print QR</button><button class="btn light" type="button" id="khataQrCopy">Copy Link</button></div></div></div></section>
+    <section class="panel"><h2>Create Customer Khata</h2><p class="muted">Admin yahin se account bana sakta hai. Customer scan karega toh isi mobile + PIN se isi account mein login karega; duplicate account create nahi hoga.</p>
+      <form id="khataCreateCustomerForm"><div class="grid"><div><label>Customer Name</label><input id="khataCreateName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataCreateMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Initial 6-digit PIN</label><input id="khataCreatePin" type="password" required inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password"></div></div><button class="btn gold" type="submit">Create Approved Khata</button><div class="status" id="khataCreateMsg" role="status"></div></form>
+    </section>
     <section class="panel"><h2>Pending Customer Registrations (${pendingCustomers.length})</h2><p class="muted">Customer ka naam/mobile check karke dukaan par identity confirm karne ke baad hi approve karein.</p>
       ${pendingCustomers.length?pendingCustomers.map(c=>'<div class="row"><div><b>'+adminKhataEscape(c.customer_name)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · '+adminKhataEscape(new Date(c.created_at).toLocaleString("en-IN"))+'</small></div><div class="actions"><button class="btn tiny" data-khata-customer="approved" data-id="'+c.id+'">Approve</button><button class="btn danger tiny" data-khata-customer="rejected" data-id="'+c.id+'">Reject</button></div></div>').join(""):'<p class="muted">Koi pending registration nahi hai.</p>'}
     </section>
@@ -62,6 +65,26 @@ function renderAdminKhata() {
   document.querySelectorAll("[data-khata-request]").forEach(button=>button.addEventListener("click",()=>reviewKhataRequest(button.dataset.id,button.dataset.khataRequest)));
   document.querySelectorAll("[data-khata-reset]").forEach(button=>button.addEventListener("click",()=>resetKhataPin(button.dataset.khataReset)));
   document.getElementById("khataManualForm")?.addEventListener("submit",saveManualKhataEntry);
+  document.getElementById("khataCreateCustomerForm")?.addEventListener("submit",createKhataCustomer);
+}
+async function createKhataCustomer(event) {
+  event.preventDefault();
+  const form=event.currentTarget;
+  const name=document.getElementById("khataCreateName").value.trim();
+  const mobile=document.getElementById("khataCreateMobile").value.replace(/\\D/g,"");
+  const pin=document.getElementById("khataCreatePin").value;
+  const status=document.getElementById("khataCreateMsg");
+  const button=form.querySelector('button[type="submit"]');
+  if(name.length<2||mobile.length!==10||!/^\\d{6}$/.test(pin)){status.textContent="Naam, 10-digit mobile aur 6-digit PIN check karein.";return;}
+  button.disabled=true;button.textContent="Creating…";
+  try {
+    const result=await adminKhataCall("admin-create-customer",{customer_name:name,customer_mobile:mobile,pin});
+    if(!result.ok)throw new Error(result.error||"Is mobile ka Khata pehle se hai. Existing account ko dobara create na karein.");
+    status.textContent="Khata create aur approve ho gaya. Customer isi mobile aur PIN se QR scan karke login karega.";
+    form.reset();
+    await loadAdminKhata();
+  } catch(error) {status.textContent=error.message||"Customer Khata create nahi hua.";}
+  finally {button.disabled=false;button.textContent="Create Approved Khata";}
 }
 async function reviewKhataCustomer(id,status) {
   if(!confirm(status==="approved"?"Customer identity verify kar li? Khata approve karein?":"Is customer registration ko reject karein?"))return;
