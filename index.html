@@ -893,13 +893,21 @@ section { scroll-margin-top: 86px; }
 }
 </style>
 <style id="ystore-home-option-picker-batch-4">
-.home-option-picker{display:grid;gap:7px;margin-top:10px;padding:9px;border:1px solid #e4e9df;border-radius:11px;background:linear-gradient(145deg,#fbfcf8,#f2f7f0)}
-.home-option-picker>label{font-size:10px;font-weight:800;letter-spacing:.03em;color:#52634f}
-.home-option-picker select,.home-custom-weight input{width:100%;min-width:0;padding:10px;border:1px solid #d9e2d5;border-radius:8px;background:#fff;color:#243b2d;font:600 12px Arial;outline-color:var(--green)}
-.home-custom-weight{display:grid;gap:4px}.home-custom-weight small{font-size:9px;color:#697768}
-.home-option-picker .add-cart{margin:0;padding:10px 7px;font-size:11px}
-@media(max-width:380px){.home-option-picker{padding:7px}.home-option-picker select,.home-custom-weight input{padding:9px;font-size:11px}.home-option-picker .add-cart{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.home-option-picker *{transition:none!important}}
+/* Premium, compact pack selector: keeps the existing home-card selection and cart logic intact. */
+.home-option-picker{display:grid;gap:9px;margin-top:10px;padding:11px;border:1px solid color-mix(in srgb,var(--green,#173d32) 14%,var(--gold,#c9a96e) 25%);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--card-bg,#fff) 96%,var(--gold,#c9a96e) 4%),color-mix(in srgb,var(--green,#173d32) 5%,var(--paper,#f7f5ef)));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 5px 14px rgba(23,61,50,.055);transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.home-option-picker>label{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:850;letter-spacing:.045em;color:var(--green,#173d32)}
+.home-option-picker>label:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--gold,#c9a96e);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold,#c9a96e) 17%,transparent)}
+.home-option-picker select,.home-custom-weight input{width:100%;min-width:0;min-height:41px;padding:10px 11px;border:1px solid color-mix(in srgb,var(--green,#173d32) 17%,#fff);border-radius:10px;background:var(--card-bg,#fff);color:var(--ink,#243b2d);font:650 12px Arial;outline:0;box-shadow:0 1px 3px rgba(23,61,50,.035);transition:border-color .18s ease,box-shadow .18s ease}
+.home-option-picker select:focus-visible,.home-custom-weight input:focus-visible{border-color:var(--gold,#c9a96e);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold,#c9a96e) 23%,transparent)}
+.home-custom-weight{display:grid;gap:6px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--green,#173d32) 17%,transparent)}
+.home-custom-weight small{font-size:9px;line-height:1.45;color:var(--muted,#697768)}
+.home-option-picker .add-cart{min-height:42px;margin:0;padding:10px 8px;border:1px solid color-mix(in srgb,var(--gold,#c9a96e) 48%,var(--green,#173d32));border-radius:var(--theme-button-radius,10px);background:linear-gradient(135deg,var(--green,#173d32),#285a45);color:#fff;font-size:11px;font-weight:850;letter-spacing:.01em;box-shadow:0 4px 10px rgba(23,61,50,.13);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+@media(hover:hover) and (pointer:fine){.home-option-picker:hover{border-color:color-mix(in srgb,var(--gold,#c9a96e) 65%,var(--green,#173d32));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 18px rgba(23,61,50,.09)}.home-option-picker .add-cart:hover{transform:translateY(-1px);box-shadow:0 7px 15px rgba(23,61,50,.19);filter:brightness(1.04)}}
+.home-option-picker .add-cart:active{transform:scale(.985)}
+body[data-theme-mode="dark"] .home-option-picker{background:linear-gradient(145deg,#2d3931,#26332b);border-color:#526157;box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+body[data-theme-mode="dark"] .home-option-picker select,body[data-theme-mode="dark"] .home-custom-weight input{background:#202923;color:#f4f4ee;border-color:#526157}
+@media(max-width:380px){.home-option-picker{gap:8px;padding:8px;border-radius:12px}.home-option-picker select,.home-custom-weight input{min-height:39px;padding:9px;font-size:11px}.home-option-picker .add-cart{min-height:40px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.home-option-picker,.home-option-picker *{transition:none!important}.home-option-picker .add-cart:active{transform:none}}
 </style>
 
 <style id="ystore-detail-cart-checkout-polish-batch-4">
