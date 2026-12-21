@@ -77,7 +77,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_reset_pin(p_customer_id
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$;
+AS $function$
 begin
   if not exists(select 1 from public.store_admin_users where user_id=p_admin_user_id) then raise exception 'Admin access required.'; end if;
   if coalesce(p_new_pin,'') !~ '^[0-9]{6}$' then raise exception 'PIN exactly 6 digits ka hona chahiye.'; end if;
