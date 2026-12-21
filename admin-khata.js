@@ -170,4 +170,4 @@ async function saveManualKhataEntry(event) {
   }catch(e){status.textContent=e.message||"Khata entry save nahi hui.";}
   finally{button.disabled=false;button.textContent="Save Khata Entry";}
 }
-document.querySelectorAll('[data-tab="khata"]').forEach(button=>button.addEventListener("click",()=>loadAdminKhata()));
+window.loadAdminKhata=loadAdminKhata;
