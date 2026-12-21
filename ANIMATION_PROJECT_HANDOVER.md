@@ -255,3 +255,9 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Live Worker deployment and real-device/browser scroll QA remain unconfirmed.
 
 - Follow-up Customer Website commit `19d40eff6e39f3db081c76b32c225ebb83a11ff6` and refinement `0946f7fc98692dabf40d8c6d65b216f9254290e2`: 30-second notification polling no longer clears/rebuilds the notification panel for identical data; changed notifications preserve the same visible notification by stable ID. Product scroll anchoring also uses stable product IDs. Workflow run 277 (`50727917130`) passed all storefront/Admin syntax and feature-control checks.
+
+
+## 2026-12-21 continuation — Admin Website order-filter interaction polish
+- Added subtle focus-within highlight and reduced-motion-aware transitions to the existing Quick Order Filters panel, filter-count pill, and Apply button press state. Improves clarity while selecting/applying status filters without changing filter logic or order rendering.
+- Existing Order Status + Payment Status filters, explicit Apply/Clear behavior, filter count, order card data and order update workflows remain unchanged. No Supabase/API changes.
+- Website syntax/feature CI pending; live Worker deployment and browser QA remain unconfirmed.
