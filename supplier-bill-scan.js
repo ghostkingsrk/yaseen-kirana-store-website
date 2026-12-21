@@ -151,8 +151,10 @@ async function signedBill(row){
 }
 async function viewBill(id){
   const row=bills.find(b=>b.id===id);if(!row)return;
-  try{const url=await signedBill(row);window.open(url,"_blank","noopener");}
-  catch(error){status(error.message||"Original bill open nahi hua.");}
+  const tab=window.open("about:blank","_blank");
+  if(!tab){status("Browser ne new tab block kiya. Popup allow karke dobara View Original dabayein.");return;}
+  try{const url=await signedBill(row);tab.location.href=url;}
+  catch(error){tab.close();status(error.message||"Original bill open nahi hua.");}
 }
 async function shareArchivedBill(id){
   const row=bills.find(b=>b.id===id);if(!row)return;
