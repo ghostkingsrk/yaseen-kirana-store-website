@@ -283,3 +283,7 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Security: PIN hashes use pgcrypto bcrypt; session tokens are random and only SHA-256 hashes are stored; session and request tables have RLS enabled and no direct customer table grants; admin review uses a service-only SQL function that validates the Admin ID.
 - Website syntax workflow passed on the Khata modules (run #290). Edge Function type-check passed (run #35). Cloudflare live deployment and real customer/admin browser testing are still pending.
 - Native Customer and Admin APK integration is in progress; do not mark the feature complete until both signed release builds pass and device QA is done.
+
+- Follow-up migrations: `20261221140000_customer_khata_foreign_key_indexes.sql` (new FK indexes) and `20261221150000_customer_khata_table_lockdown.sql` (revokes direct anon/authenticated table access; customer/Admin data flows only through the server-side Edge Function).
+- Post-lockdown privilege verification: all three Khata tables have RLS enabled and no SELECT privilege for `anon` or `authenticated`. Supabase security checks show no new Khata-related SECURITY DEFINER exposure warnings.
+- Website CI: Khata feature assertion + module syntax workflow run #291 passed; migration/lockdown follow-up checks #292 and #293 passed.
