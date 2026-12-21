@@ -209,3 +209,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website workflow run 269 (`50717966877`) completed successfully for this Admin commit; the `syntax-check` job passed.
 - Project status correction remains: JARVIS/voice assistant is removed; historical notes above are archival only.
 - Live Cloudflare deployment and real browser/device visual QA remain unconfirmed.
+
+## 2026-12-21 continuation — Admin Products and Inventory visual pass
+- Admin Website commit `37c60ffca1bbba651044d279df2f4fac8c8d83df` adds a dedicated style block in `admin/index.html` for the existing Saved Products rows and Inventory & Low Stock alert rows. Product names/metadata have clearer hierarchy; existing Edit, Show/Hide and Delete controls remain in place with a mobile three-action layout. Inventory alerts now have a clearer alert edge, stock-state pills (using the existing OUT OF STOCK / LOW STOCK markup), and a consistent Manage action.
+- This is CSS-only. Product rendering, filtering, stock calculations, threshold save, database calls and click handlers are unchanged.
+- Orders were inspected before editing: existing order cards, packing checkboxes, checked-state styling and reduced-motion behavior were already present. No duplicate order-card UI or order workflow was introduced in this batch.
+- Website workflow run 270 (`50718259211`) targets commit `37c60ffca1bbba651044d279df2f4fac8c8d83df`; verify its final result before marking this batch CI-passed.
+- Live Worker deployment and actual phone/browser visual QA remain unconfirmed.
