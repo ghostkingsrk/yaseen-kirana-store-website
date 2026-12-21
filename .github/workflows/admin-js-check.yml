@@ -75,6 +75,14 @@ jobs:
             ['WhatsApp order RPC', admin, "admin_create_whatsapp_order"],
             ['festival save RPC', admin, "admin_save_store_festival_campaign"],
             ['photo search function', customer, "store-photo-search"],
+            ['customer Mera Khata shortcut', customer, 'id="openKhataBtn"'],
+            ['customer Khata panel', customer, 'id="khataPanel"'],
+            ['customer PIN login module', khata, 'khataCall("login"'],
+            ['customer self-entry approval request', khata, 'khataCall("submit-request"'],
+            ['Admin Khata Management tab', admin, 'data-tab="khata"'],
+            ['Admin Khata approval workflow', adminKhata, 'admin-review-request'],
+            ['Khata PIN login backend', khataFunction, 'service_customer_khata_login'],
+            ['Khata session tokens hashed server-side', khataFunction, 'sha256Hex'],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
           if (bill.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Bill page must not use phone-only order lookup.');
