@@ -81,6 +81,21 @@ header{position:sticky;top:0;z-index:30;background:rgba(23,61,50,.95);border-bot
 .photo-preview{box-shadow:0 6px 16px rgba(23,61,50,.08),inset 0 1px 0 #fff}
 @media(max-width:600px){header{position:sticky;top:0;z-index:30}.login{margin:28px auto}.stats .stat{min-width:0}}
 
+
+/* 2026-12-21 Admin interaction polish — visual-only, existing controls retained. */
+.tabs{scrollbar-width:thin;scrollbar-color:rgba(23,61,50,.28) transparent}
+.tabs .active{background:linear-gradient(135deg,#d8bd83 0%,#c9a96e 58%,#b9914f 100%);color:#17271f;border:1px solid rgba(117,83,35,.22);box-shadow:0 4px 12px rgba(104,75,29,.16),inset 0 1px 0 rgba(255,255,255,.52)}
+.tabs button:not(.active){border:1px solid transparent}
+.tabs button:not(.active):hover{border-color:rgba(23,61,50,.12);background:#edf3ec;color:var(--g)}
+.dashboard-quick-link{border:1px solid rgba(23,61,50,.09);transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .2s ease,border-color .2s ease,background .2s ease}
+.dashboard-quick-link:hover{border-color:rgba(201,169,110,.75);background:linear-gradient(145deg,#fff,#f4f0e5);box-shadow:0 12px 25px rgba(23,61,50,.12),inset 0 1px 0 #fff;transform:translateY(-3px)}
+.stat-link{cursor:pointer;text-align:left;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.stat-link:hover{border-color:rgba(201,169,110,.72);box-shadow:0 11px 24px rgba(23,61,50,.12);transform:translateY(-2px)}
+.btn:disabled,.btn[disabled]{opacity:.52;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.btn:focus-visible,.tabs button:focus-visible,.dashboard-quick-link:focus-visible,.stat-link:focus-visible{outline:3px solid rgba(201,169,110,.9);outline-offset:3px}
+.tab>h2:first-child{padding-bottom:10px;border-bottom:1px solid rgba(201,169,110,.42)}
+@media(max-width:600px){.tabs{gap:6px;margin:12px -2px 15px;padding:5px;overscroll-behavior-x:contain}.tabs button{padding:10px 12px;min-height:40px}.dashboard-quick-link{min-height:82px}.stat-link{min-height:96px}}
+@media(prefers-reduced-motion:reduce){.dashboard-quick-link,.stat-link,.tabs button{transition:none!important}.dashboard-quick-link:hover,.stat-link:hover{transform:none!important}}
 </style>
 <style>
 /* Theme Studio customer preview polish */
