@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
       "If multiple business names appear and the issuer cannot be determined confidently, return an empty supplier_name.",
       "Return strict JSON only with exactly two keys: supplier_name (string) and confidence (number). No other fields or explanation.",
     ].join("\\n");
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
