@@ -194,6 +194,118 @@ header{background:rgba(23,61,50,.94);border-bottom:1px solid rgba(255,255,255,.1
 @media(max-width:650px){header{padding:12px 14px}.brand{font-size:22px}.header-note{font-size:10px}.cart-open{padding:8px 9px}}
 @media(prefers-reduced-motion:reduce){header,.orders-shortcut,.location-banner{transition:none!important}}
 
+
+
+/* Premium storefront hero and campaign banner finish — visual-only. */
+#hero{
+  isolation:isolate;
+  min-height:232px;
+  border:1px solid rgba(201,169,110,.28);
+  box-shadow:0 12px 30px rgba(23,61,50,.12),inset 0 1px 0 rgba(255,255,255,.12);
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(201,169,110,.24),transparent 34%),
+    radial-gradient(ellipse at 8% 100%,rgba(94,139,103,.28),transparent 42%),
+    linear-gradient(118deg,#102f27 0%,#173d32 52%,#35654c 100%);
+}
+#hero::before{
+  content:"";
+  position:absolute;
+  width:260px;
+  height:260px;
+  right:-72px;
+  top:-118px;
+  border:1px solid rgba(238,218,174,.22);
+  border-radius:50%;
+  box-shadow:0 0 0 24px rgba(238,218,174,.035),0 0 0 52px rgba(238,218,174,.025);
+  pointer-events:none;
+}
+#hero::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(112deg,rgba(255,255,255,.055),transparent 42%,rgba(255,255,255,.025));
+  pointer-events:none;
+}
+#hero .hero-copy{
+  padding:clamp(22px,4vw,38px);
+  max-width:690px;
+}
+#hero .hero-copy small{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 10px;
+  border:1px solid rgba(220,196,143,.34);
+  border-radius:999px;
+  background:rgba(255,255,255,.075);
+  color:#e5c98f;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:1.7px;
+  backdrop-filter:blur(8px);
+}
+#hero .hero-copy h1{
+  max-width:620px;
+  margin:15px 0 11px;
+  font-size:clamp(30px,5.5vw,48px);
+  letter-spacing:-.025em;
+  text-wrap:balance;
+  text-shadow:0 2px 18px rgba(0,0,0,.12);
+}
+#hero .hero-copy p{
+  max-width:480px;
+  color:rgba(245,247,239,.86);
+  font-size:clamp(12px,1.6vw,14px);
+}
+#hero img{
+  width:46%;
+  opacity:.9;
+  object-position:center;
+  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.28) 17%,#000 48%);
+}
+.banner-strip{
+  gap:14px;
+  padding:2px 16px 13px;
+  scrollbar-width:thin;
+  scrollbar-color:#c9b88f transparent;
+}
+.banner{
+  min-height:126px;
+  border:1px solid rgba(201,169,110,.28);
+  box-shadow:0 7px 20px rgba(23,61,50,.09);
+  background:linear-gradient(112deg,#173d32,#55745a);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.banner::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  background:linear-gradient(100deg,rgba(13,39,31,.76),rgba(13,39,31,.24) 72%,rgba(13,39,31,.08));
+  pointer-events:none;
+}
+.banner img{opacity:.56;transition:transform .45s ease,opacity .25s ease}
+.banner div{max-width:82%;text-shadow:0 1px 12px rgba(0,0,0,.22)}
+.banner b{display:block;font-size:clamp(19px,3vw,23px);line-height:1.2}
+.banner p{max-width:420px;line-height:1.55;color:rgba(255,255,255,.88)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .banner:hover{transform:translateY(-3px);border-color:rgba(201,169,110,.62);box-shadow:0 13px 26px rgba(23,61,50,.14)}
+  .banner:hover img{transform:scale(1.035);opacity:.68}
+}
+@media(max-width:600px){
+  #hero{min-height:218px;border-radius:17px}
+  #hero .hero-copy{padding:22px 19px}
+  #hero .hero-copy h1{max-width:310px;font-size:clamp(29px,8vw,36px);line-height:1.12}
+  #hero .hero-copy p{max-width:270px;font-size:12px;line-height:1.55}
+  #hero img{width:58%;opacity:.64;mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.2) 24%,#000 72%)}
+  .banner{flex-basis:min(88%,440px);min-height:118px;padding:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .banner,.banner img{transition:none!important}
+  .banner:hover{transform:none!important}
+}
+
 </style>
 <style>
 #khataPanel .orders-box{max-width:560px}.khata-card{background:#fff;border:1px solid #e9e2d6;border-radius:16px;padding:16px;color:#20251f}.khata-eyebrow{font-size:10px;letter-spacing:1.7px;color:#a17c3f;font-weight:800}.khata-card h3{font:600 19px Georgia,serif;margin:8px 0}.khata-card label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}.khata-card input{width:100%;padding:12px;border:1px solid #ddd7cb;border-radius:9px;font-size:15px}.khata-link{border:0;background:transparent;color:#285a45;font-weight:700;padding:10px 0;cursor:pointer}.khata-balance{margin:15px 0;padding:18px;border-radius:14px;background:linear-gradient(125deg,#173d32,#285a45);color:#fff;display:flex;flex-direction:column;gap:5px}.khata-balance strong{font:700 32px Georgia,serif;color:#f0d49a}.khata-balance small,.khata-balance span{color:#e4e9e1;font-size:12px}.khata-amount-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.khata-amount-chips button{border:1px solid #d8e2d8;border-radius:9px;padding:9px 15px;background:#f1f7f0;color:#173d32;font-weight:800}.khata-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #eee9df}.khata-history-row:last-child{border:0}.khata-history-row small{display:block;color:#777;font-size:11px;margin-top:4px}.khata-history-row .debit{color:#a33b32}.khata-history-row .credit{color:#286341}.khata-status{font-size:11px;font-weight:800;padding:5px 8px;border-radius:20px;background:#eee}.khata-status.pending{background:#fff2d9;color:#805b19}.khata-status.approved{background:#e8f3eb;color:#286341}.khata-status.rejected{background:#fbe9e7;color:#a33b32}
