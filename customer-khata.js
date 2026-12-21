@@ -77,7 +77,7 @@ function khataRender() {
   const requests=Array.isArray(data.requests)?data.requests:[];
   khataContent().innerHTML=`
     <div class="khata-card">
-      <div class="khata-topline"><div><div class="khata-eyebrow">PERSONAL LEDGER</div><h3>Namaste, ${khataEscape(customer.customer_name||"Customer")}</h3><small>${khataEscape(customer.customer_mobile||"")}</small></div><button type="button" class="khata-link" id="khataLogout">Logout</button></div>
+      <div class="khata-topline"><div><div class="khata-eyebrow">PERSONAL LEDGER</div><h3>Namaste, ${khataEscape(customer.customer_name||"Customer")}</h3><small>${khataEscape(customer.customer_mobile||"")}</small></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="khata-link" id="khataRefresh">Refresh</button><button type="button" class="khata-link" id="khataLogout">Logout</button></div></div>
       <div class="khata-balance"><small>Abhi ka baaki udhaar</small><strong>${khataMoney(data.balance)}</strong><span>Sirf aapka personal hisaab</span></div>
       <form id="khataRequestForm">
         <h3>Naya Udhaar Jodein</h3>
@@ -93,6 +93,7 @@ function khataRender() {
       <div class="khata-history">${requests.length?requests.slice(0,12).map(row=>'<div class="khata-history-row"><div><b>'+khataMoney(row.amount)+' · '+khataEscape(row.description)+'</b><small>'+khataEscape(new Date(row.created_at).toLocaleString("en-IN"))+(row.admin_note?' · '+khataEscape(row.admin_note):'')+'</small></div><span class="khata-status '+khataEscape(row.status)+'">'+(row.status==="pending"?"Pending":row.status==="approved"?"Approved":"Rejected")+'</span></div>').join(""):'<p class="muted">Abhi koi request nahi hai.</p>'}</div>
       <p class="hint">Nayi entry Admin approval ke baad hi final balance mein judegi. Galat request ko Admin reject kar sakta hai.</p>
     </div>`;
+  document.getElementById("khataRefresh")?.addEventListener("click",()=>khataLoad());
   document.getElementById("khataLogout")?.addEventListener("click",async()=>{const token=localStorage.getItem(KHATA_SESSION_KEY);localStorage.removeItem(KHATA_SESSION_KEY);khataSnapshot=null;try{if(token)await khataCall("logout",{session_token:token});}catch(_){}khataAuthView("Aap logout ho gaye.");});
   document.querySelectorAll("[data-khata-amount]").forEach(button=>button.addEventListener("click",()=>{document.getElementById("khataAmount").value=button.dataset.khataAmount;}));
   document.getElementById("khataRequestForm")?.addEventListener("submit",khataSubmitRequest);
