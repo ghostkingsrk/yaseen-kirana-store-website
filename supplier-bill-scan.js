@@ -110,6 +110,6 @@ if(root&&client){
  $("supplierBillSave").addEventListener("click",async()=>{try{await savePurchase()}catch(error){status(error.message||"Purchase save nahi hua.")}});
  $("supplierBillClear").addEventListener("click",clearDraft);
  $("supplierBillRefresh").addEventListener("click",loadHistory);
- document.querySelector('.tabs [data-tab="supplierBillScan"]')?.addEventListener("click",async()=>{try{await loadProducts();await loadHistory()}catch(error){status("Supplier scan data load nahi hua: "+error.message)}});
+ window.loadSupplierScanWorkspace=async()=>{try{await loadProducts();await loadHistory()}catch(error){status("Supplier scan data load nahi hua: "+error.message)}};
  // Data loads only after an authenticated Admin opens this tab.
 }
