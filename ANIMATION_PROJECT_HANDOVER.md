@@ -287,3 +287,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Follow-up migrations: `20261221140000_customer_khata_foreign_key_indexes.sql` (new FK indexes) and `20261221150000_customer_khata_table_lockdown.sql` (revokes direct anon/authenticated table access; customer/Admin data flows only through the server-side Edge Function).
 - Post-lockdown privilege verification: all three Khata tables have RLS enabled and no SELECT privilege for `anon` or `authenticated`. Supabase security checks show no new Khata-related SECURITY DEFINER exposure warnings.
 - Website CI: Khata feature assertion + module syntax workflow run #291 passed; migration/lockdown follow-up checks #292 and #293 passed.
+
+
+## 2026-12-21 — Khata Admin-created account linking
+- Added an Admin-only `admin-create-customer` action to the existing `customer-khata` Edge Function. It verifies the Admin session, validates name/mobile/6-digit PIN, and reuses the database registration RPC with its mobile advisory lock + unique mobile constraint; duplicate mobile returns the existing-account response rather than creating another account. New Admin-created accounts are approved by the Admin action.
+- Added the matching Website Admin `Create Customer Khata` form. Customer scans the single common QR and signs in with the same mobile + PIN; there is one account ID and the existing ledger remains keyed to that mobile.
+- Website Edge Function type check passed for the backend action. Website JS syntax check was triggered for the Admin UI change and must be confirmed before release.
+- Field validation still required: test Admin create → customer QR login → existing ledger/history → duplicate create rejection → customer self-entry request → Admin approval. Do not claim live end-to-end or deployed website validation until tested.
