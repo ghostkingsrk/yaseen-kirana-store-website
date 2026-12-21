@@ -327,3 +327,13 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Existing hero/banner data, Admin-managed campaign content, rendering, click behavior, search, cart, checkout, orders and backend contracts are unchanged. No new assets or dependencies were added; reduced-motion preferences are respected.
 - Website CI and live Cloudflare deployment are pending verification for this commit. Physical mobile/browser appearance remains unverified.
 - Next UI batch: continue the existing Admin Website high-use screen consistency pass, then return to remaining Customer storefront sections. Native APK visual work remains a separate phase.
+
+
+## 2026-12-21 — Supplier-wise Khata and original bill archive
+- Supabase migration `20261221200000_supplier_master_and_bill_khata.sql` adds an Admin-only `store_suppliers` master with normalized unique supplier names and a required `supplier_id` relation on each bill archive record. Existing archived bill rows are backfilled by normalized supplier name; the archive was empty at migration time, so no records were merged or rewritten.
+- Website Admin Supplier Bill Scan now presents an existing-supplier selector, one-time Add New Supplier flow, and supplier-wise Khata cards with bill counts. Opening a supplier shows its individual original bills with separate View Original and Share Original actions.
+- JPG/PNG/WebP images and PDF files are accepted. PDF bypasses image AI and requires manual supplier selection; it is stored as PDF. The original File bytes are uploaded unchanged—no crop, resize, compression, conversion, OCR item extraction or redesign.
+- Every scan remains an independent bill record. Reusing an existing supplier links the new bill to that supplier; normalized duplicate supplier names are rejected/selected as the existing supplier.
+- Admin APK source now mirrors supplier selection/creation, supplier-wise bill counts, individual bill history, original viewing and sharing. Core API shares archived file bytes without image processing. Customer APK is untouched.
+- The scan/archive/share path does not call purchase RPCs and does not update stock, supplier balance, purchase ledger or cashbook.
+- Verification still required: Website JavaScript/feature CI, Native signed Release CI, Admin phone camera/gallery/PDF/view/WhatsApp test, live AI supplier recognition sample, and live Cloudflare storefront deployment. Do not mark those as passed before checking each result.
