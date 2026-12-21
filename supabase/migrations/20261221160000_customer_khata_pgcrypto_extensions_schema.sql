@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_login(p_customer_mobile
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$;
+AS $function$
 declare
   v_mobile text := regexp_replace(coalesce(p_customer_mobile,''),'[^0-9]','','g');
   v_account public.store_debtor_customer_accounts%rowtype;
@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION public.service_customer_khata_register(p_customer_nam
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$;
+AS $function$
 declare
   v_name text := btrim(coalesce(p_customer_name,''));
   v_mobile text := regexp_replace(coalesce(p_customer_mobile,''),'[^0-9]','','g');
