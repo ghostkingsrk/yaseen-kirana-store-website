@@ -1,26 +1,25 @@
-import QRCode from "https://esm.sh/qrcode@1.5.4";
-const adminKhata = window.supabase;
+const adminKhata = () => window.supabase;
 const adminKhataRoot = () => document.getElementById("khataAdminRoot");
 const adminKhataEscape = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const adminKhataMoney = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
 let adminKhataData={customers:[],requests:[],balances:[]};
 let adminKhataBusy=false;
 async function adminKhataCall(action,body={}) {
-  const {data:{session}}=await adminKhata.auth.getSession();
+  const {data:{session}}=await adminKhata().auth.getSession();
   if(!session?.access_token)throw new Error("Admin session expire ho gaya. Dobara login karein.");
-  const {data,error}=await adminKhata.functions.invoke("customer-khata",{body:{action,...body},headers:{Authorization:"Bearer "+session.access_token}});
+  const {data,error}=await adminKhata().functions.invoke("customer-khata",{body:{action,...body},headers:{Authorization:"Bearer "+session.access_token}});
   if(error)throw new Error(error.message||"Khata service unavailable.");
   if(data?.error)throw new Error(data.error);
   return data;
 }
 async function loadAdminKhata() {
-  if(adminKhataBusy||!adminKhata)return;
+  if(adminKhataBusy||!adminKhata())return;
   adminKhataBusy=true;
   const root=adminKhataRoot();if(root)root.innerHTML='<p class="muted">Khata records load ho rahe hain…</p>';
   try {
     const [data,balancesResult]=await Promise.all([
       adminKhataCall("admin-list"),
-      adminKhata.rpc("admin_get_debtor_balances",{p_customer_mobile:null})
+      adminKhata().rpc("admin_get_debtor_balances",{p_customer_mobile:null})
     ]);
     if(balancesResult.error)throw balancesResult.error;
     adminKhataData={customers:data.customers||[],requests:data.requests||[],balances:balancesResult.data||[]};
@@ -70,7 +69,13 @@ function renderAdminKhata() {
       <h3>All Registered Accounts & Limit Controls</h3>${customers.length?customers.map(c=>'<div class="row" style="align-items:flex-start"><div style="min-width:180px"><b>'+adminKhataEscape(c.customer_name)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · '+adminKhataEscape(c.status)+' · Limit '+adminKhataMoney(c.credit_limit??200)+' · '+(c.last_login_at?'Last login '+adminKhataEscape(new Date(c.last_login_at).toLocaleDateString("en-IN")):'Never logged in')+'</small></div><div class="actions" style="flex-wrap:wrap"><input aria-label="Udhaari limit" type="number" min="0" max="100000" step="1" value="'+Number(c.credit_limit??200)+'" data-khata-limit-input="'+c.id+'" style="width:105px" '+(c.status!=="approved"?'disabled':'')+'><input aria-label="Reminder time" type="time" value="'+adminKhataEscape(String(c.reminder_time||"19:00").slice(0,5))+'" data-khata-time-input="'+c.id+'" '+(c.status!=="approved"?'disabled':'')+'><label class="hint"><input type="checkbox" data-khata-reminder-enabled="'+c.id+'" '+(c.reminder_enabled!==false?'checked':'')+' '+(c.status!=="approved"?'disabled':'')+'> Reminder ON</label>'+(c.status==="approved"?'<button class="btn gold tiny" data-khata-save-settings="'+c.id+'">Save Limit</button><button class="btn light tiny" data-khata-reset="'+c.id+'">Reset PIN</button>':'')+'</div></div>').join(""):'<p class="muted">Abhi koi account nahi hai.</p>'}
     </section>
     <div class="status" id="khataAdminMsg" role="status"></div>`;
-  QRCode.toCanvas(document.getElementById("khataQrCanvas"),location.origin+"/?open=khata",{width:220,margin:2,color:{dark:"#173d32",light:"#ffffff"}}).catch(console.warn);
+  const qrCanvas=document.getElementById("khataQrCanvas");
+  if(qrCanvas){
+    import("https://esm.sh/qrcode@1.5.4").then(module=>(module.default||module).toCanvas(qrCanvas,location.origin+"/?open=khata",{width:220,margin:2,color:{dark:"#173d32",light:"#ffffff"}})).catch(error=>{
+      const qrHint=document.createElement("p");qrHint.className="muted";qrHint.textContent="QR library load nahi hui. Baaki Khata controls active hain; QR link neeche se copy kar sakte hain.";
+      qrCanvas.replaceWith(qrHint);console.warn("Khata QR unavailable:",error);
+    });
+  }
   document.getElementById("khataQrPrint")?.addEventListener("click",()=>{const canvas=document.getElementById("khataQrCanvas");const win=window.open("","_blank","width=480,height=560");if(!win)return;win.document.write('<title>Yaseen Kirana Store - Mera Khata QR</title><div style="font:20px Arial;text-align:center;padding:24px"><h2>Yaseen Kirana Store</h2><p>Mera Khata</p><img style="width:300px;height:300px" src="'+canvas.toDataURL("image/png")+'"><p>Scan karke apna Khata kholein</p></div>');win.document.close();win.focus();win.print();});
   document.getElementById("khataQrCopy")?.addEventListener("click",async()=>{await navigator.clipboard.writeText(location.origin+"/?open=khata");const n=document.getElementById("khataAdminMsg");if(n)n.textContent="Khata link copied."});
   document.querySelectorAll("[data-khata-customer]").forEach(button=>button.addEventListener("click",()=>reviewKhataCustomer(button.dataset.id,button.dataset.khataCustomer)));
@@ -137,7 +142,7 @@ async function saveManualKhataEntry(event) {
   if(mobile.length!==10||!Number.isFinite(amount)||amount<=0){status.textContent="10 digit mobile aur valid amount enter karein.";return;}
   const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Saving…";
   try{
-    const {error}=await adminKhata.rpc("admin_add_debtor_ledger_entry",{p_client_request_id:crypto.randomUUID(),p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
+    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:crypto.randomUUID(),p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
     if(error)throw error;
     status.textContent="Khata entry successfully save ho gayi.";
     event.currentTarget.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
