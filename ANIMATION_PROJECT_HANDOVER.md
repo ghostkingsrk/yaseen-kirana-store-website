@@ -312,3 +312,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Fixed a literal escaped-newline syntax defect in `supplier-bill-scan.js` that prevented the module from parsing at all. Added conservative token-overlap catalogue matching and uses the trailing numeric columns as a more realistic quantity/rate candidate; OCR results still require invoice verification.
 - Updated the Admin JavaScript CI to syntax-check `supplier-bill-scan.js` directly and assert the Scan & Add control exists. Earlier workflow checks only parsed inline scripts and missed this external module failure.
 - Live Cloudflare deployment, actual camera capture, English/Hindi OCR quality, and supplier invoice sample testing remain unverified.
+
+
+## 2026-12-21 — Supplier Bill Scan simplified to AI name + original archive
+- Replaced the old item-wise Tesseract OCR flow in Website Admin with a one-step bill scan: Gemini Vision reads only the issuing supplier name; the Admin can correct it manually if confidence is low.
+- The original image is uploaded byte-for-byte to a new private `supplier-bills` Storage bucket. A metadata row is saved in `store_supplier_bill_scans`; saved bills are viewable through short-lived signed URLs. Sharing uses the original image via the device share sheet when supported.
+- Applied Supabase migration `supplier_bill_scan_archive` and committed matching file `20261221190000_supplier_bill_scan_archive.sql`. Storage and table access are limited to authenticated Admin users; no public bill URLs.
+- Added Edge Function `supplier-bill-name` (ACTIVE v1, `verify_jwt=false` with explicit Supabase user + `store_admin_users` validation) using the existing `GEMINI_API_KEY` secret. The function receives only the selected image for supplier-name recognition; original image upload is a separate authenticated Storage operation.
+- Scan/archive does not write inventory purchases, stock, supplier balance or cashbook. Existing purchase accounting RPC remains untouched. Live AI recognition with a real bill, mobile camera/share, Cloudflare deployment and website CI are still pending verification.
