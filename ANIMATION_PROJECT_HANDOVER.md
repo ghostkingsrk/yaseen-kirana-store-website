@@ -7,6 +7,14 @@
 - Workflow lookup for UI commit `3d393b1fec264abc1dbfe75db7d9e4cdfd960e4f` returned no associated push run at the time of this update; UI batch CI is therefore **not yet confirmed**.
 - No live Cloudflare deployment or physical mobile/browser visual QA has been confirmed. Next: continue Customer storefront visual consistency pass after checking the Admin UI batch workflow.
 
+## UI continuation — 2026-12-21 evening
+- Website Admin UI: commit `3d393b1fec264abc1dbfe75db7d9e4cdfd960e4f` — CSS-only navigation/dashboard interaction polish. GitHub Actions run `50825191550` completed successfully (Storefront and Admin JavaScript syntax check).
+- Customer storefront catalog UI: commit `27e9f646764f00ba3ed4c2c1668ff7296fec5409` — focused CSS-only polish for search, brand/budget filters, search results, product cards and product-detail sheet; responsive mobile sheet and reduced-motion support. Existing search/cart/pricing handlers were not changed. Workflow run was not yet visible when recorded; visual QA/live deployment remain pending.
+- Admin APK bottom navigation: commit `b66b9e2e4a4a1bdbfb971b9d20b53833a14f053e` — explicit selected/unselected theme colors and subtle selected indicator; click behavior unchanged.
+- Customer APK bottom navigation: commit `d334eea9a7c44cc0c808a1533cc54725824eb0e1` — matching themed selected/unselected colors and selected indicator; tab mapping/cart count behavior unchanged.
+- Native release workflow for Admin UI commit was cancelled after the next commit arrived; latest Customer UI commit workflow `50826006010` was queued at time of note. Do not treat either APK as build-verified until latest workflow completes successfully.
+- No physical device screenshots or live storefront checks are recorded. Next: confirm native CI, then continue polishing the Admin APK dashboard and Customer APK home/product surfaces without touching business logic.
+
 ## Current authoritative status — 2026-12-21
 
 This section supersedes older status statements below. Older dated JARVIS notes are historical records only and must not be treated as current instructions.
