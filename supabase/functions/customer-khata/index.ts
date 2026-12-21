@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
         p_pin: String(body.pin || ""),
       });
       if (error) throw error;
-      return reply(data, data?.ok ? 200 : 409, origin);
+      return reply(data, 200, origin);
     }
 
     if (action === "login") {
@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
         p_session_hash: sessionHash,
       });
       if (error) throw error;
-      return reply(data?.ok ? { ...data, session_token: sessionToken } : data, data?.ok ? 200 : 401, origin);
+      return reply(data?.ok ? { ...data, session_token: sessionToken } : data, 200, origin);
     }
 
     if (action === "me" || action === "submit-request" || action === "logout") {
