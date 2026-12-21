@@ -87,7 +87,7 @@ begin
            else 'Is mobile ka account pehle se maujood hai. Dukaan par Admin se sampark karein.' end);
   end if;
   insert into public.store_debtor_customer_accounts(customer_name,customer_mobile,pin_hash)
-  values(v_name,v_mobile,crypt(p_pin,gen_salt('bf',12)));
+  values(v_name,v_mobile,public.crypt(p_pin,public.gen_salt('bf',12)));
   return jsonb_build_object('ok',true,'status','pending');
 end;
 $$;
@@ -112,7 +112,7 @@ begin
   if v_account.locked_until is not null and v_account.locked_until>now() then
     return jsonb_build_object('ok',false,'locked_until',v_account.locked_until,'error','Bahut attempts hue. 15 minute baad try karein.');
   end if;
-  if crypt(p_pin,v_account.pin_hash)<>v_account.pin_hash then
+  if public.crypt(p_pin,v_account.pin_hash)<>v_account.pin_hash then
     update public.store_debtor_customer_accounts
       set failed_attempts=least(failed_attempts+1,100),
           locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end,
@@ -222,7 +222,7 @@ begin
   if not exists(select 1 from public.store_admin_users where user_id=p_admin_user_id) then raise exception 'Admin access required.'; end if;
   if coalesce(p_new_pin,'') !~ '^[0-9]{6}$' then raise exception 'PIN exactly 6 digits ka hona chahiye.'; end if;
   update public.store_debtor_customer_accounts
-    set pin_hash=crypt(p_new_pin,gen_salt('bf',12)),failed_attempts=0,locked_until=null,updated_at=now()
+    set pin_hash=public.crypt(p_new_pin,public.gen_salt('bf',12)),failed_attempts=0,locked_until=null,updated_at=now()
     where id=p_customer_id and status='approved';
   if not found then raise exception 'Approved Khata customer nahi mila.'; end if;
   update public.store_debtor_customer_sessions set revoked_at=now()
