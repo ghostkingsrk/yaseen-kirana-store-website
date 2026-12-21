@@ -26,3 +26,4 @@ jobs:
           deno check supabase/functions/yaseen-fcm/index.ts
           deno check supabase/functions/store-notifications/index.ts
           deno check supabase/functions/store-complaints/index.ts
+          deno check supabase/functions/supplier-bill-name/index.ts
