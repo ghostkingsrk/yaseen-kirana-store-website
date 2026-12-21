@@ -155,17 +155,21 @@ async function resetKhataPin(id) {
 }
 async function saveManualKhataEntry(event) {
   event.preventDefault();
+  const form=event.currentTarget;
+  if(!(form instanceof HTMLFormElement)){console.error("Khata manual form submit target missing.");return;}
   const name=document.getElementById("khataManualName").value.trim(),mobile=document.getElementById("khataManualMobile").value.replace(/\D/g,"");
   const amount=Number(document.getElementById("khataManualAmount").value),type=document.getElementById("khataManualType").value;
   const description=document.getElementById("khataManualDescription").value.trim()||"Shopkeeper entry";
   const status=document.getElementById("khataManualMsg");
   if(mobile.length!==10||!Number.isFinite(amount)||amount<=0){status.textContent="10 digit mobile aur valid amount enter karein.";return;}
-  const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Saving…";
+  const button=form.querySelector('button[type="submit"]');
+  if(!button){status.textContent="Save button nahi mila. Page refresh karke dobara try karein.";return;}
+  button.disabled=true;button.textContent="Saving…";
   try{
     const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:crypto.randomUUID(),p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
     if(error)throw error;
     status.textContent="Khata entry successfully save ho gayi.";
-    event.currentTarget.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
+    form.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
     await loadAdminKhata();
   }catch(e){status.textContent=e.message||"Khata entry save nahi hui.";}
   finally{button.disabled=false;button.textContent="Save Khata Entry";}
