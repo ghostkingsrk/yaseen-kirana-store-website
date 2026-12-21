@@ -216,3 +216,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Orders were inspected before editing: existing order cards, packing checkboxes, checked-state styling and reduced-motion behavior were already present. No duplicate order-card UI or order workflow was introduced in this batch.
 - Website workflow run 270 (`50718259211`) completed successfully for commit `37c60ffca1bbba651044d279df2f4fac8c8d83df`; the `syntax-check` job passed.
 - Live Worker deployment and actual phone/browser visual QA remain unconfirmed.
+
+
+## 2026-12-21 continuation — Admin order quick filters
+- Website Admin commit `c51401c3cc3d0b04d4eabb5561d1ee209efcac11` adds quick Order Status and Payment Status dropdown filters to the existing Customer Orders panel. It filters the already-loaded order cards in place, shows the visible/total count, and provides a Clear filters action. Existing bulk status, packing, OTP, bill editing and payment verification workflows remain in the same order cards.
+- Native Admin APK commit `938787ddab054c14499d69caa9bb1fa302ef5e1b` extends the existing Orders filter chips with Any payment, Pending payment, Paid and Failed. The payment filter combines with the existing order-status filter and order search; no separate screen or duplicate order list was added.
+- Website syntax-check workflow run `50719125546` completed successfully. Native Android Release workflow run `50719131459` was still in progress at the time of this note; do not call the APK build successful until it completes.
+- Live Cloudflare deployment and physical-device visual/functional verification remain unconfirmed. No Supabase schema, RLS, Edge Function, or order/payment data logic was changed.
