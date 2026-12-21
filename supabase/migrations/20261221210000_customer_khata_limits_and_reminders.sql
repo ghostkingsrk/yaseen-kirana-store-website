@@ -51,6 +51,7 @@ drop trigger if exists trg_guard_customer_khata_credit_limit on public.store_deb
 create trigger trg_guard_customer_khata_credit_limit
 before insert on public.store_debtor_ledger
 for each row execute function public.guard_customer_khata_credit_limit();
+revoke all on function public.guard_customer_khata_credit_limit() from public, anon, authenticated;
 
 create or replace function public.service_customer_khata_submit_request(
   p_session_hash text, p_client_request_id uuid, p_amount numeric, p_description text
