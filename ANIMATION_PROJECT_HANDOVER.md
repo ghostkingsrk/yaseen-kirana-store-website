@@ -1,23 +1,23 @@
 # Yaseen Kirana Store — Animation Project Handover
 
-## Current authoritative status — 2026-12-20
+## Current authoritative status — 2026-12-21
 
 This section supersedes older status statements below. Older dated JARVIS notes are historical records only and must not be treated as current instructions.
 
 - **JARVIS / voice assistant:** Removed from the active Yaseen Kirana Store website and Admin integration. There is no integrated JARVIS assistant or voice model in the current project. Do not restore or resume it without the user's explicit approval. Customer browser speech-to-text search is a separate existing search control, not an assistant.
 - **Website branch:** Continue only on `main`; do not create or switch branches.
-- **Latest website source-code commit:** `0bdad3bde745bafa85c0ef57097dbe5caf7b5d8f` (Admin UI polish). The latest `main` HEAD is the handover-only commit that records this status.
+- **Latest website source-code commit:** `a5c8964206cc1115aa7e92f4993df3c2e0b63131` (premium responsive styling for the existing home product pack/weight selector).
 - **Storefront loading repair:** Commit `ace571d9e63c220a39591b96e7d3ef2cfdf93b89` fixed a JavaScript parse error in the Customer invoice-print function. A literal newline had split a single-quoted HTML string, preventing the entire Customer module from executing and leaving category/product loading placeholders visible. User confirmed the storefront now loads correctly.
-- **Failed visual-polish attempts diagnosed:** Customer design commits `061784e` and `f6ad142` failed syntax workflow runs #218 and #219 because the new multi-line CSS block was accidentally inserted inside the invoice-print JavaScript string. The CSS has since been moved out of the script and placed in the document head; the invoice function was repaired. Do not reinsert CSS inside JavaScript-generated invoice markup.
-- **Customer website visual work now committed:** `2c2b86147ddfdec0fa97fc2511b362ce9add4f7a` moves the existing premium polish stylesheet into the document head and adds responsive hero, banner, offer, typography and product-image refinements. Existing shopping, cart, checkout, order and Supabase logic were not changed by this visual batch.
-- **Admin website visual work now committed:** `0bdad3bde745bafa85c0ef57097dbe5caf7b5d8f` adds a presentation-only dashboard, stat-card, Quick Launch, sticky tab navigation and form-focus polish. Existing Admin feature actions and data logic were not changed.
-- **Validation:** Customer UI commit passed workflow run #224; Admin UI commit passed workflow run #225. Both runs checked required feature hooks and parsed storefront/Admin inline scripts. Earlier workflow repair run #223 also passed.
+- **Customer website visual work:** Commit `2c2b86147ddfdec0fa97fc2511b362ce9add4f7a` added responsive hero, banner, offer, typography and product-image refinements. Existing shopping, cart, checkout, order and Supabase logic were not changed by that visual batch.
+- **Admin website visual work:** Commit `0bdad3bde745bafa85c0ef57097dbe5caf7b5d8f` added presentation-only dashboard, stat-card, Quick Launch, sticky tab navigation and form-focus polish. Existing Admin feature actions and data logic were not changed.
+- **Latest Customer card polish:** Commit `a5c8964206cc1115aa7e92f4993df3c2e0b63131` improves the already-existing home-card pack/weight selector with green/gold styling, clearer focus states, responsive touch sizing, dark-theme support and reduced-motion handling. It does not duplicate or change the existing option-selection/cart logic.
+- **Validation:** Website workflow #265 for `a5c8964` completed successfully (syntax-check). Earlier website visibility workflows #263 and #264 also passed. Native Android build #1047 for the separately requested Customer tagline and Admin order-QR fixes completed successfully; device testing remains separate.
 - **Duplicate audit:** Previous audit found no byte-identical tracked files and no duplicate HTML IDs in Customer, Admin or bill pages. Similar delivery-map migrations are intentionally retained for migration-history alignment; do not delete them.
-- **Backend safety:** No Supabase schema, RLS policies, migrations, store settings, catalog data or Edge Functions were changed during the UI work.
-- **Still unverified:** The latest visual CSS commits are on GitHub `main` and CI passed, but their live Cloudflare deployment and actual visual appearance on a physical phone/browser have not yet been independently verified. User confirmation that the storefront loads refers to the earlier loading repair; it is not proof that these newest visual changes are live.
-- **Scope:** Continue website work on `main` only. Do not touch the Native Android repository unless the user explicitly authorizes that phase. Preserve existing features and avoid duplicate UI components.
+- **Backend safety:** No Supabase schema, RLS policies, migrations, store settings, catalog data or Edge Functions were changed during the latest UI work.
+- **Still unverified:** Source commits and CI checks do not prove that the newest CSS is deployed to the live Cloudflare Worker or visually verified on a physical phone/browser. Do not claim either without a live/device check.
+- **Scope:** Continue premium Customer/Admin website redesign on `main` in small visual-only batches. Native Android UI is a separate phase; preserve existing features and avoid duplicate UI components.
 
-Last updated: 2026-12-20 (Asia/Kolkata)
+Last updated: 2026-12-21 (Asia/Kolkata)
 Priority: Continue premium Customer/Admin website redesign in small, reviewable visual-only batches; verify live deployment and mobile appearance before claiming completion.
 
 
