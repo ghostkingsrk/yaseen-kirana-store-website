@@ -1,7 +1,7 @@
 import { createWorker } from "https://esm.sh/tesseract.js@6.0.1";
 
 const $ = id => document.getElementById(id);
-const root = $("supplierBillScanRoot");
+const root = $("supplierBillScan");
 const client = window.__storeSupabase || window.supabase;
 let products = [];
 let workerPromise = null;
@@ -69,6 +69,25 @@ function clearDraft(){
  $("supplierBillPhoto").value="";$("supplierBillPreview").removeAttribute("src");$("supplierBillPreview").classList.add("hidden");
  $("supplierBillOcrText").value="";$("supplierBillSupplier").value="";$("supplierBillInvoice").value="";$("supplierBillDate").value=todayIndia();$("supplierBillOcrTotal").value="";$("supplierBillPaid").value="0";$("supplierBillNotes").value="";$("supplierBillPaymentMethod").value="credit";draftRows=[];renderRows();status("Draft cleared. Koi purchase ya stock change nahi hua.",true);
 }
+
+async function shareBill(){
+ const file=$("supplierBillPhoto").files?.[0];
+ const supplier=$("supplierBillSupplier").value.trim()||"Not entered";
+ const invoice=$("supplierBillInvoice").value.trim()||"Not entered";
+ const date=$("supplierBillDate").value||"Not entered";
+ const lines=draftRows.map((r,i)=>{const p=products.find(x=>x.id===r.product_id);return (i+1)+". "+(p?.name_en||"Product not selected")+" — "+r.quantity+" × ₹"+r.unit_cost;});
+ const total=draftRows.reduce((sum,r)=>sum+(Number(r.quantity)||0)*(Number(r.unit_cost)||0),0);
+ const summary=["Yaseen Kirana Store · Supplier Bill","Supplier: "+supplier,"Invoice: "+invoice,"Date: "+date,"Items:",...(lines.length?lines:["No verified catalogue items yet."]), "Items total: "+money(total),"OCR bill total: "+money($("supplierBillOcrTotal").value||0),"Note: Shared for reference only. Purchase/stock/supplier balance/cashbook are unchanged."].join("\n");
+ if(file&&navigator.share&&navigator.canShare?.({files:[file]})){
+  await navigator.share({title:"Supplier Bill · "+supplier,text:summary,files:[file]});
+  status("Bill photo aur summary share sheet mein ready hai. Purchase save nahi hua.",true);
+  return;
+ }
+ if(navigator.share){await navigator.share({title:"Supplier Bill · "+supplier,text:summary});status("Bill summary share hui. Is browser mein photo attachment supported nahi tha.",true);return;}
+ window.open("https://wa.me/?text="+encodeURIComponent(summary),"_blank","noopener");
+ status(file?"WhatsApp par summary open hui; photo attach karne ke liye device share option use karein.":"WhatsApp par bill summary open hui.",true);
+}
+
 async function savePurchase(){
  if(busy)return;
  const supplier=$("supplierBillSupplier").value.trim(),invoice=$("supplierBillInvoice").value.trim(),date=$("supplierBillDate").value,paid=Number($("supplierBillPaid").value||0),method=$("supplierBillPaymentMethod").value;
@@ -123,6 +142,7 @@ if(root&&client){
  $("supplierBillItems").addEventListener("input",e=>{const q=e.target.closest("[data-supplier-qty]"),c=e.target.closest("[data-supplier-cost]");if(q)draftRows[Number(q.dataset.supplierQty)].quantity=q.value;if(c)draftRows[Number(c.dataset.supplierCost)].unit_cost=c.value;renderRows()});
  $("supplierBillItems").addEventListener("click",e=>{const b=e.target.closest("[data-remove-supplier-row]");if(b){draftRows.splice(Number(b.dataset.removeSupplierRow),1);renderRows()}});
  $("supplierBillSave").addEventListener("click",async()=>{try{await savePurchase()}catch(error){status(error.message||"Purchase save nahi hua.")}});
+ $("supplierBillShare").addEventListener("click",async()=>{try{await shareBill()}catch(error){if(error.name!=="AbortError")status(error.message||"Share nahi hua.")}});
  $("supplierBillClear").addEventListener("click",clearDraft);
  $("supplierBillRefresh").addEventListener("click",loadHistory);
  $("supplierBillHistory").addEventListener("click",async e=>{const open=e.target.closest("[data-open-supplier-settlement]");if(open){settlementPurchaseId=open.dataset.openSupplierSettlement;await loadHistory();return;}if(e.target.closest("[data-cancel-supplier-settlement]")){settlementPurchaseId=null;await loadHistory();}});
