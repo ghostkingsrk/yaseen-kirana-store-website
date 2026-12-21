@@ -206,6 +206,6 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Admin Website commit `fd0e5043bed95faa56b90d612575576bc0094073` updates only the final stylesheet in `admin/index.html`: existing Quick Launch cards now have a subtle first-open stagger, restrained gold sheen on desktop hover, clearer keyboard focus, and refined icon depth. Existing card generation, 14+ feature navigation, tab handlers and operational workflows are unchanged.
 - Reduced-motion users receive no new entrance animation or hover transition. No backend, authentication, data, billing, order, stock or notification logic was changed.
 - Website workflow run 268 (`50717886912`) passed for Customer category/search polish commit `0427c0a095faa0c127e92aced88eb943b9faeed7`.
-- Website workflow run 269 (`50717966877`) targets this Admin commit and was queued at this update; verify its final conclusion before marking Admin UI batch CI-passed.
+- Website workflow run 269 (`50717966877`) completed successfully for this Admin commit; the `syntax-check` job passed.
 - Project status correction remains: JARVIS/voice assistant is removed; historical notes above are archival only.
 - Live Cloudflare deployment and real browser/device visual QA remain unconfirmed.
