@@ -26,7 +26,7 @@ async function currentAdmin() {
 }
 async function loadSuppliers(preselectName="") {
   const select=$("supplierBillSupplierSelect");
-  const {data,error}=await client.from("store_suppliers").select("id,name").order("supplier_name");
+  const {data,error}=await client.from("store_suppliers").select("id,name").order("name");
   if(error) throw error;
   suppliers=data||[];
   const match=suppliers.find(s=>norm(s.name)===norm(preselectName));
