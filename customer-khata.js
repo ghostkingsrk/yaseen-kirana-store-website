@@ -48,8 +48,13 @@ async function khataSubmitAuth(event) {
   try {
     if(khataMode==="register") {
       const data=await khataCall("register",{customer_name:name,customer_mobile:mobile,pin});
-      document.getElementById("khataAuthMsg").textContent=data.status==="pending"?"Registration Admin approval ke liye bhej diya gaya hai. Approval ke baad isi mobile aur PIN se login karein.":data.error||"Registration submit nahi hua.";
-      if(data.ok) { document.getElementById("khataAuthForm")?.reset(); }
+      const authMessage=document.getElementById("khataAuthMsg");
+      if(data.ok && data.status==="pending") {
+        if(authMessage)authMessage.textContent="Registration Admin approval ke liye bhej diya gaya hai. Approval ke baad isi mobile aur PIN se login karein.";
+        document.getElementById("khataAuthForm")?.reset();
+      } else if(authMessage) {
+        authMessage.textContent=data.error||"Is mobile ka Khata pehle se ho sakta hai. Existing account ke liye Login karein ya Admin se sampark karein.";
+      }
     } else {
       const data=await khataCall("login",{customer_mobile:mobile,pin});
       if(!data.ok || !data.session_token) {document.getElementById("khataAuthMsg").textContent=data.error||"Login nahi ho paya.";return;}
