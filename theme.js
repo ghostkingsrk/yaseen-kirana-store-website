@@ -1,12 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.107.0';
 const supabase=createClient('https://ijlakzfwilussjrrkpfr.supabase.co','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8');
-const defaults={primary:'#7045a5',accent:'#d7b5f5',background:'#f7f5ef',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Georgia',brandName:'Yaseen Kirana Store',brandNameEnabled:true};
+const defaults={primary:'#173d32',accent:'#c9a96e',background:'#f7f5ef',pattern:'plain',mode:'light',card:'rounded',button:'rounded',font:'Georgia',brandName:'Yaseen Kirana Store',brandNameEnabled:true};
 function validColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback}
 function applyTheme(theme){
  const t={...defaults,...(theme||{})};
  const root=document.documentElement;
  root.style.setProperty('--green',validColor(t.primary,defaults.primary));
- root.style.setProperty('--green2',validColor(t.primary,defaults.primary));
+ root.style.setProperty('--green2',t.primary.toLowerCase()==='#173d32'?'#285a45':validColor(t.primary,defaults.primary));
  root.style.setProperty('--gold',validColor(t.accent,defaults.accent));
  root.style.setProperty('--paper',validColor(t.background,defaults.background));
  root.style.setProperty('--ink',t.mode==='dark'?'#f4f4ee':'#20251f');
