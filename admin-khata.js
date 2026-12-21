@@ -71,11 +71,11 @@ async function createKhataCustomer(event) {
   event.preventDefault();
   const form=event.currentTarget;
   const name=document.getElementById("khataCreateName").value.trim();
-  const mobile=document.getElementById("khataCreateMobile").value.replace(/\\D/g,"");
+  const mobile=document.getElementById("khataCreateMobile").value.replace(/\D/g,"");
   const pin=document.getElementById("khataCreatePin").value;
   const status=document.getElementById("khataCreateMsg");
   const button=form.querySelector('button[type="submit"]');
-  if(name.length<2||mobile.length!==10||!/^\\d{6}$/.test(pin)){status.textContent="Naam, 10-digit mobile aur 6-digit PIN check karein.";return;}
+  if(name.length<2||mobile.length!==10||!/^\d{6}$/.test(pin)){status.textContent="Naam, 10-digit mobile aur 6-digit PIN check karein.";return;}
   button.disabled=true;button.textContent="Creating…";
   try {
     const result=await adminKhataCall("admin-create-customer",{customer_name:name,customer_mobile:mobile,pin});
