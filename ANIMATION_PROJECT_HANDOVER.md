@@ -261,3 +261,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Added subtle focus-within highlight and reduced-motion-aware transitions to the existing Quick Order Filters panel, filter-count pill, and Apply button press state. Improves clarity while selecting/applying status filters without changing filter logic or order rendering.
 - Existing Order Status + Payment Status filters, explicit Apply/Clear behavior, filter count, order card data and order update workflows remain unchanged. No Supabase/API changes.
 - Website syntax/feature CI pending; live Worker deployment and browser QA remain unconfirmed.
+
+
+## 2026-12-21 continuation — Customer product-card finish
+- Customer Website commit `72f3490442c493cb8f859a9b2ea6971082961fd0` adds a restrained premium finish to the existing product cards: warmer image-stage background, clearer card elevation on desktop hover, refined Add button feedback, and visible keyboard focus for the existing cart/wishlist controls.
+- The change is CSS-only in the existing `index.html` stylesheet. Product rendering, click targets, cart quantity, wishlist state, prices, stock, checkout and order logic are unchanged. Reduced-motion preferences disable the new transitions.
+- Website syntax workflow for this commit must be checked before marking it CI-passed. Cloudflare deployment and real browser/phone visual QA remain unconfirmed.
+- Native Android Release run 1063 (`50746906054`) for Admin Banner/Offer list motion is still in progress at this note; do not interrupt or supersede it until its result is checked.
