@@ -41,7 +41,7 @@ async function loadProducts(){
  if(error)throw error;products=data||[];
 }
 function renderRows(){
- const host=$("supplierBillScanItems");if(!host)return;
+ const host=$("supplierBillItems");if(!host)return;
  host.innerHTML=draftRows.length?draftRows.map((row,i)=>'<div class="panel" style="padding:12px;margin:9px 0;border:1px solid #e7e1d6"><div class="row"><b>Item '+(i+1)+'</b><button type="button" class="btn light tiny" data-remove-supplier-row="'+i+'">Remove</button></div><label>Catalogue Product</label><select data-supplier-product="'+i+'"><option value="">Select product</option>'+products.map(p=>'<option value="'+escapeHtml(p.id)+'" '+(p.id===row.product_id?"selected":"")+'>'+escapeHtml(p.name_en)+(p.name_hi?' · '+escapeHtml(p.name_hi):'')+' · '+escapeHtml(p.unit||"piece")+'</option>').join("")+'</select><div class="grid"><div><label>Quantity (catalogue unit)</label><input data-supplier-qty="'+i+'" type="number" min="0.001" step="0.001" value="'+escapeHtml(row.quantity)+'"></div><div><label>Purchase cost per unit (₹)</label><input data-supplier-cost="'+i+'" type="number" min="0" step="0.01" value="'+escapeHtml(row.unit_cost)+'"></div></div><small class="hint">OCR line: '+escapeHtml(row.source||"Manual item")+'</small></div>').join(""):'<p class="muted">OCR ke baad matched products yahan aayenge. Zarurat par manually item add karein.</p>';
  const computed=draftRows.reduce((sum,r)=>sum+(Number(r.quantity)||0)*(Number(r.unit_cost)||0),0);
  $("supplierBillComputedTotal").textContent=money(computed);
@@ -111,5 +111,5 @@ if(root&&client){
  $("supplierBillClear").addEventListener("click",clearDraft);
  $("supplierBillRefresh").addEventListener("click",loadHistory);
  document.querySelector('.tabs [data-tab="supplierBillScan"]')?.addEventListener("click",async()=>{try{await loadProducts();await loadHistory()}catch(error){status("Supplier scan data load nahi hua: "+error.message)}});
- loadProducts().then(loadHistory).catch(error=>status("Supplier scan initialization failed: "+error.message));
+ // Data loads only after an authenticated Admin opens this tab.
 }
