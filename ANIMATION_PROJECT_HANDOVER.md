@@ -231,3 +231,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Native Admin APK commit `4ee6385e7fe331887c5b9106b58fdfbfcc75659e` separates selected filter chips from applied filter state and adds Apply / Clear actions. The release workflow `50720236731` was still running when documented; verify the final build status before distributing APKs.
 - An earlier APK workflow for commit `938787ddab054c14499d69caa9bb1fa302ef5e1b` failed in Admin Kotlin compilation with errors reported around line 1500 and unresolved references in existing product-editor code; this was not yet confirmed to be caused by the order-filter change. The newer build must be inspected before claiming success.
 - Live website deployment and physical-device testing remain unconfirmed. No backend or database behavior was changed.
+
+
+## 2026-12-21 continuation — Native Admin Orders filter compile repair
+- Native Admin commit `ac83d861bc0e1f36755802064e6c21e2603a0b21` restructures the Orders filter controls into a single valid LazyColumn item/Column layout. This keeps status/payment selection, explicit Apply Filters, Clear, and Select actions together and avoids placing composables directly in the LazyColumn scope.
+- The preceding Admin APK release run `50720236731` failed during `:admin:compileReleaseKotlin`; compilation stopped before signed APK generation. The error output pointed at the Orders/Product editor composable scope. The layout has been corrected; verify the new workflow before claiming the APK is built.
+- Website Apply Filters commit `654b17fda254eb22d0642d648a44301d40f9b848` remains CI-passed (run `50720230877`).
+- Do not distribute a new Admin APK until the release workflow passes. Cloudflare deployment and real device/browser verification remain outstanding.
