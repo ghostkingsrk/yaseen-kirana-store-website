@@ -78,6 +78,7 @@ function renderAdminKhata() {
         <div id="khataQuickBalance" class="hint" style="margin:8px 0">Pehle customer select karein.</div>
         <div class="actions" style="margin:8px 0"><button class="btn light tiny" type="button" data-khata-quick-amount="10">₹10</button><button class="btn light tiny" type="button" data-khata-quick-amount="20">₹20</button><button class="btn light tiny" type="button" data-khata-quick-amount="50">₹50</button><button class="btn light tiny" type="button" data-khata-quick-amount="100">₹100</button></div>
         <label for="khataQuickAmount">Amount (₹)</label><input id="khataQuickAmount" type="number" min="0.01" max="10000000" step="0.01" required placeholder="Jaise 20">
+         <label for="khataQuickDescription">Kya samaan diya? (Optional)</label><input id="khataQuickDescription" type="text" maxlength="240" placeholder="Jaise Aata 5kg, Tel 1L, Biscuit">
         <button class="btn gold" style="margin-top:12px" type="submit">Add Udhar</button><div class="status" id="khataQuickMsg" role="status"></div>
       </form>
     </section>
@@ -86,6 +87,7 @@ function renderAdminKhata() {
         <div id="khataQuickJamaBalance" class="hint" style="margin:8px 0">Pehle customer select karein.</div>
         <div class="actions" style="margin:8px 0"><button class="btn light tiny" type="button" data-khata-jama-amount="10">₹10</button><button class="btn light tiny" type="button" data-khata-jama-amount="20">₹20</button><button class="btn light tiny" type="button" data-khata-jama-amount="50">₹50</button><button class="btn light tiny" type="button" data-khata-jama-amount="100">₹100</button></div>
         <label for="khataQuickJamaAmount">Jama Amount (₹)</label><input id="khataQuickJamaAmount" type="number" min="0.01" max="10000000" step="0.01" required placeholder="Jaise 100">
+         <label for="khataQuickJamaDescription">Payment detail (Optional)</label><input id="khataQuickJamaDescription" type="text" maxlength="240" placeholder="Jaise UPI, Cash, PhonePe, Google Pay">
         <button class="btn gold" style="margin-top:12px" type="submit">＋ Add Jama</button><div class="status" id="khataQuickJamaMsg" role="status"></div>
       </form>
     </section>
@@ -204,6 +206,7 @@ async function saveQuickKhataEntry(event){
   const form=event.currentTarget;
   const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickCustomerMobile);
   const amount=Number(document.getElementById("khataQuickAmount")?.value);
+  const description=document.getElementById("khataQuickDescription")?.value.trim()||"Quick Udhar";
   const status=document.getElementById("khataQuickMsg");
   if(!customer){status.textContent="Pehle approved customer ka Khata select karein.";return;}
   if(!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Valid amount ₹0.01 se ₹1,00,00,000 ke beech enter karein.";return;}
@@ -212,11 +215,12 @@ async function saveQuickKhataEntry(event){
   try{
     const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
       p_client_request_id:crypto.randomUUID(),p_customer_name:customer.customer_name,
-      p_customer_mobile:customer.customer_mobile,p_entry_type:"debit",p_amount:amount,p_description:"Quick Udhar"
+      p_customer_mobile:customer.customer_mobile,p_entry_type:"debit",p_amount:amount,p_description:description
     });
     if(error)throw error;
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein add ho gaya.";
     document.getElementById("khataQuickAmount").value="";
+    document.getElementById("khataQuickDescription").value="";
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Quick udhar add nahi hua.";}
   finally{button.disabled=false;button.textContent="Add Udhar";}
@@ -233,6 +237,7 @@ async function saveQuickKhataPayment(event){
   const form=event.currentTarget;
   const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickJamaCustomerMobile);
   const amount=Number(document.getElementById("khataQuickJamaAmount")?.value);
+  const description=document.getElementById("khataQuickJamaDescription")?.value.trim()||"Quick Jama";
   const status=document.getElementById("khataQuickJamaMsg");
   if(!customer){status.textContent="Pehle approved customer ka Khata select karein.";return;}
   if(!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Valid amount ₹0.01 se ₹1,00,00,000 ke beech enter karein.";return;}
@@ -241,11 +246,12 @@ async function saveQuickKhataPayment(event){
   try{
     const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
       p_client_request_id:crypto.randomUUID(),p_customer_name:customer.customer_name,
-      p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:"Quick Jama"
+      p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:description
     });
     if(error)throw error;
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya.";
     document.getElementById("khataQuickJamaAmount").value="";
+    document.getElementById("khataQuickJamaDescription").value="";
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Quick Jama save nahi hua.";}
   finally{button.disabled=false;button.textContent="＋ Add Jama";}
