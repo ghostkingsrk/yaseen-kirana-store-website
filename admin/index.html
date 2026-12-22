@@ -1536,4 +1536,18 @@ document.addEventListener('click',function(event){
 }
 </style>
 
+
+<style id="ystore-admin-dashboard-refinement-20261222">
+/* Dashboard shortcuts and shared admin controls: presentation-only. */
+#dashboardQuickLinks{gap:12px!important}
+#dashboardQuickLinks>a,#dashboardQuickLinks>button,#dashboardQuickLinks>.quick-link{position:relative;min-height:76px;padding:15px!important;border:1px solid #e4e9df!important;border-radius:17px!important;background:linear-gradient(145deg,#fff 0%,#f7f9f3 100%)!important;box-shadow:0 5px 16px rgba(23,61,50,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#dashboardQuickLinks>a:focus-visible,#dashboardQuickLinks>button:focus-visible{outline:3px solid rgba(201,169,110,.65);outline-offset:3px}
+#dashboardQuickLinks>a:hover,#dashboardQuickLinks>button:hover{transform:translateY(-2px);border-color:rgba(201,169,110,.72)!important;box-shadow:0 11px 24px rgba(23,61,50,.09)}
+#dashboardFeatureSearch,#dashboardQuickLinks input{min-height:46px;border-radius:14px!important;border:1px solid #dfe5da!important;background:#fff!important}
+#dashboard .stat,#dashboard .stats>*,#dashboard [id^="stat"]{border-radius:17px}
+#dashboard .panel,#ordersList .order-card,#ordersList .panel{border-radius:17px}
+#ordersList button,#ordersList a,#dashboardQuickLinks a{touch-action:manipulation}
+@media(max-width:600px){#dashboardQuickLinks{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#dashboardQuickLinks>a,#dashboardQuickLinks>button{min-height:68px;padding:12px!important;border-radius:14px!important}#dashboardFeatureSearch{width:100%;min-height:46px}}
+@media(prefers-reduced-motion:reduce){#dashboardQuickLinks>a,#dashboardQuickLinks>button{transition:none!important;transform:none!important}}
+</style>
 </body></html>
