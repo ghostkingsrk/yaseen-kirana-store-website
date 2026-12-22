@@ -372,3 +372,11 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Supplier bill archive continues to store only the original file and supplier association. Saving/sharing does not create stock, purchase, supplier-balance, or cashbook entries.
 - Supabase migration customer_khata_limits_and_reminders is applied; customer-khata Edge Function deployed as version 3 with admin-only settings and reminder-status actions. The trigger function's direct execute permission is revoked from public, anon and authenticated roles.
 - Verification so far: schema columns, trigger and RPC presence confirmed; GitHub Admin JavaScript workflow passed for the Khata core commit. Full browser/device WhatsApp share and end-to-end customer-limit scenarios still require runtime QA.
+
+
+## 2026-12-22 — Customer Website product-card interaction polish
+- Main source commit: `a6991f4694f1f1b87dff2bd5addaac5e518bb462`; file `index.html` only.
+- Added restrained desktop-only product-card lift, gold-green focus border/shadow, gentle product-image zoom, and hover feedback on Add/quantity/wishlist controls. Keyboard focus-visible outlines added for key product actions.
+- Motion is gated to hover-capable fine pointers and `prefers-reduced-motion:no-preference`; reduced-motion users receive no transition/transform. Touch layout and tap behavior remain unchanged.
+- CSS-only presentation pass; product rendering, click delegation, wishlist/cart state, pricing, stock, checkout and APIs untouched. No assets or dependencies added.
+- Website CI/live Cloudflare/browser/device verification for this commit not yet checked. Next: inspect and polish existing Customer category/product-detail interactions and verify current website workflows before another source batch.
