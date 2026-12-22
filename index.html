@@ -1626,6 +1626,32 @@ function printCustomerInvoice(orderId){const o=lastCustomerOrders.find(x=>x.id==
 @media(prefers-reduced-motion:reduce){#categories .category{transition:none!important}#categories .category:hover{transform:none!important}}
 </style>
 
+
+
+<style id="ystore-customer-checkout-premium-20261222">
+/* Cart and checkout visual refinement only; all order and delivery controls retain their existing IDs and handlers. */
+#cartPanel .cart-box{border:1px solid rgba(23,61,50,.1);background:linear-gradient(155deg,#fff 0%,#fcfbf7 100%);box-shadow:0 -12px 38px rgba(17,36,27,.12)}
+#cartPanel .section-head{align-items:center}
+#cartPanel .section-head h2{color:#173d32;letter-spacing:-.35px}
+#cartPanel #cartTotal{color:#173d32;font-size:20px;font-weight:850}
+#cartPanel #cartItems{display:grid;gap:10px}
+#cartPanel .checkout-form{padding-top:5px}
+#cartPanel .checkout-title{color:#173d32;font-size:clamp(22px,5vw,27px);letter-spacing:-.45px}
+#cartPanel .checkout-sub{line-height:1.65;color:#68756a}
+#cartPanel .checkout-step{padding:15px;border:1px solid #e5eade;border-radius:16px;background:linear-gradient(145deg,#fff,#f7f9f4);box-shadow:0 5px 15px rgba(23,61,50,.035)}
+#cartPanel .checkout-step h4{display:flex;align-items:center;gap:8px;color:#285640;font-size:13px;letter-spacing:.02em}
+#cartPanel .checkout-form label{color:#405548;font-size:12px;font-weight:700}
+#cartPanel .checkout-form input,#cartPanel .checkout-form select,#cartPanel .checkout-form textarea{min-height:45px;border:1px solid #dfe6dc;border-radius:11px;background:#fff;transition:border-color .16s ease,box-shadow .16s ease}
+#cartPanel .checkout-form input:focus-visible,#cartPanel .checkout-form select:focus-visible,#cartPanel .checkout-form textarea:focus-visible{outline:3px solid rgba(201,169,110,.22);outline-offset:1px;border-color:#91a995}
+#cartPanel .choice-row{gap:10px}
+#cartPanel .choice-card{min-height:76px;border:1px solid #dfe6dc;border-radius:13px;background:#fff;line-height:1.55;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+#cartPanel .choice-card.active{border:2px solid #285640;background:linear-gradient(145deg,#f4f8f1,#fff);box-shadow:0 5px 13px rgba(23,61,50,.07)}
+#cartPanel .checkout-total{border:1px solid rgba(255,255,255,.18);border-radius:14px;background:linear-gradient(110deg,#173d32,#285a45);box-shadow:0 7px 18px rgba(23,61,50,.16)}
+#cartPanel #startCheckout{min-height:48px;border-radius:13px;font-weight:800;box-shadow:0 6px 15px rgba(23,61,50,.13)}
+@media(max-width:480px){#cartPanel .cart-box{padding:15px 13px;border-radius:20px 20px 0 0}#cartPanel .checkout-step{padding:12px}#cartPanel .choice-row{gap:7px}#cartPanel .choice-card{padding:10px 8px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){#cartPanel .checkout-form input,#cartPanel .checkout-form select,#cartPanel .checkout-form textarea,#cartPanel .choice-card{transition:none!important}}
+</style>
+
 </body></html>');w.document.close()}
 
 
