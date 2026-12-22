@@ -48,6 +48,22 @@ async function requireAdmin(req: Request) {
   if (adminError || !admin) throw new Error("Admin access required.");
   return data.user;
 }
+
+async function requireKhataCustomer(sessionTokenValue: unknown) {
+  const token = String(sessionTokenValue || "");
+  if (token.length < 40 || token.length > 100) throw new Error("Approved Khata session required.");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(token)));
+  const tokenHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+  const { data: session, error: sessionError } = await db.from("store_debtor_customer_sessions")
+    .select("customer_id").eq("token_hash", tokenHash).is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (sessionError || !session) throw new Error("Approved Khata session invalid or expired.");
+  const { data: customer, error: customerError } = await db.from("store_debtor_customer_accounts")
+    .select("id,customer_mobile,status").eq("id", session.customer_id).maybeSingle();
+  if (customerError || !customer || customer.status !== "approved") throw new Error("Approved Khata account required.");
+  return customer as { id: string; customer_mobile: string; status: string };
+}
+
 async function firebaseAccessToken() {
   if (!FIREBASE_SERVICE_ACCOUNT) throw new Error("FIREBASE_SERVICE_ACCOUNT secret is missing.");
   const account = JSON.parse(FIREBASE_SERVICE_ACCOUNT);
@@ -205,8 +221,14 @@ Deno.serve(async (req: Request) => {
       const token = String(input.token || "");
       if (token.length < 50 || token.length > 4096 || /\s/.test(token)) return json({ error: "Invalid FCM token." }, 400);
       if (role === "admin") await requireAdmin(req);
-      const mobile = role === "customer" ? normalizeMobile(input.customer_mobile) : null;
-      if (role === "customer" && platform === "android") {
+      let mobile = role === "customer" ? normalizeMobile(input.customer_mobile) : null;
+      if (role === "customer" && input.khata_session_token) {
+        const customer = await requireKhataCustomer(input.khata_session_token);
+        if (mobile && mobile !== normalizeMobile(customer.customer_mobile)) {
+          return json({ error: "Khata session mobile mismatch. Device link nahi hua." }, 403);
+        }
+        mobile = normalizeMobile(customer.customer_mobile);
+      } else if (role === "customer" && platform === "android") {
         if (!mobile) return json({ error: "Customer mobile verification is required before linking this Android device." }, 403);
         const orderId = String(input.order_id || "");
         const accessKey = String(input.access_key || "");
@@ -239,6 +261,35 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "token,role,platform" });
       if (error) throw error;
       return json({ ok: true, role, linkedMobile: !!mobile });
+    }
+
+
+    if (action === "khata-entry") {
+      await requireAdmin(req);
+      const requestId = String(input.client_request_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "Invalid Khata entry reference." }, 400);
+      const { data: entry, error: entryError } = await db.from("store_debtor_ledger")
+        .select("id,customer_mobile,entry_type,amount,created_at")
+        .eq("client_request_id", requestId).maybeSingle();
+      if (entryError) throw entryError;
+      if (!entry) return json({ error: "Saved Khata entry nahi mili." }, 404);
+      const mobile = normalizeMobile(entry.customer_mobile);
+      if (!mobile) return json({ ok: true, skipped: true, reason: "Customer mobile unavailable." });
+      const eventKey = "khata-entry:" + entry.id;
+      if (!await claimEvent(eventKey, "khata_entry", null)) return json({ ok: true, duplicate: true });
+      try {
+        const rows = await getRows({ role: "customer", customer_mobile: mobile });
+        const isPayment = ["payment", "credit", "jama"].includes(String(entry.entry_type).toLowerCase());
+        const label = isPayment ? "Jama" : "Udhar";
+        const counts = await sendToRows(rows, "Yaseen Kirana Store · Khata Update",
+          "Aapke Khata mein nayi " + label + " entry hui hai. Details dekhne ke liye tap karein.",
+          "/?open=khata&entry=" + entry.id);
+        await finishEvent(eventKey, counts);
+        return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
+      } catch (e) {
+        await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e instanceof Error ? e.message : e));
+        throw e;
+      }
     }
 
     if (action === "feedback-created") {
