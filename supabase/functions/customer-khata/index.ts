@@ -38,12 +38,12 @@ async function requireAdmin(req: Request): Promise<string> {
 }
 async function requireCustomer(sessionToken: unknown) {
   const token = String(sessionToken ?? "");
-  if (token.length < 40 || token.length > 100) throw new Error("Customer session invalid. Dobara PIN se login karein.");
+  if (token.length < 40 || token.length > 100) throw new Error("Customer session invalid. Khata access dobara activate karein.");
   const tokenHash = await sha256Hex(token);
   const { data: session, error } = await db.from("store_debtor_customer_sessions")
     .select("id,customer_id,expires_at,revoked_at")
     .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
-  if (error || !session) throw new Error("Session expire ho gaya. Dobara PIN se login karein.");
+  if (error || !session) throw new Error("Session expire ho gaya. Khata access dobara activate karein.");
   const { data: customer, error: customerError } = await db.from("store_debtor_customer_accounts")
     .select("id,customer_name,customer_mobile,status,credit_limit,reminder_time,reminder_enabled,last_reminder_sent_at").eq("id", session.customer_id).maybeSingle();
   if (customerError || !customer || customer.status !== "approved") throw new Error("Khata account active nahi hai.");
@@ -60,6 +60,48 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const action = String(body.action || "");
+
+
+    if (action === "request-access") {
+      const secretHash = String(body.device_secret_hash || "").toLowerCase();
+      const { data, error } = await db.rpc("service_customer_khata_request_access", {
+        p_customer_name: String(body.customer_name || ""),
+        p_customer_mobile: normalizeMobile(body.customer_mobile),
+        p_device_secret_hash: secretHash,
+        p_platform: String(body.platform || "android"),
+        p_device_label: String(body.device_label || ""),
+      });
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
+
+    if (action === "claim-access") {
+      const deviceSecretHash = String(body.device_secret_hash || "").toLowerCase();
+      const sessionToken = String(body.session_token || "");
+      if (sessionToken.length < 40 || sessionToken.length > 100) {
+        return reply({ ok: false, status: "invalid", error: "Device session invalid hai. Dobara request bhejein." }, 400, origin);
+      }
+      const { data, error } = await db.rpc("service_customer_khata_claim_access", {
+        p_device_secret_hash: deviceSecretHash,
+        p_session_hash: await sha256Hex(sessionToken),
+      });
+      if (error) throw error;
+      return reply(data?.ok && data.status === "approved" ? { ...data, session_token: sessionToken } : data, 200, origin);
+    }
+
+    if (action === "admin-review-access") {
+      const adminId = await requireAdmin(req);
+      if (!validUuid(body.request_id) || !["approve", "reject"].includes(String(body.decision))) {
+        return reply({ error: "Invalid Khata access request." }, 400, origin);
+      }
+      const { data, error } = await db.rpc("service_customer_khata_review_access_request", {
+        p_request_id: body.request_id,
+        p_admin_user_id: adminId,
+        p_decision: body.decision,
+      });
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
 
     if (action === "register") {
       const { data, error } = await db.rpc("service_customer_khata_register", {
@@ -117,17 +159,21 @@ Deno.serve(async (req: Request) => {
 
     if (action === "admin-list") {
       await requireAdmin(req);
-      const [{ data: customers, error: customerError }, { data: requests, error: requestError }] = await Promise.all([
+      const [{ data: customers, error: customerError }, { data: requests, error: requestError }, { data: accessRequests, error: accessRequestError }] = await Promise.all([
         db.from("store_debtor_customer_accounts")
           .select("id,customer_name,customer_mobile,status,created_at,approved_at,last_login_at,failed_attempts,locked_until,credit_limit,reminder_time,reminder_enabled,last_reminder_sent_at")
           .order("created_at", { ascending: false }).limit(500),
         db.from("store_debtor_customer_requests")
           .select("id,customer_id,amount,description,status,admin_note,created_at,reviewed_at,customer:store_debtor_customer_accounts(customer_name,customer_mobile)")
           .order("created_at", { ascending: false }).limit(500),
+        db.from("store_debtor_customer_access_requests")
+          .select("id,customer_id,customer_name,customer_mobile,platform,device_label,status,created_at,expires_at,customer:store_debtor_customer_accounts(status)")
+          .order("created_at", { ascending: false }).limit(500),
       ]);
       if (customerError) throw customerError;
       if (requestError) throw requestError;
-      return reply({ ok: true, customers: customers || [], requests: requests || [] }, 200, origin);
+      if (accessRequestError) throw accessRequestError;
+      return reply({ ok: true, customers: customers || [], requests: requests || [], access_requests: accessRequests || [] }, 200, origin);
     }
 
     if (action === "admin-update-customer-settings") {
