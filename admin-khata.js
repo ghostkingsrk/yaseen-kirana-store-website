@@ -2,7 +2,7 @@ const adminKhata = () => window.supabase;
 const adminKhataRoot = () => document.getElementById("khataAdminRoot");
 const adminKhataEscape = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const adminKhataMoney = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
-let adminKhataData={customers:[],requests:[],balances:[]};
+let adminKhataData={customers:[],requests:[],accessRequests:[],balances:[]};
 let adminKhataBusy=false;
 let adminKhataOrderCustomers=[];
 let adminKhataQuickCustomerMobile="";
@@ -30,7 +30,7 @@ async function loadAdminKhata() {
       if(!ordersResult.error)adminKhataOrderCustomers=dedupeKhataOrderCustomers(Array.isArray(ordersResult.data)?ordersResult.data:[]);
       else console.warn("Khata customer directory unavailable:",ordersResult.error.message);
     } catch(directoryError) { console.warn("Khata customer directory unavailable:",directoryError); }
-    adminKhataData={customers:data.customers||[],requests:data.requests||[],balances:balancesResult.data||[]};
+    adminKhataData={customers:data.customers||[],requests:data.requests||[],accessRequests:data.access_requests||[],balances:balancesResult.data||[]};
     renderAdminKhata();
   } catch(error) {if(root)root.innerHTML='<div class="notice">'+adminKhataEscape(error.message||"Khata load nahi hua.")+' <button type="button" class="btn light tiny" id="khataAdminRetry">Retry</button></div>';document.getElementById("khataAdminRetry")?.addEventListener("click",loadAdminKhata);}
   finally{adminKhataBusy=false;}
@@ -42,8 +42,9 @@ function dedupeKhataOrderCustomers(rows) {
 }
 function renderAdminKhata() {
   const root=adminKhataRoot();if(!root)return;
-  const {customers,requests,balances}=adminKhataData;
+  const {customers,requests,accessRequests,balances}=adminKhataData;
   const pendingCustomers=customers.filter(x=>x.status==="pending");
+  const pendingAccessRequests=accessRequests.filter(x=>x.status==="pending");
   const pendingRequests=requests.filter(x=>x.status==="pending");
   const balanceByMobile=new Map(balances.map(x=>[String(x.customer_mobile),Number(x.balance)||0]));
   const todayIndia=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
@@ -58,12 +59,15 @@ function renderAdminKhata() {
   root.innerHTML=`
     <div class="stats" style="margin-bottom:14px">
       <div class="stat">Registered Customers<strong>${customers.filter(x=>x.status==="approved").length}</strong></div>
-      <div class="stat">Pending Registrations<strong>${pendingCustomers.length}</strong></div>
+      <div class="stat">Pending Access Approvals<strong>${pendingAccessRequests.length}</strong></div><div class="stat">Legacy Registrations<strong>${pendingCustomers.length}</strong></div>
       <div class="stat">Pending Udhaar Requests<strong>${pendingRequests.length}</strong></div>
       <div class="stat">Total Customer Bakaya<strong>${adminKhataMoney(balances.reduce((s,x)=>s+(Number(x.balance)||0),0))}</strong></div>
     </div>
     <section class="panel"><h2>Common Customer QR</h2><p class="muted">Is ek QR ko dukaan par lagayein. Scan karne par Customer Page ka Mera Khata khulega.</p><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><canvas id="khataQrCanvas" width="220" height="220" style="width:190px;height:190px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:12px"></canvas><div><b>Yaseen Kirana Store · Mera Khata</b><p class="hint">QR URL: ${adminKhataEscape(location.origin+"/?open=khata")}</p><div class="actions"><button class="btn gold" type="button" id="khataQrPrint">Print QR</button><button class="btn light" type="button" id="khataQrCopy">Copy Link</button></div></div></div></section>
-    <section class="panel"><h2>Existing Store Customers</h2><p class="muted">Order history se customer search karein. Select karne par naam aur mobile Khata create form mein fill honge; PIN aapko set karna hoga.</p><input id="khataExistingCustomerSearch" type="search" placeholder="Customer naam ya mobile search karein"><div id="khataExistingCustomerList" class="bulk-product-list"></div></section>
+    <section class="panel"><h2>Customer Khata Access Requests (${pendingAccessRequests.length})</h2><p class="muted">Customer ne apne phone se request bheji hai. Dukaan par customer ko saamne verify karke hi Approve karein. Approval ke baad usi device par automatic login aur FCM linking hogi.</p>
+      ${pendingAccessRequests.length?pendingAccessRequests.map(r=>'<div class="row"><div><b>'+adminKhataEscape(r.customer_name)+'</b><small>'+adminKhataEscape(r.customer_mobile)+' · '+adminKhataEscape(String(r.platform||"device").toUpperCase())+(r.device_label?' · '+adminKhataEscape(r.device_label):'')+' · '+adminKhataEscape(new Date(r.created_at).toLocaleString("en-IN"))+'</small></div><div class="actions"><button class="btn tiny" data-khata-access="approve" data-id="'+r.id+'">Approve Device</button><button class="btn danger tiny" data-khata-access="reject" data-id="'+r.id+'">Reject</button></div></div>').join(""):'<p class="muted">Koi pending device approval nahi hai.</p>'}
+    </section>
+    <section class="panel"><h2>Existing Store Customers</h2><p class="muted">Order history se customer search karein. Legacy PIN-based account create karne ke liye hi use karein; naye customers ke liye upar Access Request approve karein.</p><input id="khataExistingCustomerSearch" type="search" placeholder="Customer naam ya mobile search karein"><div id="khataExistingCustomerList" class="bulk-product-list"></div></section>
     <section class="panel"><h2>Create Customer Khata</h2><p class="muted">Admin yahin se account bana sakta hai. Customer scan karega toh isi mobile + PIN se isi account mein login karega; duplicate account create nahi hoga.</p>
       <form id="khataCreateCustomerForm"><div class="grid"><div><label>Customer Name</label><input id="khataCreateName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataCreateMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Initial 6-digit PIN</label><input id="khataCreatePin" type="password" required inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password"></div></div><button class="btn gold" type="submit">Create Approved Khata</button><div class="status" id="khataCreateMsg" role="status"></div></form>
     </section>
@@ -133,6 +137,7 @@ function renderAdminKhata() {
   }
   document.getElementById("khataQrPrint")?.addEventListener("click",()=>{const canvas=document.getElementById("khataQrCanvas");const win=window.open("","_blank","width=480,height=560");if(!win)return;win.document.write('<title>Yaseen Kirana Store - Mera Khata QR</title><div style="font:20px Arial;text-align:center;padding:24px"><h2>Yaseen Kirana Store</h2><p>Mera Khata</p><img style="width:300px;height:300px" src="'+canvas.toDataURL("image/png")+'"><p>Scan karke apna Khata kholein</p></div>');win.document.close();win.focus();win.print();});
   document.getElementById("khataQrCopy")?.addEventListener("click",async()=>{await navigator.clipboard.writeText(location.origin+"/?open=khata");const n=document.getElementById("khataAdminMsg");if(n)n.textContent="Khata link copied."});
+  root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-access]");if(button)reviewKhataAccess(button.dataset.id,button.dataset.khataAccess);});
   root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-customer]");if(button)reviewKhataCustomer(button.dataset.id,button.dataset.khataCustomer);});
   root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-request]");if(button)reviewKhataRequest(button.dataset.id,button.dataset.khataRequest);});
   root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-reset]");if(button)resetKhataPin(button.dataset.khataReset);});
@@ -180,6 +185,12 @@ async function createKhataCustomer(event) {
   } catch(error) {status.textContent=error.message||"Customer Khata create nahi hua.";}
   finally {button.disabled=false;button.textContent="Create Approved Khata";}
 }
+async function reviewKhataAccess(id,decision){
+  const promptText=decision==="approve"?"Customer saamne maujood hai aur mobile/Khata identity verify kar li? Is device ko approve karein?":"Is device ki Khata access request reject karein?";
+  if(!confirm(promptText))return;
+  try{const result=await adminKhataCall("admin-review-access",{request_id:id,decision});if(!result.ok)throw new Error(result.error||"Access approval update nahi hua.");await loadAdminKhata();}
+  catch(error){alert(error.message||"Khata access update nahi hua.");}
+}
 async function reviewKhataCustomer(id,status) {
   if(!confirm(status==="approved"?"Customer identity verify kar li? Khata approve karein?":"Is customer registration ko reject karein?"))return;
   try{await adminKhataCall("admin-customer-status",{customer_id:id,status});await loadAdminKhata();}catch(e){alert(e.message||"Update nahi hua.");}
@@ -200,6 +211,10 @@ function renderKhataQuickBalance(){
   if(!customer){host.textContent="Pehle approved customer select karein.";return;}
   const balance=adminKhataData.balances.find(row=>String(row.customer_mobile)===adminKhataQuickCustomerMobile);
   host.textContent="Selected: "+customer.customer_name+" · Current baaki: "+adminKhataMoney(balance?.balance||0);
+}
+async function notifyKhataEntry(clientRequestId){
+  try{const {data:{session}}=await adminKhata().auth.getSession();if(!session?.access_token)return {sent:0,failed:1};const {data,error}=await adminKhata().functions.invoke("yaseen-fcm",{body:{action:"khata-entry",client_request_id:clientRequestId},headers:{Authorization:"Bearer "+session.access_token}});if(error||data?.error)return {sent:0,failed:1};return {sent:Number(data?.sent)||0,failed:Number(data?.failed)||0};}
+  catch(error){console.warn("Khata FCM notification:",error);return {sent:0,failed:1};}
 }
 async function saveQuickKhataEntry(event){
   event.preventDefault();
