@@ -45,6 +45,8 @@ begin
   if v_secret !~ '^[0-9a-f]{64}$' then raise exception 'Device request secure nahi hai. Dobara try karein.'; end if;
   if v_platform not in ('web','android') then raise exception 'Unsupported device platform.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_mobile,0));
+  update public.store_debtor_customer_access_requests set status='expired'
+    where customer_mobile=v_mobile and status='pending' and expires_at<=now();
   select * into v_account from public.store_debtor_customer_accounts where customer_mobile=v_mobile for update;
   if not found then
     insert into public.store_debtor_customer_accounts(customer_name,customer_mobile,pin_hash,status)
