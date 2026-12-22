@@ -228,12 +228,14 @@ async function saveQuickKhataEntry(event){
   const button=form.querySelector('button[type="submit"]');if(!button)return;
   button.disabled=true;button.textContent="Adding…";
   try{
+    const clientRequestId=crypto.randomUUID();
     const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
-      p_client_request_id:crypto.randomUUID(),p_customer_name:customer.customer_name,
+      p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"debit",p_amount:amount,p_description:description
     });
     if(error)throw error;
-    status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein add ho gaya.";
+    const push=await notifyKhataEntry(clientRequestId);
+    status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein add ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickAmount").value="";
     document.getElementById("khataQuickDescription").value="";
     await loadAdminKhata();
@@ -259,12 +261,14 @@ async function saveQuickKhataPayment(event){
   const button=form.querySelector('button[type="submit"]');if(!button)return;
   button.disabled=true;button.textContent="Saving…";
   try{
+    const clientRequestId=crypto.randomUUID();
     const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
-      p_client_request_id:crypto.randomUUID(),p_customer_name:customer.customer_name,
+      p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:description
     });
     if(error)throw error;
-    status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya.";
+    const push=await notifyKhataEntry(clientRequestId);
+    status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickJamaAmount").value="";
     document.getElementById("khataQuickJamaDescription").value="";
     await loadAdminKhata();
@@ -284,9 +288,11 @@ async function saveManualKhataEntry(event) {
   if(!button){status.textContent="Save button nahi mila. Page refresh karke dobara try karein.";return;}
   button.disabled=true;button.textContent="Saving…";
   try{
-    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:crypto.randomUUID(),p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
+    const clientRequestId=crypto.randomUUID();
+    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:clientRequestId,p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
     if(error)throw error;
-    status.textContent="Khata entry successfully save ho gayi.";
+    const push=await notifyKhataEntry(clientRequestId);
+    status.textContent="Khata entry successfully save ho gayi."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     form.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
     await loadAdminKhata();
   }catch(e){status.textContent=e.message||"Khata entry save nahi hui.";}
