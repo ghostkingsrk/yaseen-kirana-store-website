@@ -6,6 +6,7 @@ let adminKhataData={customers:[],requests:[],balances:[]};
 let adminKhataBusy=false;
 let adminKhataOrderCustomers=[];
 let adminKhataQuickCustomerMobile="";
+let adminKhataQuickJamaCustomerMobile="";
 async function adminKhataCall(action,body={}) {
   const {data:{session}}=await adminKhata().auth.getSession();
   if(!session?.access_token)throw new Error("Admin session expire ho gaya. Dobara login karein.");
@@ -80,6 +81,14 @@ function renderAdminKhata() {
         <button class="btn gold" style="margin-top:12px" type="submit">Add Udhar</button><div class="status" id="khataQuickMsg" role="status"></div>
       </form>
     </section>
+    <section class="panel"><h2>Quick Jama Entry</h2><p class="muted">Approved customer ka Khata select karein. Payment milte hi sirf amount enter karke Jama save karein; naam aur mobile dobara bharne ki zaroorat nahi.</p>
+      <form id="khataQuickJamaForm"><label for="khataQuickJamaCustomer">Existing Customer Khata</label><select id="khataQuickJamaCustomer" required><option value="">Customer select karein</option>${customers.filter(c=>c.status==="approved").map(c=>'<option value="'+adminKhataEscape(c.customer_mobile)+'" '+(String(c.customer_mobile)===adminKhataQuickJamaCustomerMobile?'selected':'')+'>'+adminKhataEscape(c.customer_name)+' · '+adminKhataEscape(c.customer_mobile)+'</option>').join("")}</select>
+        <div id="khataQuickJamaBalance" class="hint" style="margin:8px 0">Pehle customer select karein.</div>
+        <div class="actions" style="margin:8px 0"><button class="btn light tiny" type="button" data-khata-jama-amount="10">₹10</button><button class="btn light tiny" type="button" data-khata-jama-amount="20">₹20</button><button class="btn light tiny" type="button" data-khata-jama-amount="50">₹50</button><button class="btn light tiny" type="button" data-khata-jama-amount="100">₹100</button></div>
+        <label for="khataQuickJamaAmount">Jama Amount (₹)</label><input id="khataQuickJamaAmount" type="number" min="0.01" max="10000000" step="0.01" required placeholder="Jaise 100">
+        <button class="btn gold" style="margin-top:12px" type="submit">＋ Add Jama</button><div class="status" id="khataQuickJamaMsg" role="status"></div>
+      </form>
+    </section>
     <section class="panel"><h2>Manual Khata Entry</h2><p class="muted">Agar customer entry karna bhool jaye toh yahan se uska udhaar ya jama add karein.</p>
       <form id="khataManualForm"><div class="grid"><div><label>Customer Name</label><input id="khataManualName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataManualMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Entry Type</label><select id="khataManualType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataManualAmount" type="number" min="0.01" step="0.01" required></div></div><label>Details</label><input id="khataManualDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" style="margin-top:12px" type="submit">Save Khata Entry</button><div class="status" id="khataManualMsg" role="status"></div></form>
     </section>
@@ -101,6 +110,17 @@ function renderAdminKhata() {
     const amount=document.getElementById("khataQuickAmount");if(amount){amount.value=button.dataset.khataQuickAmount||"";amount.focus();}
   }));
   document.getElementById("khataQuickForm")?.addEventListener("submit",saveQuickKhataEntry);
+  const quickJamaCustomer=document.getElementById("khataQuickJamaCustomer");
+  if(quickJamaCustomer){
+    quickJamaCustomer.value=adminKhataQuickJamaCustomerMobile;
+    quickJamaCustomer.addEventListener("change",()=>{adminKhataQuickJamaCustomerMobile=quickJamaCustomer.value;renderKhataQuickJamaBalance();});
+    renderKhataQuickJamaBalance();
+  }
+  document.querySelectorAll("[data-khata-jama-amount]").forEach(button=>button.addEventListener("click",()=>{
+    const amount=document.getElementById("khataQuickJamaAmount");if(amount){amount.value=button.dataset.khataJamaAmount||"";amount.focus();}
+  }));
+  document.getElementById("khataQuickJamaForm")?.addEventListener("submit",saveQuickKhataPayment);
+
   document.getElementById("khataExistingCustomerSearch")?.addEventListener("input",renderKhataExistingCustomers);
   const qrCanvas=document.getElementById("khataQrCanvas");
   if(qrCanvas){
@@ -200,6 +220,35 @@ async function saveQuickKhataEntry(event){
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Quick udhar add nahi hua.";}
   finally{button.disabled=false;button.textContent="Add Udhar";}
+}
+function renderKhataQuickJamaBalance(){
+  const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickJamaCustomerMobile);
+  const host=document.getElementById("khataQuickJamaBalance");if(!host)return;
+  if(!customer){host.textContent="Pehle approved customer select karein.";return;}
+  const balance=adminKhataData.balances.find(row=>String(row.customer_mobile)===adminKhataQuickJamaCustomerMobile);
+  host.textContent="Selected: "+customer.customer_name+" · Jama ke baad current baaki: "+adminKhataMoney(balance?.balance||0);
+}
+async function saveQuickKhataPayment(event){
+  event.preventDefault();
+  const form=event.currentTarget;
+  const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickJamaCustomerMobile);
+  const amount=Number(document.getElementById("khataQuickJamaAmount")?.value);
+  const status=document.getElementById("khataQuickJamaMsg");
+  if(!customer){status.textContent="Pehle approved customer ka Khata select karein.";return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Valid amount ₹0.01 se ₹1,00,00,000 ke beech enter karein.";return;}
+  const button=form.querySelector('button[type="submit"]');if(!button)return;
+  button.disabled=true;button.textContent="Saving…";
+  try{
+    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
+      p_client_request_id:crypto.randomUUID(),p_customer_name:customer.customer_name,
+      p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:"Quick Jama"
+    });
+    if(error)throw error;
+    status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya.";
+    document.getElementById("khataQuickJamaAmount").value="";
+    await loadAdminKhata();
+  }catch(error){status.textContent=error.message||"Quick Jama save nahi hua.";}
+  finally{button.disabled=false;button.textContent="＋ Add Jama";}
 }
 async function saveManualKhataEntry(event) {
   event.preventDefault();
