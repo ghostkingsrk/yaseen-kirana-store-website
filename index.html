@@ -1911,3 +1911,48 @@ button:disabled,.add-cart:disabled,.cart-dock-action:disabled{opacity:.58;cursor
 </style>
 </body>
 </html>
+<style id="ystore-customer-order-history-premium-polish">
+/* My Orders card hierarchy and mobile readability. Presentation-only; order rendering and actions unchanged. */
+#myOrdersResults{display:grid;gap:14px}
+#myOrdersResults .order-status-card{
+  position:relative;overflow:hidden;isolation:isolate;
+  padding:16px 16px 15px;border:1px solid rgba(23,61,50,.12);
+  border-radius:22px;background:linear-gradient(155deg,#fff 0%,#fbfaf6 100%);
+  box-shadow:0 8px 24px rgba(25,47,36,.07),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease
+}
+#myOrdersResults .order-status-card:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:4px;
+  background:linear-gradient(180deg,#c9a96e,#173d32);opacity:.9
+}
+#myOrdersResults .order-status-card h3{
+  display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  margin:0 0 12px;padding:0 0 11px;border-bottom:1px solid rgba(23,61,50,.1);
+  color:#173d32;font-size:clamp(16px,3.5vw,19px);line-height:1.35;font-weight:800;letter-spacing:-.2px
+}
+#myOrdersResults .order-status-card>p{
+  margin:0;color:#49584f;font-size:13px;line-height:1.85;overflow-wrap:anywhere
+}
+#myOrdersResults .order-status-card>p b{color:#233f32;font-weight:750}
+#myOrdersResults .order-status-card .tracking-note,
+#myOrdersResults .order-status-card .otp-box,
+#myOrdersResults .order-status-card .order-payment-qr{
+  margin-top:12px;padding:12px;border:1px solid rgba(23,61,50,.09);
+  border-radius:14px;background:rgba(239,244,238,.72);line-height:1.6
+}
+#myOrdersResults .order-status-card .order-timeline{background:#fbfaf6}
+#myOrdersResults .order-status-card .form-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#myOrdersResults .order-status-card .form-actions .btn{flex:1 1 130px;min-height:43px;border-radius:12px;font-weight:750}
+#myOrdersResults .order-status-card [data-cancel-order]{min-height:44px;border-radius:12px;font-weight:800}
+#myOrdersResults .order-status-card .order-map{min-height:190px;border-radius:14px;overflow:hidden}
+@media(hover:hover) and (pointer:fine){
+  #myOrdersResults .order-status-card:hover{border-color:rgba(201,169,110,.55);box-shadow:0 13px 30px rgba(25,47,36,.11);transform:translateY(-2px)}
+}
+@media(max-width:600px){
+  #myOrdersResults .order-status-card{padding:14px 13px 13px;border-radius:19px}
+  #myOrdersResults .order-status-card>p{font-size:12px;line-height:1.8}
+  #myOrdersResults .order-status-card .form-actions .btn{flex-basis:100%}
+  #myOrdersResults .order-status-card .order-map{min-height:165px}
+}
+@media(prefers-reduced-motion:reduce){#myOrdersResults .order-status-card{transition:none!important;animation:none!important}}
+</style>
