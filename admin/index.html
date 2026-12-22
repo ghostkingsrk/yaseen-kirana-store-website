@@ -1564,4 +1564,16 @@ document.addEventListener('click',function(event){
 @media(max-width:600px){#productForm{grid-template-columns:minmax(0,1fr)!important}#bulkProductRows>*{padding:9px!important}#savedProductSearch{width:100%;min-height:46px}}
 @media(prefers-reduced-motion:reduce){#manageProductsPanel,#addProductPanel{transition:none!important}}
 </style>
+
+<style id="ystore-admin-workspace-finish-batch-2">
+/* Inventory workspace finishing pass: visual-only, no event or data-flow changes. */
+#manageProductsPanel,#addProductPanel{border:1px solid rgba(201,169,110,.25);border-radius:20px;box-shadow:0 12px 30px rgba(23,61,50,.055),inset 0 1px 0 rgba(255,255,255,.9)}
+#savedProductSearch{min-height:48px;border:1px solid #dce5da;border-radius:14px;background:linear-gradient(135deg,#fff,#fbfcf8);box-shadow:0 3px 12px rgba(23,61,50,.035);transition:border-color .2s ease,box-shadow .2s ease}
+#savedProductSearch:focus-visible{outline:3px solid rgba(201,169,110,.25);outline-offset:2px;border-color:#b89655;box-shadow:0 0 0 4px rgba(201,169,110,.12)}
+#bulkProductRows>*{border:1px solid #e8e9df;border-radius:15px;background:linear-gradient(145deg,#fff,#fafbf7);box-shadow:0 5px 15px rgba(23,61,50,.035);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){#bulkProductRows>*:hover{transform:translateY(-2px);border-color:#d5c39c;box-shadow:0 10px 22px rgba(23,61,50,.075)}}
+#manageProductsPanel button:focus-visible,#addProductPanel button:focus-visible,#bulkProductRows button:focus-visible{outline:3px solid rgba(201,169,110,.35);outline-offset:2px}
+@media(max-width:600px){#manageProductsPanel,#addProductPanel{border-radius:16px}#bulkProductRows>*{border-radius:13px}#savedProductSearch{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#manageProductsPanel,#addProductPanel,#savedProductSearch,#bulkProductRows>*{transition:none!important;animation:none!important;transform:none!important}}
+</style>
 </body></html>
