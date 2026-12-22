@@ -2008,6 +2008,23 @@ button:disabled,.add-cart:disabled,.cart-dock-action:disabled{opacity:.58;cursor
 @media(max-width:600px){#checkoutForm input,#checkoutForm select,#checkoutForm textarea,#feedbackForm input,#feedbackForm select,#feedbackForm textarea{font-size:16px;min-height:48px}#checkoutPriceBreakdown{padding:12px}#placeOrder,#submitFeedbackBtn{width:100%}}
 @media(prefers-reduced-motion:reduce){#checkoutForm input,#checkoutForm select,#checkoutForm textarea,#feedbackForm input,#feedbackForm select,#feedbackForm textarea{transition:none!important}}
 </style>
+<style id="ystore-customer-product-interaction-polish-20261222">
+/* Storefront product interaction finish: visual/accessibility only. */
+.product{border-color:color-mix(in srgb,var(--line) 86%,var(--green));box-shadow:0 2px 8px rgba(23,61,50,.025)}
+.product .pic img{transition:transform .28s cubic-bezier(.2,.7,.25,1)}
+.product .add-cart,.product .product-qty-control button,.wishlist-heart{transition:transform .16s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+.product .add-cart:focus-visible,.product .product-qty-control button:focus-visible,.product .wishlist-heart:focus-visible{outline:3px solid rgba(201,169,110,.72);outline-offset:3px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .product:hover{transform:translateY(-3px);border-color:rgba(201,169,110,.72);box-shadow:0 12px 26px rgba(23,61,50,.09)}
+  .product:hover .pic img{transform:scale(1.035)}
+  .product .add-cart:hover,.product .product-qty-control button:hover,.wishlist-heart:hover{box-shadow:0 5px 13px rgba(23,61,50,.12)}
+  .product .add-cart:hover{filter:brightness(1.06)}
+}
+@media(prefers-reduced-motion:reduce){
+  .product,.product .pic img,.product .add-cart,.product .product-qty-control button,.wishlist-heart{transition:none!important}
+  .product:hover,.product:hover .pic img{transform:none!important}
+}
+</style>
 </body>
 </html>
 
