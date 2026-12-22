@@ -17,7 +17,7 @@ const khataCall = async (action, body = {}) => {
 const KHATA_DEVICE_KEY = "yaseen_khata_device_request_v1";
 const KHATA_DEVICE_SESSION_KEY = "yaseen_khata_device_session_v1";
 function khataRandomHex(bytes=32){const value=crypto.getRandomValues(new Uint8Array(bytes));return [...value].map(x=>x.toString(16).padStart(2,"0")).join("");}
-function khataRandomToken(bytes=32){const value=crypto.getRandomValues(new Uint8Array(bytes));return btoa(String.fromCharCode(...value)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");}
+function khataRandomToken(bytes=32){const value=crypto.getRandomValues(new Uint8Array(bytes));return btoa(String.fromCharCode(...value)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function khataAuthView(message = "") {
   const legacy = khataMode === "legacy-login";
   khataContent().innerHTML = `
