@@ -5,7 +5,7 @@ const khataContent = () => document.getElementById("khataContent");
 const khataEscape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const khataMoney = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
 let khataBusy = false;
-let khataMode = "login";
+let khataMode = "request";
 let khataSnapshot = null;
 const khataCall = async (action, body = {}) => {
   if (!khataSupabase) throw new Error("Customer service abhi load nahi hui. Page refresh karein.");
@@ -43,7 +43,7 @@ async function khataSubmitAuth(event) {
   event.preventDefault();
   if(khataBusy)return;
   const form=new FormData(event.currentTarget);
-  const mobile=String(form.get("mobile")||"").replace(/\\D/g,"");
+  const mobile=String(form.get("mobile")||"").replace(/\D/g,"");
   const name=String(form.get("name")||"").trim();
   const pin=String(form.get("pin")||"");
   if(mobile.length!==10 || (khataMode!=="legacy-login" && name.length<2) || (khataMode==="legacy-login" && !/^\\d{6}$/.test(pin))){
