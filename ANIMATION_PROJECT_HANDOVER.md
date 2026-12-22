@@ -380,3 +380,6 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Motion is gated to hover-capable fine pointers and `prefers-reduced-motion:no-preference`; reduced-motion users receive no transition/transform. Touch layout and tap behavior remain unchanged.
 - CSS-only presentation pass; product rendering, click delegation, wishlist/cart state, pricing, stock, checkout and APIs untouched. No assets or dependencies added.
 - Website CI/live Cloudflare/browser/device verification for this commit not yet checked. Next: inspect and polish existing Customer category/product-detail interactions and verify current website workflows before another source batch.
+
+- **Website CI:** Storefront and Admin JavaScript syntax check workflow #389 (run `51041907435`) completed successfully for the UI source commit. Required shopping controls and all inline scripts parsed successfully. This confirms syntax/control checks, not live browser or Cloudflare deployment behavior.
+- Handover note commit: `be8c818080826d69edb5210ca968b970b9095dc2`.
