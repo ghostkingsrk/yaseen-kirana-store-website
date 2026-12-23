@@ -404,3 +404,14 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Added a subtle gold border/ring to an existing product card while one of its inner controls receives keyboard focus. Individual wishlist, quantity and Add controls retain their existing focus indicators and handlers; this only makes the active card context clearer.
 - CSS-only change in `index.html`; no shopping logic, cart state, product data, API, dependency or duplicate control changes.
 - Storefront/Admin JavaScript workflow for this exact source commit must be checked before marking CI passed. Live Cloudflare and physical browser/device appearance remain unverified.
+
+
+## 2026-12-23 — Step 4 website responsive UI bulk batch
+- Customer storefront CSS commit: `e36bb568b8bc006922260f706810671e2e7b7ff2` (`index.html`).
+- Admin workspace CSS commit: `f6b5d80d6674befb0a4b594c5faa15b4f70d747d` (`admin/index.html`).
+- Customer pass refines product-image hover, banner/offer surfaces, storefront overlays and sheet scrolling, safe-area spacing, disabled controls, empty states, reduced-motion behavior and forced-colors focus/borders.
+- Admin pass refines the existing login surface, operational rows, data tables, disabled controls, notices, bulk editor cards and compact-screen spacing, plus forced-colors support.
+- Presentation-only CSS. No JS handlers, navigation, authentication, shopping/cart/checkout, orders, pricing, stock, billing, payment, Supabase schema/RLS/data, Edge Functions, dependencies or duplicate features changed.
+- Website Actions #400 (run `51368407034`) for Customer commit and #401 (run `51368420942`) for Admin commit were queued at handover time. Confirm both exact-run conclusions before calling this batch CI-verified.
+- Earlier placement-correction workflows #398 (Customer) and #399 (Admin) passed; they validate required controls and JS parsing, not visual rendering.
+- Cloudflare live deployment and physical mobile/desktop browser QA are not confirmed. After CI, verify the live storefront and Admin pages at narrow/mobile and desktop widths, keyboard navigation, reduced-motion and actual workflows before closing Step 4.
