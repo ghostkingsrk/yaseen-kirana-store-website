@@ -34,6 +34,26 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(hover:none),(pointer:coarse){.btn:hover,.dashboard-quick-link:hover,.stat-link:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.tabs button,.panel,.stat,.dashboard-quick-link,tbody tr{transition:none!important}.btn:hover,.dashboard-quick-link:hover,.stat-link:hover{transform:none!important}}
 @media(prefers-reduced-transparency:reduce){header{-webkit-backdrop-filter:none;backdrop-filter:none;background:#173d32}}
+
+/* Step 4 batch: clearer Admin forms, tables and operational feedback. */
+.login{border:1px solid #e5dfd3;border-radius:20px;background:linear-gradient(145deg,#fff,#fbfaf6);box-shadow:0 14px 36px rgba(23,61,50,.09);padding:clamp(18px,4vw,26px)}
+.row{border-radius:10px;padding-inline:10px;transition:background-color .16s,border-color .16s}
+.row:focus-within{background:#f8f6f0;outline:1px solid rgba(201,169,110,.48);outline-offset:-1px}
+table{border-collapse:separate;border-spacing:0;overflow:hidden}
+thead th{background:#f5f2e9;padding:11px 10px;white-space:nowrap}
+tbody td{padding:10px;border-bottom:1px solid #eee9df;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:focus-within{outline:2px solid rgba(201,169,110,.65);outline-offset:-2px}
+.actions{align-items:center}
+.btn:disabled,button:disabled{cursor:not-allowed;opacity:.56;filter:saturate(.6);box-shadow:none!important;transform:none!important}
+input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.7;background:#f0eee8!important}
+.notice{border:1px solid rgba(201,169,110,.22);box-shadow:0 3px 12px rgba(23,61,50,.035)}
+.hint{max-width:75ch}
+.bulk-product-row{background:linear-gradient(145deg,#fff,#fcfbf8);box-shadow:0 2px 8px rgba(23,61,50,.025)}
+@media(max-width:700px){.login{margin:28px auto;padding:18px}.actions .btn{min-height:42px}.row{align-items:flex-start}.row .actions{justify-content:flex-end}.bulk-product-row{padding:11px}.panel{overflow-wrap:anywhere}thead th,tbody td{padding:9px 8px}}
+@media(prefers-reduced-motion:reduce){.row{transition:none!important}}
+@media(forced-colors:active){:focus-visible{outline:2px solid Highlight!important;outline-offset:3px}.panel,.stat,.dashboard-quick-link,.bulk-product-row,.login{border:1px solid CanvasText}}
+
 </style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32"><title>Yaseen Store | Admin</title>
 <style>
