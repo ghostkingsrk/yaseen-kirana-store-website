@@ -54,6 +54,22 @@ input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.7;b
 @media(prefers-reduced-motion:reduce){.row{transition:none!important}}
 @media(forced-colors:active){:focus-visible{outline:2px solid Highlight!important;outline-offset:3px}.panel,.stat,.dashboard-quick-link,.bulk-product-row,.login{border:1px solid CanvasText}}
 
+
+/* Step 4 batch 2: supplier archive and delivery-slot management clarity. */
+#supplierBillScan .supplier-bill-compose{border:1px solid rgba(23,61,50,.09)!important}
+#supplierBillScan #supplierBillPreview{border-radius:14px;background:#fff}
+#supplierBillScan #supplierBillPreviewNote{border-radius:11px;line-height:1.55}
+#supplierBillScan #supplierBillArchiveHistory>details>summary{min-height:46px;display:flex;align-items:center;gap:10px;cursor:pointer}
+#supplierBillScan #supplierBillArchiveHistory>details[open]>summary{border-bottom:1px solid #e9e5da}
+#delivery #deliverySlotList{box-shadow:0 5px 16px rgba(23,61,50,.035)}
+#delivery #deliverySlotList>*{border-radius:12px;transition:border-color .16s,background-color .16s,box-shadow .16s}
+#delivery #deliverySlotList input,#delivery #deliverySlotList select{max-width:100%}
+#delivery .form-actions{align-items:center;gap:9px}
+#delivery .form-actions .btn{min-height:42px}
+@media(hover:hover) and (pointer:fine){#delivery #deliverySlotList>*:hover{border-color:rgba(201,169,110,.62);box-shadow:0 4px 12px rgba(23,61,50,.055)}}
+@media(max-width:700px){#supplierBillScan .supplier-bill-compose{padding:13px!important}#supplierBillScan #supplierBillArchiveHistory>details{border-radius:13px!important}#supplierBillScan #supplierBillArchiveHistory>details>summary{min-height:48px}#delivery #deliverySlotList{padding:9px;gap:8px}#delivery .form-actions .btn{flex:1 1 135px}}
+@media(prefers-reduced-motion:reduce){#delivery #deliverySlotList>*{transition:none!important}}
+
 </style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32"><title>Yaseen Store | Admin</title>
 <style>
