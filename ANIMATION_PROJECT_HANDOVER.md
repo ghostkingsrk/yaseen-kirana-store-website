@@ -424,3 +424,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Admin: refined existing Supplier Bill Scan compose/preview/archive presentation and Delivery Slot Manager list/form spacing.
 - CSS-only. Existing handlers, filter semantics, order status, supplier bill save/share/confirm behavior, delivery-slot rules, stock/finance and all backend/API behavior remain unchanged.
 - Confirm exact-run CI for both commits before marking this batch verified. Cloudflare deployment and real mobile/desktop visual QA remain outstanding.
+
+
+### Step 4 batch 2 CI result
+- Customer storefront workflow #402 (run `51368609243`) passed for commit `41fb76e7a9363a62f501991f676b837ad9a2f6d8`.
+- Admin workspace workflow #403 (run `51368623606`) passed for commit `5815d2031171a71375859b9aa2e98f84c3c99924`.
+- Both batch 1 workflows also passed: #400 (Customer, `51368407034`) and #401 (Admin, `51368420942`).
+- All four CSS batches therefore passed the repository's required-feature-control and JavaScript syntax checks. This does not establish visual browser QA or production deployment.
