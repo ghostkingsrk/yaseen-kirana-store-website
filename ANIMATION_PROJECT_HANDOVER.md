@@ -415,3 +415,12 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Website Actions #400 (run `51368407034`) for Customer commit and #401 (run `51368420942`) for Admin commit were queued at handover time. Confirm both exact-run conclusions before calling this batch CI-verified.
 - Earlier placement-correction workflows #398 (Customer) and #399 (Admin) passed; they validate required controls and JS parsing, not visual rendering.
 - Cloudflare live deployment and physical mobile/desktop browser QA are not confirmed. After CI, verify the live storefront and Admin pages at narrow/mobile and desktop widths, keyboard navigation, reduced-motion and actual workflows before closing Step 4.
+
+
+## 2026-12-23 — Step 4 website UI bulk batch 2
+- Customer storefront source commit: `41fb76e7a9363a62f501991f676b837ad9a2f6d8` (`index.html`).
+- Admin workspace source commit: `5815d2031171a71375859b9aa2e98f84c3c99924` (`admin/index.html`).
+- Customer: refined existing discovery filter container/controls, mobile filter spacing, order-history cards/timeline container and responsive action buttons.
+- Admin: refined existing Supplier Bill Scan compose/preview/archive presentation and Delivery Slot Manager list/form spacing.
+- CSS-only. Existing handlers, filter semantics, order status, supplier bill save/share/confirm behavior, delivery-slot rules, stock/finance and all backend/API behavior remain unchanged.
+- Confirm exact-run CI for both commits before marking this batch verified. Cloudflare deployment and real mobile/desktop visual QA remain outstanding.
