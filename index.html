@@ -55,6 +55,19 @@ input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.72;
 @media(prefers-reduced-motion:reduce){.product .pic img,.banner{transition:none!important}.product:hover .pic img,.banner:hover{transform:none!important}}
 @media(forced-colors:active){:focus-visible{outline:2px solid Highlight!important;outline-offset:3px}.category,.product,.banner,.offer,.empty{border:1px solid CanvasText}}
 
+
+/* Step 4 batch 2: discovery filters and order-history readability. */
+#shoppingFilters{border:1px solid rgba(23,61,50,.08);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(248,247,241,.94));box-shadow:0 5px 18px rgba(23,61,50,.045)}
+#shoppingFilters label{border-radius:11px;background:rgba(255,255,255,.82)}
+#shoppingFilters .filter-clear{border-radius:10px;background:linear-gradient(135deg,#f7f0df,#fffaf0);color:#594b2e;transition:transform .16s,box-shadow .16s}
+#myOrdersResults .order-status-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#fff,#fbfaf6);box-shadow:0 5px 16px rgba(23,61,50,.045)}
+#myOrdersResults .order-status-card .order-timeline{border:1px solid rgba(23,61,50,.07);border-radius:12px;padding:12px}
+#myOrdersResults .order-status-card .form-actions{gap:8px;flex-wrap:wrap}
+#myOrdersResults .order-status-card .form-actions .btn{min-height:40px}
+@media(hover:hover) and (pointer:fine){#shoppingFilters .filter-clear:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(86,68,35,.1)}#myOrdersResults .order-status-card:hover{border-color:rgba(201,169,110,.65);box-shadow:0 9px 22px rgba(23,61,50,.09)}}
+@media(max-width:600px){#shoppingFilters{border-radius:13px;padding:10px;gap:8px}#shoppingFilters label{min-height:48px;padding:7px 9px}#myOrdersResults .order-status-card{padding:12px}#myOrdersResults .order-status-card .form-actions .btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){#shoppingFilters .filter-clear{transition:none!important}}
+
 </style>
 
 <meta charset="UTF-8">
