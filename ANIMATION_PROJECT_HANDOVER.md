@@ -390,3 +390,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 - Added a visible gold focus ring to the existing Category-wise Quick Stock & Price Manager category buttons when reached by keyboard. This complements the existing hover/active and reduced-motion styles; it does not change selection, stock, price, availability or save behavior.
 - Changed only `admin/index.html` CSS. No duplicate controls, dependencies, Supabase changes or business-logic edits.
 - Storefront/Admin JavaScript syntax workflow #51288537382 was observed running for this exact commit; final result must be checked before marking CI passed. No live Cloudflare deployment or physical-browser/device visual QA is claimed.
+
+
+## 2026-12-23 — Customer storefront keyboard focus context
+- Website source commit: `ea55ea5f4b38cf459c992200a81b105dceb910ed` on `main`.
+- Added a subtle gold border/ring to an existing product card while one of its inner controls receives keyboard focus. Individual wishlist, quantity and Add controls retain their existing focus indicators and handlers; this only makes the active card context clearer.
+- CSS-only change in `index.html`; no shopping logic, cart state, product data, API, dependency or duplicate control changes.
+- Storefront/Admin JavaScript workflow for this exact source commit must be checked before marking CI passed. Live Cloudflare and physical browser/device appearance remain unverified.
