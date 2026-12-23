@@ -383,3 +383,10 @@ Admin continues uploading products exactly as before using ordinary JPG/PNG/WebP
 
 - **Website CI:** Storefront and Admin JavaScript syntax check workflow #389 (run `51041907435`) completed successfully for the UI source commit. Required shopping controls and all inline scripts parsed successfully. This confirms syntax/control checks, not live browser or Cloudflare deployment behavior.
 - Handover note commit: `be8c818080826d69edb5210ca968b970b9095dc2`.
+
+
+## 2026-12-23 — Admin bulk category keyboard accessibility
+- Website Admin source commit: `226d4a05ec4d514cae11d46878948c6b5eb9dee6` on existing `main`.
+- Added a visible gold focus ring to the existing Category-wise Quick Stock & Price Manager category buttons when reached by keyboard. This complements the existing hover/active and reduced-motion styles; it does not change selection, stock, price, availability or save behavior.
+- Changed only `admin/index.html` CSS. No duplicate controls, dependencies, Supabase changes or business-logic edits.
+- Storefront/Admin JavaScript syntax workflow #51288537382 was observed running for this exact commit; final result must be checked before marking CI passed. No live Cloudflare deployment or physical-browser/device visual QA is claimed.
