@@ -39,6 +39,22 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(hover:none),(pointer:coarse){.product:hover{transform:none;box-shadow:0 4px 14px rgba(23,61,50,.045)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.product,.search,.choice-card,.add-cart,.cart-dock-action,.search button{transition:none!important}.product:hover,.add-cart:active,.cart-dock-action:active{transform:none!important}}
 @media(prefers-reduced-transparency:reduce){header,.cart-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:#173d32}.cart-dock{background:#fff}}
+
+/* Step 4 batch: refined storefront surfaces, overlays and touch feedback. */
+.product .pic img{transition:transform .28s cubic-bezier(.2,.75,.25,1),filter .28s}
+.banner{border:1px solid rgba(255,255,255,.18);box-shadow:0 7px 20px rgba(23,61,50,.09);transition:transform .2s,border-color .2s,box-shadow .2s}
+.banner-strip{scrollbar-width:thin;scrollbar-color:rgba(23,61,50,.22) transparent;overscroll-behavior-x:contain}
+.offer{box-shadow:0 5px 18px rgba(86,68,35,.055)}
+.cart-panel,.orders-panel,.detail-panel{overscroll-behavior:contain;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.cart-box,.orders-box,.detail-box{overscroll-behavior:contain;scrollbar-gutter:stable; padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.empty{border-color:#d9d0bf;background:linear-gradient(145deg,#fff,#faf8f2);box-shadow:inset 0 1px 0 #fff}
+button:disabled,.add-cart:disabled,.cart-dock-action:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.65);box-shadow:none}
+input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.72;background:#f0eee8}
+@media(hover:hover) and (pointer:fine){.product:hover .pic img{transform:scale(1.035)}.banner:hover{transform:translateY(-2px);border-color:rgba(215,189,131,.65);box-shadow:0 11px 25px rgba(23,61,50,.14)}}
+@media(max-width:600px){.banner-strip{padding-inline:12px;scroll-padding-inline:12px}.banner{flex-basis:min(90%,560px);min-height:120px}.offer{margin-inline:12px;padding:16px}.cart-box,.orders-box,.detail-box{max-height:calc(100dvh - 8px);padding-left:15px;padding-right:15px}}
+@media(prefers-reduced-motion:reduce){.product .pic img,.banner{transition:none!important}.product:hover .pic img,.banner:hover{transform:none!important}}
+@media(forced-colors:active){:focus-visible{outline:2px solid Highlight!important;outline-offset:3px}.category,.product,.banner,.offer,.empty{border:1px solid CanvasText}}
+
 </style>
 
 <meta charset="UTF-8">
