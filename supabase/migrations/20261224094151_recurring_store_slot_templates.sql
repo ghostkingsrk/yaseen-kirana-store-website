@@ -70,3 +70,5 @@ $function$;
 
 revoke all on function public.admin_materialize_recurring_store_slots() from public,anon;
 grant execute on function public.admin_materialize_recurring_store_slots() to authenticated;
+
+notify pgrst, 'reload schema';
