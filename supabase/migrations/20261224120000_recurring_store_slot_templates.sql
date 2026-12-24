@@ -33,6 +33,7 @@ declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_days integer;
   v_created integer := 0;
+  v_inserted integer := 0;
   v_row record;
 begin
   if auth.uid() is null or not exists (
@@ -60,7 +61,8 @@ begin
     )
     on conflict (slot_date,start_time,end_time,order_type) where is_active
       do nothing;
-    get diagnostics v_created = v_created + row_count;
+    get diagnostics v_inserted = row_count;
+    v_created := v_created + v_inserted;
   end loop;
   return v_created;
 end;
