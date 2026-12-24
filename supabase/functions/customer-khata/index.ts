@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
         return reply(data, 200, origin);
       }
       const [{ data: ledger, error: ledgerError }, { data: requests, error: requestsError }] = await Promise.all([
-        db.from("store_debtor_ledger").select("id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at")
+        db.from("store_debtor_ledger").select("id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at,receipt_deleted_at")
           .eq("customer_mobile", customer.customer_mobile).is("manual_account_id", null)
           .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100),
         db.from("store_debtor_customer_requests").select("id,amount,description,status,admin_note,created_at,reviewed_at")
@@ -189,7 +189,7 @@ Deno.serve(async (req: Request) => {
           .order("created_at", { ascending: false }).limit(500),
         db.from("store_debtor_name_accounts").select("id,customer_name,created_at").order("created_at", { ascending: false }).limit(500),
         db.from("store_debtor_ledger")
-          .select("id,customer_name,customer_mobile,manual_account_id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at")
+          .select("id,customer_name,customer_mobile,manual_account_id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at,receipt_deleted_at")
           .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(500),
       ]);
       if (customerError) throw customerError;
@@ -260,6 +260,8 @@ Deno.serve(async (req: Request) => {
         receipt_storage_path: storagePath,
         receipt_uploaded_at: uploadedAt.toISOString(),
         receipt_expires_at: expiresAt.toISOString(),
+        receipt_deleted_at: null,
+        receipt_deleted_by: null,
       }).eq("id", entry.id).select("id,receipt_uploaded_at,receipt_expires_at").maybeSingle();
       if (updateError || !updated) {
         await db.storage.from("khata-receipts").remove([storagePath]);
@@ -291,21 +293,25 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "admin-delete-receipt") {
-      await requireAdmin(req);
+      const adminId = await requireAdmin(req);
       if (!validUuid(body.entry_id)) return reply({ error: "Ledger entry invalid hai." }, 400, origin);
       const { data: entry, error } = await db.from("store_debtor_ledger")
         .select("id,receipt_storage_path").eq("id", body.entry_id).maybeSingle();
       if (error) throw error;
       if (!entry) return reply({ error: "Khata ledger entry nahi mili." }, 404, origin);
-      if (entry.receipt_storage_path) {
-        const { error: removeError } = await db.storage.from("khata-receipts").remove([entry.receipt_storage_path]);
-        if (removeError) throw removeError;
-      }
-      const { error: updateError } = await db.from("store_debtor_ledger").update({
+      const storagePath = String(entry.receipt_storage_path || "").trim();
+      if (!storagePath) return reply({ error: "Is Khata entry mein receipt photo attached nahi hai." }, 404, origin);
+      const deletedAt = new Date().toISOString();
+      const { error: removeError } = await db.storage.from("khata-receipts").remove([storagePath]);
+      if (removeError) throw removeError;
+      const { data: updated, error: updateError } = await db.from("store_debtor_ledger").update({
         receipt_storage_path: null, receipt_uploaded_at: null, receipt_expires_at: null,
-      }).eq("id", entry.id);
+        receipt_deleted_at: deletedAt, receipt_deleted_by: adminId,
+      }).eq("id", entry.id).eq("receipt_storage_path", storagePath)
+        .select("id,receipt_deleted_at").maybeSingle();
       if (updateError) throw updateError;
-      return reply({ ok: true }, 200, origin);
+      if (!updated) throw new Error("Receipt state badal gaya. Khata refresh karke dobara check karein.");
+      return reply({ ok: true, entry: updated }, 200, origin);
     }
 
     if (action === "cleanup-expired-receipts") {
