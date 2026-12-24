@@ -2,7 +2,7 @@ const adminKhata = () => window.supabase;
 const adminKhataRoot = () => document.getElementById("khataAdminRoot");
 const adminKhataEscape = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const adminKhataMoney = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(value)||0);
-let adminKhataData={customers:[],requests:[],accessRequests:[],balances:[]};
+let adminKhataData={customers:[],requests:[],accessRequests:[],balances:[],nameAccounts:[],ledgerEntries:[]};
 let adminKhataBusy=false;
 let adminKhataOrderCustomers=[];
 let adminKhataQuickCustomerMobile="";
@@ -30,7 +30,7 @@ async function loadAdminKhata() {
       if(!ordersResult.error)adminKhataOrderCustomers=dedupeKhataOrderCustomers(Array.isArray(ordersResult.data)?ordersResult.data:[]);
       else console.warn("Khata customer directory unavailable:",ordersResult.error.message);
     } catch(directoryError) { console.warn("Khata customer directory unavailable:",directoryError); }
-    adminKhataData={customers:data.customers||[],requests:data.requests||[],accessRequests:data.access_requests||[],balances:balancesResult.data||[]};
+    adminKhataData={customers:data.customers||[],requests:data.requests||[],accessRequests:data.access_requests||[],balances:balancesResult.data||[],nameAccounts:data.name_accounts||[],ledgerEntries:data.ledger_entries||[]};
     renderAdminKhata();
   } catch(error) {if(root)root.innerHTML='<div class="notice">'+adminKhataEscape(error.message||"Khata load nahi hua.")+' <button type="button" class="btn light tiny" id="khataAdminRetry">Retry</button></div>';document.getElementById("khataAdminRetry")?.addEventListener("click",loadAdminKhata);}
   finally{adminKhataBusy=false;}
@@ -42,11 +42,12 @@ function dedupeKhataOrderCustomers(rows) {
 }
 function renderAdminKhata() {
   const root=adminKhataRoot();if(!root)return;
-  const {customers,requests,accessRequests,balances}=adminKhataData;
+  const {customers,requests,accessRequests,balances,nameAccounts,ledgerEntries}=adminKhataData;
   const pendingCustomers=customers.filter(x=>x.status==="pending");
   const pendingAccessRequests=accessRequests.filter(x=>x.status==="pending");
   const pendingRequests=requests.filter(x=>x.status==="pending");
-  const balanceByMobile=new Map(balances.map(x=>[String(x.customer_mobile),Number(x.balance)||0]));
+  const balanceByMobile=new Map(balances.filter(x=>x.account_type!=="name_only").map(x=>[String(x.customer_mobile),Number(x.balance)||0]));
+  const balanceByNameAccount=new Map(balances.filter(x=>x.account_type==="name_only").map(x=>[String(x.manual_account_id),Number(x.balance)||0]));
   const todayIndia=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
   const reminderRows=customers.filter(c=>c.status==="approved"&&c.reminder_enabled!==false&&(balanceByMobile.get(String(c.customer_mobile))||0)>0);
   const reminderPhone=mobile=>{const digits=String(mobile||"").replace(/\D/g,"");return digits.length===10?"91"+digits:digits;};
@@ -98,6 +99,15 @@ function renderAdminKhata() {
     <section class="panel"><h2>Manual Khata Entry</h2><p class="muted">Agar customer entry karna bhool jaye toh yahan se uska udhaar ya jama add karein.</p>
       <form id="khataManualForm"><div class="grid"><div><label>Customer Name</label><input id="khataManualName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataManualMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Entry Type</label><select id="khataManualType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataManualAmount" type="number" min="0.01" step="0.01" required></div></div><label>Details</label><input id="khataManualDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" style="margin-top:12px" type="submit">Save Khata Entry</button><div class="status" id="khataManualMsg" role="status"></div></form>
     </section>
+    <section class="panel"><h2>Name-only Khata (Mobile nahi hai)</h2><p class="muted">Jis customer ke paas mobile phone nahi hai, uska account sirf naam se banayein. Har account ka alag ID rahega, isliye ek jaise naam wale customers mix nahi honge.</p>
+      <form id="khataNameAccountForm"><label>Customer Name</label><input id="khataNameAccountName" required minlength="2" maxlength="120" placeholder="Customer ka naam"><button class="btn gold" type="submit">Create Name-only Khata</button><div class="status" id="khataNameAccountMsg" role="status"></div></form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <form id="khataNameEntryForm"><label>Existing Name-only Account</label><select id="khataNameEntryAccount" required><option value="">Account select karein</option>${nameAccounts.map(a=>'<option value="'+adminKhataEscape(a.id)+'">'+adminKhataEscape(a.customer_name)+' · #'+adminKhataEscape(a.id.slice(0,8))+'</option>').join("")}</select><div class="grid"><div><label>Entry Type</label><select id="khataNameEntryType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataNameEntryAmount" type="number" min="0.01" max="10000000" step="0.01" required></div></div><label>Details</label><input id="khataNameEntryDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" type="submit">Save Name-only Khata Entry</button><div class="status" id="khataNameEntryMsg" role="status"></div></form>
+      <h3>All Name-only Accounts</h3><div class="bulk-product-list">${nameAccounts.length?nameAccounts.map(a=>'<div class="row"><div><b>'+adminKhataEscape(a.customer_name)+'</b><small>No mobile · Account #'+adminKhataEscape(a.id.slice(0,8))+' · Created '+adminKhataEscape(new Date(a.created_at).toLocaleDateString("en-IN"))+'</small></div><b>'+adminKhataMoney(balanceByNameAccount.get(String(a.id))||0)+'</b></div>').join(""):'<p class="muted">Abhi koi name-only account nahi hai.</p>'}</div>
+    </section>
+    <section class="panel"><h2>Khata Receipt Photos</h2><p class="muted">Har Udhaar/Jama entry ki receipt yahan attach karein. Photo private rahegi aur upload hone ke 30 din baad permanently delete hogi. Delete karne se ledger entry ya balance par koi asar nahi padega.</p>
+      <div class="bulk-product-list">${ledgerEntries.length?ledgerEntries.map(e=>{const has=!!e.receipt_storage_path,expiry=e.receipt_expires_at?new Date(e.receipt_expires_at).toLocaleString("en-IN"):"";return '<div class="row" style="align-items:flex-start"><div style="min-width:180px"><b>'+adminKhataEscape(e.customer_name)+' · '+adminKhataMoney(e.amount)+'</b><small>'+(e.manual_account_id?'Name-only account':'Mobile: '+adminKhataEscape(e.customer_mobile||''))+' · '+(e.entry_type==='debit'?'Udhaar':'Jama')+' · '+adminKhataEscape(new Date(e.created_at).toLocaleString("en-IN"))+'</small><small>'+(has?'Receipt available till '+adminKhataEscape(expiry):'No receipt attached')+'</small></div><div class="actions" style="flex-wrap:wrap">'+(has?'<button type="button" class="btn light tiny" data-khata-receipt-view="'+e.id+'">View</button><button type="button" class="btn danger tiny" data-khata-receipt-delete="'+e.id+'">Delete Photo</button>':'')+'<label class="btn gold tiny">'+(has?'Replace Photo':'Attach Photo')+'<input type="file" accept="image/jpeg,image/png,image/webp" data-khata-receipt-upload="'+e.id+'" style="display:none"></label></div></div>';}).join(""):'<p class="muted">Abhi ledger entries nahi hain.</p>'}</div>
+    </section>
     <section class="panel"><h2>WhatsApp Udhaar Reminders (${reminderRows.length})</h2><p class="muted">Configured time par reminder due dikhega. WhatsApp khud open hoga; message tum check karke manually Send karoge. Send karne ke baad hi Mark Sent dabana.</p>
       ${reminderRows.length?reminderRows.map(c=>{const balance=balanceByMobile.get(String(c.customer_mobile))||0,limit=Number(c.credit_limit??200),sentToday=String(c.last_reminder_sent_at||"").slice(0,10)===todayIndia,phone=reminderPhone(c.customer_mobile),nowTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()),due=nowTime>=String(c.reminder_time||"19:00").slice(0,5),text=reminderMessage(c);return '<div class="row"><div><b>'+adminKhataEscape(c.customer_name)+' · '+adminKhataMoney(balance)+'</b><small>'+adminKhataEscape(c.customer_mobile)+' · Limit '+adminKhataMoney(limit)+' · Reminder '+adminKhataEscape(String(c.reminder_time||"19:00").slice(0,5))+' IST · '+(balance>=limit?'Limit reached':due?'Reminder due':'Scheduled')+(sentToday?' · Sent today':'')+'</small></div><div class="actions"><button class="btn light tiny" type="button" data-khata-reminder-open="'+c.id+'" data-phone="'+phone+'" data-message="'+adminKhataEscape(text)+'">Open WhatsApp</button><button class="btn tiny" type="button" data-khata-mark-reminder="'+c.id+'" '+(sentToday?'disabled':'')+'>'+(sentToday?'Marked Sent':'Mark Sent')+'</button></div></div>';}).join(""):'<p class="muted">Abhi kisi approved customer ka outstanding udhaar nahi hai.</p>'}
     </section>
@@ -146,6 +156,11 @@ function renderAdminKhata() {
   root.addEventListener("click",event=>{const button=event.target.closest("[data-khata-mark-reminder]");if(button)markKhataReminderSent(button.dataset.khataMarkReminder);});
   document.getElementById("khataManualForm")?.addEventListener("submit",saveManualKhataEntry);
   document.getElementById("khataCreateCustomerForm")?.addEventListener("submit",createKhataCustomer);
+  document.getElementById("khataNameAccountForm")?.addEventListener("submit",createNameOnlyKhata);
+  document.getElementById("khataNameEntryForm")?.addEventListener("submit",saveNameOnlyKhataEntry);
+  root.querySelectorAll("[data-khata-receipt-upload]").forEach(input=>input.addEventListener("change",()=>uploadKhataReceipt(input)));
+  root.querySelectorAll("[data-khata-receipt-view]").forEach(button=>button.addEventListener("click",()=>viewKhataReceipt(button.dataset.khataReceiptView)));
+  root.querySelectorAll("[data-khata-receipt-delete]").forEach(button=>button.addEventListener("click",()=>deleteKhataReceipt(button.dataset.khataReceiptDelete)));
 }
 function renderKhataExistingCustomers(){
   const host=document.getElementById("khataExistingCustomerList"),search=document.getElementById("khataExistingCustomerSearch");if(!host)return;
@@ -297,5 +312,56 @@ async function saveManualKhataEntry(event) {
     await loadAdminKhata();
   }catch(e){status.textContent=e.message||"Khata entry save nahi hui.";}
   finally{button.disabled=false;button.textContent="Save Khata Entry";}
+}
+async function createNameOnlyKhata(event){
+  event.preventDefault();
+  const name=document.getElementById("khataNameAccountName")?.value.trim()||"";
+  const status=document.getElementById("khataNameAccountMsg");
+  if(name.length<2){status.textContent="Customer name kam se kam 2 characters ka hona chahiye.";return;}
+  try{
+    const result=await adminKhataCall("admin-create-name-account",{customer_name:name});
+    if(!result.ok)throw new Error(result.error||"Name-only account create nahi hua.");
+    status.textContent="Name-only Khata create ho gaya.";
+    document.getElementById("khataNameAccountForm").reset();
+    await loadAdminKhata();
+  }catch(error){status.textContent=error.message||"Name-only Khata create nahi hua.";}
+}
+async function saveNameOnlyKhataEntry(event){
+  event.preventDefault();
+  const accountId=document.getElementById("khataNameEntryAccount")?.value||"";
+  const type=document.getElementById("khataNameEntryType")?.value||"debit";
+  const amount=Number(document.getElementById("khataNameEntryAmount")?.value);
+  const description=document.getElementById("khataNameEntryDescription")?.value.trim()||"Shopkeeper entry";
+  const status=document.getElementById("khataNameEntryMsg");
+  if(!accountId||!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Account aur valid amount select karein.";return;}
+  try{
+    await adminKhataCall("admin-add-name-entry",{account_id:accountId,client_request_id:crypto.randomUUID(),entry_type:type,amount,description});
+    status.textContent="Name-only Khata entry save ho gayi.";
+    document.getElementById("khataNameEntryAmount").value="";
+    await loadAdminKhata();
+  }catch(error){status.textContent=error.message||"Name-only entry save nahi hui.";}
+}
+async function uploadKhataReceipt(input){
+  const file=input.files?.[0];if(!file)return;
+  const entryId=input.dataset.khataReceiptUpload||"";
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Sirf JPG, PNG ya WEBP receipt photo upload karein.");input.value="";return;}
+  if(file.size>4*1024*1024){alert("Receipt photo 4 MB se chhoti honi chahiye.");input.value="";return;}
+  input.disabled=true;
+  try{
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Photo read nahi ho payi."));reader.readAsDataURL(file);});
+    const imageBase64=String(dataUrl).split(",")[1]||"";
+    await adminKhataCall("admin-upload-receipt",{entry_id:entryId,mime_type:file.type,image_base64:imageBase64});
+    await loadAdminKhata();
+  }catch(error){alert(error.message||"Receipt upload nahi hui.");}
+  finally{input.disabled=false;input.value="";}
+}
+async function viewKhataReceipt(entryId){
+  try{const result=await adminKhataCall("admin-view-receipt",{entry_id:entryId});if(!result.receipt_url)throw new Error("Receipt open nahi hui.");window.open(result.receipt_url,"_blank","noopener");}
+  catch(error){alert(error.message||"Receipt open nahi hui.");}
+}
+async function deleteKhataReceipt(entryId){
+  if(!confirm("Sirf receipt photo permanently delete hogi. Khata entry aur balance safe rahenge. Delete karein?"))return;
+  try{await adminKhataCall("admin-delete-receipt",{entry_id:entryId});await loadAdminKhata();}
+  catch(error){alert(error.message||"Receipt delete nahi hui.");}
 }
 window.loadAdminKhata=loadAdminKhata;
