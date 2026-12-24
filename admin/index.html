@@ -70,6 +70,22 @@ input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.7;b
 @media(max-width:700px){#supplierBillScan .supplier-bill-compose{padding:13px!important}#supplierBillScan #supplierBillArchiveHistory>details{border-radius:13px!important}#supplierBillScan #supplierBillArchiveHistory>details>summary{min-height:48px}#delivery #deliverySlotList{padding:9px;gap:8px}#delivery .form-actions .btn{flex:1 1 135px}}
 @media(prefers-reduced-motion:reduce){#delivery #deliverySlotList>*{transition:none!important}}
 
+/* Targeted post-feature polish: Khata name-only accounts and receipt management. */
+#khataAdminRoot>.panel{border:1px solid #e7e0d2;background:linear-gradient(150deg,#fff 0%,#fdfcf8 100%);box-shadow:0 7px 22px rgba(23,61,50,.045),inset 0 1px 0 rgba(255,255,255,.9);transition:border-color .18s,box-shadow .18s}
+#khataAdminRoot>.panel>h2{display:flex;align-items:center;gap:9px;letter-spacing:-.025em}
+#khataAdminRoot>.panel>h2:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(201,169,110,.45),transparent);margin-left:4px}
+#khataAdminRoot .bulk-product-list>.row{padding:12px;border:1px solid #eee8dc;border-radius:13px;background:linear-gradient(145deg,#fff,#fcfbf7);gap:12px;align-items:center;transition:transform .16s,border-color .16s,box-shadow .16s}
+#khataAdminRoot .bulk-product-list>.row+.row{margin-top:2px}
+#khataAdminRoot .bulk-product-list>.row small{line-height:1.55}
+#khataAdminRoot .bulk-product-list>.row .actions{gap:7px}
+#khataAdminRoot .bulk-product-list>.row .btn{min-height:36px}
+#khataAdminRoot #khataNameAccountForm,#khataAdminRoot #khataNameEntryForm,#khataAdminRoot #khataCreateCustomerForm,#khataAdminRoot #khataQuickForm,#khataAdminRoot #khataQuickJamaForm,#khataAdminRoot #khataManualForm{padding:13px;border:1px solid #eee8dc;border-radius:13px;background:rgba(248,246,240,.55)}
+#khataAdminRoot input:focus-visible,#khataAdminRoot select:focus-visible{border-color:#b89559;box-shadow:0 0 0 3px rgba(201,169,110,.16)}
+#khataAdminRoot [data-khata-receipt-upload]{accent-color:#173d32}
+@media(hover:hover) and (pointer:fine){#khataAdminRoot>.panel:hover{border-color:rgba(201,169,110,.55);box-shadow:0 10px 26px rgba(23,61,50,.065)}#khataAdminRoot .bulk-product-list>.row:hover{transform:translateY(-1px);border-color:rgba(201,169,110,.58);box-shadow:0 5px 14px rgba(23,61,50,.055)}}
+@media(max-width:700px){#khataAdminRoot>.panel{padding:13px}#khataAdminRoot .bulk-product-list>.row{align-items:flex-start;flex-direction:column;padding:12px}#khataAdminRoot .bulk-product-list>.row>.actions{width:100%;justify-content:flex-start}#khataAdminRoot .bulk-product-list>.row .btn{min-height:40px}#khataAdminRoot #khataNameAccountForm,#khataAdminRoot #khataNameEntryForm,#khataAdminRoot #khataCreateCustomerForm,#khataAdminRoot #khataQuickForm,#khataAdminRoot #khataQuickJamaForm,#khataAdminRoot #khataManualForm{padding:11px}}
+@media(prefers-reduced-motion:reduce){#khataAdminRoot>.panel,#khataAdminRoot .bulk-product-list>.row{transition:none!important}#khataAdminRoot .bulk-product-list>.row:hover{transform:none!important}}
+
 </style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32"><title>Yaseen Store | Admin</title>
 <style>
