@@ -232,6 +232,7 @@ async function notifyKhataEntry(clientRequestId){
   catch(error){console.warn("Khata FCM notification:",error);return {sent:0,failed:1};}
 }
 async function saveQuickKhataEntry(event){
+  let entrySaved=false;
   event.preventDefault();
   const form=event.currentTarget;
   const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickCustomerMobile);
@@ -248,14 +249,14 @@ async function saveQuickKhataEntry(event){
       p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"debit",p_amount:amount,p_description:description
     });
-    if(error)throw error;
+    if(error)throw error;entrySaved=true;
     const receiptFile=document.getElementById("khataQuickReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein add ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickAmount").value="";
     document.getElementById("khataQuickDescription").value="";document.getElementById("khataQuickReceipt").value="";
     await loadAdminKhata();
-  }catch(error){status.textContent=error.message||"Quick udhar add nahi hua.";}
+  }catch(error){status.textContent=(entrySaved?"Entry save ho gayi, lekin photo attach nahi hui. Khata receipt list se dobara attach karein. ":"")+(error.message||"Quick udhar add nahi hua.");}
   finally{button.disabled=false;button.textContent="Add Udhar";}
 }
 function renderKhataQuickJamaBalance(){
@@ -266,6 +267,7 @@ function renderKhataQuickJamaBalance(){
   host.textContent="Selected: "+customer.customer_name+" · Jama ke baad current baaki: "+adminKhataMoney(balance?.balance||0);
 }
 async function saveQuickKhataPayment(event){
+  let entrySaved=false;
   event.preventDefault();
   const form=event.currentTarget;
   const customer=adminKhataData.customers.find(c=>c.status==="approved"&&String(c.customer_mobile)===adminKhataQuickJamaCustomerMobile);
@@ -282,17 +284,18 @@ async function saveQuickKhataPayment(event){
       p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:description
     });
-    if(error)throw error;
+    if(error)throw error;entrySaved=true;
     const receiptFile=document.getElementById("khataQuickJamaReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickJamaAmount").value="";
     document.getElementById("khataQuickJamaDescription").value="";document.getElementById("khataQuickJamaReceipt").value="";
     await loadAdminKhata();
-  }catch(error){status.textContent=error.message||"Quick Jama save nahi hua.";}
+  }catch(error){status.textContent=(entrySaved?"Jama entry save ho gayi, lekin photo attach nahi hui. Receipt list se dobara attach karein. ":"")+(error.message||"Quick Jama save nahi hua.");}
   finally{button.disabled=false;button.textContent="＋ Add Jama";}
 }
 async function saveManualKhataEntry(event) {
+  let entrySaved=false;
   event.preventDefault();
   const form=event.currentTarget;
   if(!(form instanceof HTMLFormElement)){console.error("Khata manual form submit target missing.");return;}
@@ -307,13 +310,13 @@ async function saveManualKhataEntry(event) {
   try{
     const clientRequestId=crypto.randomUUID();
     const {data,error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:clientRequestId,p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
-    if(error)throw error;
+    if(error)throw error;entrySaved=true;
     const receiptFile=document.getElementById("khataManualReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent="Khata entry successfully save ho gayi."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     form.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
     await loadAdminKhata();
-  }catch(e){status.textContent=e.message||"Khata entry save nahi hui.";}
+  }catch(e){status.textContent=(entrySaved?"Khata entry save ho gayi, lekin photo attach nahi hui. Receipt list se dobara attach karein. ":"")+(e.message||"Khata entry save nahi hui.");}
   finally{button.disabled=false;button.textContent="Save Khata Entry";}
 }
 async function createNameOnlyKhata(event){
@@ -330,6 +333,7 @@ async function createNameOnlyKhata(event){
   }catch(error){status.textContent=error.message||"Name-only Khata create nahi hua.";}
 }
 async function saveNameOnlyKhataEntry(event){
+  let entrySaved=false;
   event.preventDefault();
   const accountId=document.getElementById("khataNameEntryAccount")?.value||"";
   const type=document.getElementById("khataNameEntryType")?.value||"debit";
@@ -339,11 +343,11 @@ async function saveNameOnlyKhataEntry(event){
   if(!accountId||!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Account aur valid amount select karein.";return;}
   try{
     const result=await adminKhataCall("admin-add-name-entry",{account_id:accountId,client_request_id:crypto.randomUUID(),entry_type:type,amount,description});
-    const receiptFile=document.getElementById("khataNameEntryReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(result?.id,receiptFile);
+    entrySaved=true;const receiptFile=document.getElementById("khataNameEntryReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(result?.id,receiptFile);
     status.textContent="Name-only Khata entry save ho gayi.";
     document.getElementById("khataNameEntryAmount").value="";
     await loadAdminKhata();
-  }catch(error){status.textContent=error.message||"Name-only entry save nahi hui.";}
+  }catch(error){status.textContent=(entrySaved?"Name-only entry save ho gayi, lekin photo attach nahi hui. Receipt list se dobara attach karein. ":"")+(error.message||"Name-only entry save nahi hui.");}
 }
 async function uploadKhataReceiptFile(entryId,file){
   if(!entryId)throw new Error("Entry save hui, lekin receipt link ID nahi mili. Entry list se photo attach karein.");
