@@ -249,9 +249,9 @@ Deno.serve(async (req: Request) => {
         .select("id,receipt_storage_path").eq("id", body.entry_id).maybeSingle();
       if (entryError) throw entryError;
       if (!entry) return reply({ error: "Khata ledger entry nahi mili." }, 404, origin);
-      const storagePath = `ledger/${entry.id}/receipt`;
+      const storagePath = `ledger/${entry.id}/${crypto.randomUUID()}.${mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : "webp"}`;
       const { error: uploadError } = await db.storage.from("khata-receipts").upload(storagePath, bytes, {
-        contentType: mime, upsert: true, cacheControl: "0",
+        contentType: mime, upsert: false, cacheControl: "0",
       });
       if (uploadError) throw uploadError;
       const uploadedAt = new Date();
@@ -265,6 +265,10 @@ Deno.serve(async (req: Request) => {
         await db.storage.from("khata-receipts").remove([storagePath]);
         if (updateError) throw updateError;
         throw new Error("Receipt metadata save nahi hua.");
+      }
+      if (entry.receipt_storage_path && entry.receipt_storage_path !== storagePath) {
+        const { error: oldRemoveError } = await db.storage.from("khata-receipts").remove([entry.receipt_storage_path]);
+        if (oldRemoveError) console.error("Previous Khata receipt cleanup failed", entry.id, oldRemoveError.message);
       }
       const { data: signed, error: signError } = await db.storage.from("khata-receipts").createSignedUrl(storagePath, 300);
       if (signError) throw signError;
