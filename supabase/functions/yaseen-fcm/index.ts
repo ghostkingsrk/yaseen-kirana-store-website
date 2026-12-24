@@ -111,7 +111,7 @@ async function sendOne(accessToken: string, projectId: string, token: string, pl
   const productId = target.searchParams.get("product") || "";
   const message: Record<string, unknown> = {
     token,
-    data: { url: safePath, order_id: orderId, feedback_id: feedbackId, product_id: productId, platform, title, body },
+    data: { url: safePath, order_id: orderId, feedback_id: feedbackId, product_id: productId, khata_entry_id: target.searchParams.get("entry") || "", platform, title, body },
   };
   // Android uses high-priority data-only delivery so the app service can
   // render a native notification with the exact order deep link on tap.
@@ -283,6 +283,32 @@ Deno.serve(async (req: Request) => {
         const label = isPayment ? "Jama" : "Udhar";
         const counts = await sendToRows(rows, "Yaseen Kirana Store · Khata Update",
           "Aapke Khata mein nayi " + label + " entry hui hai. Details dekhne ke liye tap karein.",
+          "/?open=khata&entry=" + entry.id);
+        await finishEvent(eventKey, counts);
+        return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
+      } catch (e) {
+        await finishEvent(eventKey, { sent: 0, failed: 0, failures: [] }, String(e instanceof Error ? e.message : e));
+        throw e;
+      }
+    }
+
+    if (action === "khata-receipt-deleted") {
+      await requireAdmin(req);
+      const entryId = String(input.entry_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(entryId)) return json({ error: "Invalid Khata entry reference." }, 400);
+      const { data: entry, error: entryError } = await db.from("store_debtor_ledger")
+        .select("id,customer_mobile,customer_name,amount,receipt_deleted_at")
+        .eq("id", entryId).maybeSingle();
+      if (entryError) throw entryError;
+      if (!entry || !entry.receipt_deleted_at) return json({ error: "Deleted receipt record nahi mila." }, 404);
+      const mobile = normalizeMobile(entry.customer_mobile);
+      if (!mobile) return json({ ok: true, skipped: true, reason: "Name-only Khata account has no linked mobile device." });
+      const eventKey = "khata-receipt-deleted:" + entry.id + ":" + entry.receipt_deleted_at;
+      if (!await claimEvent(eventKey, "khata_receipt_deleted", null)) return json({ ok: true, duplicate: true });
+      try {
+        const rows = await getRows({ role: "customer", customer_mobile: mobile });
+        const counts = await sendToRows(rows, "Yaseen Kirana Store · Khata Receipt",
+          "Shopkeeper ne aapki ₹" + Number(entry.amount).toFixed(2) + " wali Khata entry ki receipt photo delete ki hai. Aapka balance aur hisaab bilkul unchanged hai.",
           "/?open=khata&entry=" + entry.id);
         await finishEvent(eventKey, counts);
         return json({ ok: true, sent: counts.sent, failed: counts.failed, failures: (counts.failures || []).slice(0, 20) });
