@@ -9,7 +9,7 @@ const db = createClient(
 const SITE_ORIGIN = "https://yaseen-kirana-store-website.shahrukhkhan16805.workers.dev";
 const headersFor = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin || SITE_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-khata-cleanup-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 });
@@ -145,21 +145,39 @@ Deno.serve(async (req: Request) => {
         return reply(data, 200, origin);
       }
       const [{ data: ledger, error: ledgerError }, { data: requests, error: requestsError }] = await Promise.all([
-        db.from("store_debtor_ledger").select("id,entry_type,amount,description,balance_after,created_at")
-          .eq("customer_mobile", customer.customer_mobile).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100),
+        db.from("store_debtor_ledger").select("id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at")
+          .eq("customer_mobile", customer.customer_mobile).is("manual_account_id", null)
+          .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100),
         db.from("store_debtor_customer_requests").select("id,amount,description,status,admin_note,created_at,reviewed_at")
           .eq("customer_id", customer.id).order("created_at", { ascending: false }).limit(50),
       ]);
       if (ledgerError) throw ledgerError;
       if (requestsError) throw requestsError;
+      const nowMs = Date.now();
+      const ledgerWithReceipts = await Promise.all((ledger || []).map(async (row: any) => {
+        const expiryMs = row.receipt_expires_at ? Date.parse(row.receipt_expires_at) : 0;
+        if (!row.receipt_storage_path || !Number.isFinite(expiryMs) || expiryMs <= nowMs) {
+          return { ...row, receipt_url: null };
+        }
+        const expiresIn = Math.min(300, Math.max(1, Math.floor((expiryMs - nowMs) / 1000)));
+        const { data: signed, error: signError } = await db.storage.from("khata-receipts")
+          .createSignedUrl(row.receipt_storage_path, expiresIn);
+        return { ...row, receipt_url: signError ? null : signed?.signedUrl || null };
+      }));
       const balance = ledger?.[0] ? Number(ledger[0].balance_after || 0) : 0;
       const pendingReservedAmount = (requests || []).filter((row: any) => row.status === "pending").reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
-      return reply({ ok: true, customer, balance, pending_reserved_amount: pendingReservedAmount, ledger: ledger || [], requests: requests || [] }, 200, origin);
+      return reply({ ok: true, customer, balance, pending_reserved_amount: pendingReservedAmount, ledger: ledgerWithReceipts, requests: requests || [] }, 200, origin);
     }
 
     if (action === "admin-list") {
       await requireAdmin(req);
-      const [{ data: customers, error: customerError }, { data: requests, error: requestError }, { data: accessRequests, error: accessRequestError }] = await Promise.all([
+      const [
+        { data: customers, error: customerError },
+        { data: requests, error: requestError },
+        { data: accessRequests, error: accessRequestError },
+        { data: nameAccounts, error: nameAccountsError },
+        { data: ledgerEntries, error: ledgerEntriesError },
+      ] = await Promise.all([
         db.from("store_debtor_customer_accounts")
           .select("id,customer_name,customer_mobile,status,created_at,approved_at,last_login_at,failed_attempts,locked_until,credit_limit,reminder_time,reminder_enabled,last_reminder_sent_at")
           .order("created_at", { ascending: false }).limit(500),
@@ -169,11 +187,150 @@ Deno.serve(async (req: Request) => {
         db.from("store_debtor_customer_access_requests")
           .select("id,customer_id,customer_name,customer_mobile,platform,device_label,status,created_at,expires_at,customer:store_debtor_customer_accounts(status)")
           .order("created_at", { ascending: false }).limit(500),
+        db.from("store_debtor_name_accounts").select("id,customer_name,created_at").order("created_at", { ascending: false }).limit(500),
+        db.from("store_debtor_ledger")
+          .select("id,customer_name,customer_mobile,manual_account_id,entry_type,amount,description,balance_after,created_at,receipt_storage_path,receipt_uploaded_at,receipt_expires_at")
+          .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(500),
       ]);
       if (customerError) throw customerError;
       if (requestError) throw requestError;
       if (accessRequestError) throw accessRequestError;
-      return reply({ ok: true, customers: customers || [], requests: requests || [], access_requests: accessRequests || [] }, 200, origin);
+      if (nameAccountsError) throw nameAccountsError;
+      if (ledgerEntriesError) throw ledgerEntriesError;
+      return reply({
+        ok: true, customers: customers || [], requests: requests || [],
+        access_requests: accessRequests || [], name_accounts: nameAccounts || [],
+        ledger_entries: ledgerEntries || [],
+      }, 200, origin);
+    }
+
+    if (action === "admin-create-name-account") {
+      await requireAdmin(req);
+      const { data, error } = await db.rpc("admin_create_name_only_debtor_account", {
+        p_customer_name: String(body.customer_name || "").trim(),
+      });
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
+
+    if (action === "admin-add-name-entry") {
+      await requireAdmin(req);
+      if (!validUuid(body.account_id) || !validUuid(body.client_request_id)) {
+        return reply({ error: "Name-only Khata account ya request ID invalid hai." }, 400, origin);
+      }
+      const { data, error } = await db.rpc("admin_add_name_only_debtor_ledger_entry", {
+        p_client_request_id: body.client_request_id,
+        p_account_id: body.account_id,
+        p_entry_type: String(body.entry_type || ""),
+        p_amount: Number(body.amount),
+        p_description: String(body.description || "Shopkeeper entry").slice(0, 240),
+      });
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
+
+    if (action === "admin-upload-receipt") {
+      await requireAdmin(req);
+      if (!validUuid(body.entry_id)) return reply({ error: "Ledger entry invalid hai." }, 400, origin);
+      const mime = String(body.mime_type || "").toLowerCase();
+      if (!["image/jpeg","image/png","image/webp"].includes(mime)) {
+        return reply({ error: "Sirf JPG, PNG ya WEBP receipt photo upload karein." }, 400, origin);
+      }
+      const encoded = String(body.image_base64 || "").replace(/^data:image\/[a-z0-9.+-]+;base64,/i, "");
+      if (!encoded || encoded.length > 5600000) return reply({ error: "Receipt photo 4 MB se chhoti honi chahiye." }, 400, origin);
+      let bytes: Uint8Array;
+      try {
+        const binary = atob(encoded);
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      } catch { return reply({ error: "Receipt image data invalid hai." }, 400, origin); }
+      if (bytes.length === 0 || bytes.length > 4194304) return reply({ error: "Receipt photo 4 MB se chhoti honi chahiye." }, 400, origin);
+      const { data: entry, error: entryError } = await db.from("store_debtor_ledger")
+        .select("id,receipt_storage_path").eq("id", body.entry_id).maybeSingle();
+      if (entryError) throw entryError;
+      if (!entry) return reply({ error: "Khata ledger entry nahi mili." }, 404, origin);
+      const storagePath = `ledger/${entry.id}/receipt`;
+      const { error: uploadError } = await db.storage.from("khata-receipts").upload(storagePath, bytes, {
+        contentType: mime, upsert: true, cacheControl: "0",
+      });
+      if (uploadError) throw uploadError;
+      const uploadedAt = new Date();
+      const expiresAt = new Date(uploadedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const { data: updated, error: updateError } = await db.from("store_debtor_ledger").update({
+        receipt_storage_path: storagePath,
+        receipt_uploaded_at: uploadedAt.toISOString(),
+        receipt_expires_at: expiresAt.toISOString(),
+      }).eq("id", entry.id).select("id,receipt_uploaded_at,receipt_expires_at").maybeSingle();
+      if (updateError || !updated) {
+        await db.storage.from("khata-receipts").remove([storagePath]);
+        if (updateError) throw updateError;
+        throw new Error("Receipt metadata save nahi hua.");
+      }
+      const { data: signed, error: signError } = await db.storage.from("khata-receipts").createSignedUrl(storagePath, 300);
+      if (signError) throw signError;
+      return reply({ ok: true, entry: updated, receipt_url: signed.signedUrl }, 200, origin);
+    }
+
+    if (action === "admin-view-receipt") {
+      await requireAdmin(req);
+      if (!validUuid(body.entry_id)) return reply({ error: "Ledger entry invalid hai." }, 400, origin);
+      const { data: entry, error } = await db.from("store_debtor_ledger")
+        .select("receipt_storage_path,receipt_expires_at").eq("id", body.entry_id).maybeSingle();
+      if (error) throw error;
+      if (!entry?.receipt_storage_path || !entry.receipt_expires_at || Date.parse(entry.receipt_expires_at) <= Date.now()) {
+        return reply({ error: "Receipt ki 30 din ki availability khatam ho chuki hai." }, 404, origin);
+      }
+      const expiresIn = Math.min(300, Math.max(1, Math.floor((Date.parse(entry.receipt_expires_at) - Date.now()) / 1000)));
+      const { data: signed, error: signError } = await db.storage.from("khata-receipts").createSignedUrl(entry.receipt_storage_path, expiresIn);
+      if (signError) throw signError;
+      return reply({ ok: true, receipt_url: signed.signedUrl }, 200, origin);
+    }
+
+    if (action === "admin-delete-receipt") {
+      await requireAdmin(req);
+      if (!validUuid(body.entry_id)) return reply({ error: "Ledger entry invalid hai." }, 400, origin);
+      const { data: entry, error } = await db.from("store_debtor_ledger")
+        .select("id,receipt_storage_path").eq("id", body.entry_id).maybeSingle();
+      if (error) throw error;
+      if (!entry) return reply({ error: "Khata ledger entry nahi mili." }, 404, origin);
+      if (entry.receipt_storage_path) {
+        const { error: removeError } = await db.storage.from("khata-receipts").remove([entry.receipt_storage_path]);
+        if (removeError) throw removeError;
+      }
+      const { error: updateError } = await db.from("store_debtor_ledger").update({
+        receipt_storage_path: null, receipt_uploaded_at: null, receipt_expires_at: null,
+      }).eq("id", entry.id);
+      if (updateError) throw updateError;
+      return reply({ ok: true }, 200, origin);
+    }
+
+    if (action === "cleanup-expired-receipts") {
+      const cleanupToken = String(req.headers.get("x-khata-cleanup-token") || "");
+      if (!cleanupToken) return reply({ error: "Cleanup authorization missing." }, 401, origin);
+      const { data: tokenValid, error: tokenError } = await db.rpc("verify_khata_receipt_cleanup_token", { p_token: cleanupToken });
+      if (tokenError || tokenValid !== true) return reply({ error: "Cleanup authorization invalid." }, 403, origin);
+      const now = new Date().toISOString();
+      const { data: expired, error: expiredError } = await db.from("store_debtor_ledger")
+        .select("id,receipt_storage_path").not("receipt_storage_path", "is", null)
+        .lte("receipt_expires_at", now).order("receipt_expires_at", { ascending: true }).limit(100);
+      if (expiredError) throw expiredError;
+      let deleted = 0;
+      for (const row of expired || []) {
+        const { error: removeError } = await db.storage.from("khata-receipts").remove([row.receipt_storage_path]);
+        if (removeError) {
+          console.error("Expired Khata receipt removal failed", row.id, removeError.message);
+          continue;
+        }
+        const { error: clearError } = await db.from("store_debtor_ledger").update({
+          receipt_storage_path: null, receipt_uploaded_at: null, receipt_expires_at: null,
+        }).eq("id", row.id).eq("receipt_storage_path", row.receipt_storage_path);
+        if (clearError) {
+          console.error("Expired Khata receipt metadata cleanup failed", row.id, clearError.message);
+          continue;
+        }
+        deleted++;
+      }
+      return reply({ ok: true, scanned: expired?.length || 0, deleted }, 200, origin);
     }
 
     if (action === "admin-update-customer-settings") {
