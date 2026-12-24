@@ -251,6 +251,7 @@ select cron.schedule(
       url := 'https://ijlakzfwilussjrrkpfr.supabase.co/functions/v1/customer-khata',
       headers := jsonb_build_object(
         'Content-Type','application/json',
+        'apikey','sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8',
         'x-khata-cleanup-token',(select secret from private.khata_receipt_cleanup_secrets limit 1)
       ),
       body := jsonb_build_object('action','cleanup-expired-receipts')
