@@ -1785,4 +1785,26 @@ document.addEventListener('click',function(event){
 @media(prefers-reduced-motion:reduce){#notifications input,#notifications textarea,#payment input{transition:none!important}}
 </style>
 
+<style id="ystore-admin-delivery-slot-polish-20261224">
+/* Post-feature polish: recurring and one-off delivery/pickup slot controls. Visual only. */
+#delivery .notice h3{color:#244a37;letter-spacing:-.02em}
+#delivery #slotSettingsForm,#delivery #recurringSlotForm,#delivery #slotCreateForm{padding:13px;border:1px solid #e7e9de;border-radius:14px;background:linear-gradient(145deg,#fff,#f8f9f4);box-shadow:0 5px 15px rgba(23,61,50,.035),inset 0 1px 0 #fff}
+#delivery #slotSettingsForm{margin-top:10px}
+#delivery #recurringSlotForm,#delivery #slotCreateForm{margin:10px 0 16px}
+#delivery #recurringSlotForm label,#delivery #slotCreateForm label{color:#52675a;font-size:12px;font-weight:700}
+#delivery #recurringSlotForm input,#delivery #recurringSlotForm select,#delivery #slotCreateForm input,#delivery #slotCreateForm select{min-height:44px;border:1px solid #dce2d6;border-radius:11px;background:linear-gradient(145deg,#fff,#f8f9f4);transition:border-color .16s,box-shadow .16s}
+#delivery #recurringSlotForm input:focus-visible,#delivery #recurringSlotForm select:focus-visible,#delivery #slotCreateForm input:focus-visible,#delivery #slotCreateForm select:focus-visible{outline:0;border-color:#648b70;box-shadow:0 0 0 3px rgba(40,90,69,.11)}
+#delivery #recurringSlotPreset{font-weight:600;color:#244a37}
+#delivery #recurringSlotForm .form-actions,#delivery #slotCreateForm .form-actions,#delivery #slotSettingsForm .form-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#delivery #deliverySlotList{padding:12px!important;border:1px solid #e4e9dc!important;border-radius:15px!important;background:linear-gradient(145deg,#fff,#f8f9f4)!important}
+#delivery #deliverySlotList>.row{display:flex;align-items:center;gap:12px;padding:12px!important;border:1px solid #e9ece2;border-radius:12px;background:#fff;box-shadow:0 3px 9px rgba(23,61,50,.035);transition:border-color .16s,box-shadow .16s}
+#delivery #deliverySlotList>.row+.row{margin-top:9px}
+#delivery #deliverySlotList>.row b{display:block;color:#244a37;line-height:1.4}
+#delivery #deliverySlotList>.row small{display:block;margin-top:4px;color:#687568;line-height:1.55}
+#delivery #deliverySlotList>.row .btn{min-height:38px;white-space:nowrap}
+#delivery #deliverySummary{line-height:1.65;border-color:#e4e9dc;background:linear-gradient(145deg,#f8faf5,#fff)}
+@media(hover:hover) and (pointer:fine){#delivery #deliverySlotList>.row:hover{border-color:rgba(201,169,110,.6);box-shadow:0 6px 14px rgba(23,61,50,.06)}}
+@media(max-width:700px){#delivery #slotSettingsForm,#delivery #recurringSlotForm,#delivery #slotCreateForm{padding:11px}#delivery #deliverySlotList>.row{align-items:flex-start;flex-direction:column}#delivery #deliverySlotList>.row .actions{width:100%}#delivery #deliverySlotList>.row .btn{min-height:42px;width:100%}#delivery #recurringSlotForm .form-actions button,#delivery #slotCreateForm .form-actions button,#delivery #slotSettingsForm .form-actions button{min-height:43px}}
+@media(prefers-reduced-motion:reduce){#delivery #recurringSlotForm input,#delivery #recurringSlotForm select,#delivery #slotCreateForm input,#delivery #slotCreateForm select,#delivery #deliverySlotList>.row{transition:none!important}}
+</style>
 </body></html>
