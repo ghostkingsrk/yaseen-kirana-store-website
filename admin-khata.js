@@ -83,7 +83,7 @@ function renderAdminKhata() {
         <div id="khataQuickBalance" class="hint" style="margin:8px 0">Pehle customer select karein.</div>
         <div class="actions" style="margin:8px 0"><button class="btn light tiny" type="button" data-khata-quick-amount="10">₹10</button><button class="btn light tiny" type="button" data-khata-quick-amount="20">₹20</button><button class="btn light tiny" type="button" data-khata-quick-amount="50">₹50</button><button class="btn light tiny" type="button" data-khata-quick-amount="100">₹100</button></div>
         <label for="khataQuickAmount">Amount (₹)</label><input id="khataQuickAmount" type="number" min="0.01" max="10000000" step="0.01" required placeholder="Jaise 20">
-         <label for="khataQuickDescription">Kya samaan diya? (Optional)</label><input id="khataQuickDescription" type="text" maxlength="240" placeholder="Jaise Aata 5kg, Tel 1L, Biscuit">
+         <label for="khataQuickDescription">Kya samaan diya? (Optional)</label><input id="khataQuickDescription" type="text" maxlength="240" placeholder="Jaise Aata 5kg, Tel 1L, Biscuit"><label for="khataQuickReceipt">Bill ki photo (optional)</label><input id="khataQuickReceipt" type="file" accept="image/jpeg,image/png,image/webp">
         <button class="btn gold" style="margin-top:12px" type="submit">Add Udhar</button><div class="status" id="khataQuickMsg" role="status"></div>
       </form>
     </section>
@@ -92,17 +92,17 @@ function renderAdminKhata() {
         <div id="khataQuickJamaBalance" class="hint" style="margin:8px 0">Pehle customer select karein.</div>
         <div class="actions" style="margin:8px 0"><button class="btn light tiny" type="button" data-khata-jama-amount="10">₹10</button><button class="btn light tiny" type="button" data-khata-jama-amount="20">₹20</button><button class="btn light tiny" type="button" data-khata-jama-amount="50">₹50</button><button class="btn light tiny" type="button" data-khata-jama-amount="100">₹100</button></div>
         <label for="khataQuickJamaAmount">Jama Amount (₹)</label><input id="khataQuickJamaAmount" type="number" min="0.01" max="10000000" step="0.01" required placeholder="Jaise 100">
-         <label for="khataQuickJamaDescription">Payment detail (Optional)</label><input id="khataQuickJamaDescription" type="text" maxlength="240" placeholder="Jaise UPI, Cash, PhonePe, Google Pay">
+         <label for="khataQuickJamaDescription">Payment detail (Optional)</label><input id="khataQuickJamaDescription" type="text" maxlength="240" placeholder="Jaise UPI, Cash, PhonePe, Google Pay"><label for="khataQuickJamaReceipt">Receipt photo (optional)</label><input id="khataQuickJamaReceipt" type="file" accept="image/jpeg,image/png,image/webp">
         <button class="btn gold" style="margin-top:12px" type="submit">＋ Add Jama</button><div class="status" id="khataQuickJamaMsg" role="status"></div>
       </form>
     </section>
     <section class="panel"><h2>Manual Khata Entry</h2><p class="muted">Agar customer entry karna bhool jaye toh yahan se uska udhaar ya jama add karein.</p>
-      <form id="khataManualForm"><div class="grid"><div><label>Customer Name</label><input id="khataManualName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataManualMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Entry Type</label><select id="khataManualType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataManualAmount" type="number" min="0.01" step="0.01" required></div></div><label>Details</label><input id="khataManualDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" style="margin-top:12px" type="submit">Save Khata Entry</button><div class="status" id="khataManualMsg" role="status"></div></form>
+      <form id="khataManualForm"><div class="grid"><div><label>Customer Name</label><input id="khataManualName" required minlength="2" maxlength="120"></div><div><label>Mobile Number</label><input id="khataManualMobile" required inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}"></div><div><label>Entry Type</label><select id="khataManualType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataManualAmount" type="number" min="0.01" step="0.01" required></div></div><label>Details</label><input id="khataManualDescription" maxlength="240" value="Shopkeeper entry"><label for="khataManualReceipt">Bill ki photo (optional)</label><input id="khataManualReceipt" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn gold" style="margin-top:12px" type="submit">Save Khata Entry</button><div class="status" id="khataManualMsg" role="status"></div></form>
     </section>
     <section class="panel"><h2>Name-only Khata (Mobile nahi hai)</h2><p class="muted">Jis customer ke paas mobile phone nahi hai, uska account sirf naam se banayein. Har account ka alag ID rahega, isliye ek jaise naam wale customers mix nahi honge.</p>
       <form id="khataNameAccountForm"><label>Customer Name</label><input id="khataNameAccountName" required minlength="2" maxlength="120" placeholder="Customer ka naam"><button class="btn gold" type="submit">Create Name-only Khata</button><div class="status" id="khataNameAccountMsg" role="status"></div></form>
       <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-      <form id="khataNameEntryForm"><label>Existing Name-only Account</label><select id="khataNameEntryAccount" required><option value="">Account select karein</option>${nameAccounts.map(a=>'<option value="'+adminKhataEscape(a.id)+'">'+adminKhataEscape(a.customer_name)+' · #'+adminKhataEscape(a.id.slice(0,8))+'</option>').join("")}</select><div class="grid"><div><label>Entry Type</label><select id="khataNameEntryType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataNameEntryAmount" type="number" min="0.01" max="10000000" step="0.01" required></div></div><label>Details</label><input id="khataNameEntryDescription" maxlength="240" value="Shopkeeper entry"><button class="btn gold" type="submit">Save Name-only Khata Entry</button><div class="status" id="khataNameEntryMsg" role="status"></div></form>
+      <form id="khataNameEntryForm"><label>Existing Name-only Account</label><select id="khataNameEntryAccount" required><option value="">Account select karein</option>${nameAccounts.map(a=>'<option value="'+adminKhataEscape(a.id)+'">'+adminKhataEscape(a.customer_name)+' · #'+adminKhataEscape(a.id.slice(0,8))+'</option>').join("")}</select><div class="grid"><div><label>Entry Type</label><select id="khataNameEntryType"><option value="debit">Udhaar diya (Add)</option><option value="payment">Paisa jama (Subtract)</option></select></div><div><label>Amount (₹)</label><input id="khataNameEntryAmount" type="number" min="0.01" max="10000000" step="0.01" required></div></div><label>Details</label><input id="khataNameEntryDescription" maxlength="240" value="Shopkeeper entry"><label for="khataNameEntryReceipt">Bill ki photo (optional)</label><input id="khataNameEntryReceipt" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn gold" type="submit">Save Name-only Khata Entry</button><div class="status" id="khataNameEntryMsg" role="status"></div></form>
       <h3>All Name-only Accounts</h3><div class="bulk-product-list">${nameAccounts.length?nameAccounts.map(a=>'<div class="row"><div><b>'+adminKhataEscape(a.customer_name)+'</b><small>No mobile · Account #'+adminKhataEscape(a.id.slice(0,8))+' · Created '+adminKhataEscape(new Date(a.created_at).toLocaleDateString("en-IN"))+'</small></div><b>'+adminKhataMoney(balanceByNameAccount.get(String(a.id))||0)+'</b></div>').join(""):'<p class="muted">Abhi koi name-only account nahi hai.</p>'}</div>
     </section>
     <section class="panel"><h2>Khata Receipt Photos</h2><p class="muted">Har Udhaar/Jama entry ki receipt yahan attach karein. Photo private rahegi aur upload hone ke 30 din baad permanently delete hogi. Delete karne se ledger entry ya balance par koi asar nahi padega.</p>
@@ -244,15 +244,16 @@ async function saveQuickKhataEntry(event){
   button.disabled=true;button.textContent="Adding…";
   try{
     const clientRequestId=crypto.randomUUID();
-    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
+    const {data,error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
       p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"debit",p_amount:amount,p_description:description
     });
     if(error)throw error;
+    const receiptFile=document.getElementById("khataQuickReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein add ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickAmount").value="";
-    document.getElementById("khataQuickDescription").value="";
+    document.getElementById("khataQuickDescription").value="";document.getElementById("khataQuickReceipt").value="";
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Quick udhar add nahi hua.";}
   finally{button.disabled=false;button.textContent="Add Udhar";}
@@ -277,15 +278,16 @@ async function saveQuickKhataPayment(event){
   button.disabled=true;button.textContent="Saving…";
   try{
     const clientRequestId=crypto.randomUUID();
-    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
+    const {data,error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{
       p_client_request_id:clientRequestId,p_customer_name:customer.customer_name,
       p_customer_mobile:customer.customer_mobile,p_entry_type:"payment",p_amount:amount,p_description:description
     });
     if(error)throw error;
+    const receiptFile=document.getElementById("khataQuickJamaReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent=adminKhataMoney(amount)+" "+customer.customer_name+" ke Khata mein jama ho gaya."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     document.getElementById("khataQuickJamaAmount").value="";
-    document.getElementById("khataQuickJamaDescription").value="";
+    document.getElementById("khataQuickJamaDescription").value="";document.getElementById("khataQuickJamaReceipt").value="";
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Quick Jama save nahi hua.";}
   finally{button.disabled=false;button.textContent="＋ Add Jama";}
@@ -304,8 +306,9 @@ async function saveManualKhataEntry(event) {
   button.disabled=true;button.textContent="Saving…";
   try{
     const clientRequestId=crypto.randomUUID();
-    const {error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:clientRequestId,p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
+    const {data,error}=await adminKhata().rpc("admin_add_debtor_ledger_entry",{p_client_request_id:clientRequestId,p_customer_name:name,p_customer_mobile:mobile,p_entry_type:type,p_amount:amount,p_description:description});
     if(error)throw error;
+    const receiptFile=document.getElementById("khataManualReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(data?.id,receiptFile);
     const push=await notifyKhataEntry(clientRequestId);
     status.textContent="Khata entry successfully save ho gayi."+(push.sent>0?" · FCM ne "+push.sent+" device ko accept kiya.":" · FCM device abhi linked/available nahi.");
     form.reset();document.getElementById("khataManualDescription").value="Shopkeeper entry";
@@ -335,24 +338,25 @@ async function saveNameOnlyKhataEntry(event){
   const status=document.getElementById("khataNameEntryMsg");
   if(!accountId||!Number.isFinite(amount)||amount<=0||amount>10000000){status.textContent="Account aur valid amount select karein.";return;}
   try{
-    await adminKhataCall("admin-add-name-entry",{account_id:accountId,client_request_id:crypto.randomUUID(),entry_type:type,amount,description});
+    const result=await adminKhataCall("admin-add-name-entry",{account_id:accountId,client_request_id:crypto.randomUUID(),entry_type:type,amount,description});
+    const receiptFile=document.getElementById("khataNameEntryReceipt")?.files?.[0];if(receiptFile)await uploadKhataReceiptFile(result?.id,receiptFile);
     status.textContent="Name-only Khata entry save ho gayi.";
     document.getElementById("khataNameEntryAmount").value="";
     await loadAdminKhata();
   }catch(error){status.textContent=error.message||"Name-only entry save nahi hui.";}
 }
+async function uploadKhataReceiptFile(entryId,file){
+  if(!entryId)throw new Error("Entry save hui, lekin receipt link ID nahi mili. Entry list se photo attach karein.");
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Sirf JPG, PNG ya WEBP receipt photo upload karein.");
+  if(file.size>4*1024*1024)throw new Error("Receipt photo 4 MB se chhoti honi chahiye.");
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Photo read nahi ho payi."));reader.readAsDataURL(file);});
+  const imageBase64=String(dataUrl).split(",")[1]||"";
+  await adminKhataCall("admin-upload-receipt",{entry_id:entryId,mime_type:file.type,image_base64:imageBase64});
+}
 async function uploadKhataReceipt(input){
-  const file=input.files?.[0];if(!file)return;
-  const entryId=input.dataset.khataReceiptUpload||"";
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Sirf JPG, PNG ya WEBP receipt photo upload karein.");input.value="";return;}
-  if(file.size>4*1024*1024){alert("Receipt photo 4 MB se chhoti honi chahiye.");input.value="";return;}
-  input.disabled=true;
-  try{
-    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Photo read nahi ho payi."));reader.readAsDataURL(file);});
-    const imageBase64=String(dataUrl).split(",")[1]||"";
-    await adminKhataCall("admin-upload-receipt",{entry_id:entryId,mime_type:file.type,image_base64:imageBase64});
-    await loadAdminKhata();
-  }catch(error){alert(error.message||"Receipt upload nahi hui.");}
+  const file=input.files?.[0];if(!file)return;const entryId=input.dataset.khataReceiptUpload||"";input.disabled=true;
+  try{await uploadKhataReceiptFile(entryId,file);await loadAdminKhata();}
+  catch(error){alert(error.message||"Receipt upload nahi hui.");}
   finally{input.disabled=false;input.value="";}
 }
 async function viewKhataReceipt(entryId){
