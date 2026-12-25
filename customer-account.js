@@ -147,3 +147,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", event => {
 document.getElementById("myOrdersForm")?.addEventListener("submit", event => {
   if (!caToken()) { event.preventDefault(); event.stopImmediatePropagation(); caOpen("login", "orders"); }
 }, true);
+if (new URLSearchParams(location.search).get("open") === "my-orders") {
+  if (caToken()) window.openMyOrders?.();
+  else caOpen("login", "orders");
+}
