@@ -91,6 +91,20 @@ Deno.serve(async req => {
       return reply(data, 200, origin);
     }
 
+    if (action === "claim-legacy-orders") {
+      const { tokenHash } = await requireCustomer(body.session_token);
+      const accessKey = String(body.access_key || "");
+      if (!/^[0-9a-f]{64}$/i.test(accessKey)) {
+        return reply({ ok: false, error: "Purane orders verify nahi ho paye. Is device ka saved access key nahi mila." }, 400, origin);
+      }
+      const { data, error } = await db.rpc("service_store_customer_claim_legacy_orders", {
+        p_session_hash: tokenHash,
+        p_access_key: accessKey.toLowerCase(),
+      });
+      if (error) throw error;
+      return reply(data, 200, origin);
+    }
+
     if (action === "me" || action === "orders" || action === "logout") {
       const { tokenHash, customer } = await requireCustomer(body.session_token);
       if (action === "me") return reply({ ok: true, customer }, 200, origin);
