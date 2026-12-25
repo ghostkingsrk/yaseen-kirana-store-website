@@ -1,6 +1,6 @@
 # Unified Customer Account — Implementation Blueprint
 
-**Status:** Design baseline only; no production schema or customer data changed.
+**Status:** Initial database migration and customer-account Edge Function are committed to `main`; not applied to production and not deployed. No production schema or customer data has changed.
 **Target:** Website + Customer APK + Admin APK.
 **Branch policy:** Existing `main` branches only.
 
@@ -81,6 +81,20 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 - RLS/RPC checks prove Customer A cannot read or mutate Customer B's data.
 - No production destructive SQL without a separately reviewed backup and explicit approval.
 
+## Implementation progress — 2026-12-25
+
+- Added `supabase/migrations/20261225100000_unified_customer_identity_foundation.sql` on `main`.
+  - Adds canonical shopping customer accounts, hashed PINs, lockout metadata, opaque device sessions, PIN reset requests, and an explicit Admin-reviewed Khata link table.
+  - Adds nullable `store_orders.customer_account_id` and an account-scoped checkout RPC that derives customer identity from the validated session.
+  - Does not claim or rewrite any historical order; does not merge existing Khata accounts.
+  - PIN recovery uses an Admin-issued one-time code after in-person verification; customer chooses the new PIN and all existing sessions are revoked.
+- Added `supabase/functions/customer-account/index.ts` for register/login/session validation, account-scoped order history, PIN recovery, Admin session management, and explicit Khata linking.
+- Added the new Edge Function to `.github/workflows/edge-function-check.yml`.
+- Deno type-check passed for the new Edge Function at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798179](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798179).
+- JavaScript syntax check passed at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798163](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798163).
+- The later checkout-wrapper migration edit is SQL-only and has not yet been applied or validated against a disposable database.
+- No production migration, Edge Function deployment, customer-facing UI, Android source change, historical-order claim, or data deletion has happened.
+
 ## Current change boundary
 
-This document is a design artifact only. It does not create tables, alter functions, deploy Edge Functions, change app code, migrate historical orders, or delete customer/Khata data.
+The database migration and Edge Function are source-controlled foundations only. Production schema and function deployment remain blocked until the migration is reviewed/tested and all client integrations are ready. Website checkout/My Orders UI, Customer APK integration, Admin Account Center, FCM ownership migration, and end-to-end regression remain pending.
