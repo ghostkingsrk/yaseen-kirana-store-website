@@ -23,7 +23,7 @@ function token() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function resetCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
   return [...bytes].map(b => String(b % 10)).join("");
 }
 async function requireAdmin(req: Request) {
