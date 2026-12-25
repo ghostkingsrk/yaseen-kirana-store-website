@@ -45,6 +45,13 @@ async function requireCustomer(raw: unknown) {
   return { tokenHash, customer: data };
 }
 function platform(v: unknown) { return v === "android" ? "android" : "web"; }
+async function writeAdminAudit(adminId: string, customerId: string | null, action: string, details: Record<string, unknown> = {}) {
+  const { error } = await db.from("store_customer_account_audit_logs").insert({
+    actor_admin_id: adminId, customer_account_id: customerId, action, details,
+  });
+  if (error) { console.error("Customer account audit log insert failed:", error.message); return false; }
+  return true;
+}
 
 Deno.serve(async req => {
   const origin = req.headers.get("Origin");
@@ -145,27 +152,32 @@ Deno.serve(async req => {
 
     if (action === "admin-list") {
       await requireAdmin(req);
-      const [customers, requests, sessions, links, khataAccounts] = await Promise.all([
+      const [customers, requests, sessions, links, khataAccounts, auditLogs] = await Promise.all([
         db.from("store_customer_accounts").select("id,customer_name,customer_mobile,status,failed_attempts,locked_until,created_at,last_login_at").order("created_at", { ascending: false }).limit(500),
         db.from("store_customer_pin_reset_requests").select("id,customer_id,status,request_channel,admin_note,created_at,reviewed_at,customer:store_customer_accounts(customer_name,customer_mobile)").order("created_at", { ascending: false }).limit(500),
         db.from("store_customer_sessions").select("id,customer_id,platform,device_label,expires_at,revoked_at,created_at,last_seen_at").order("created_at", { ascending: false }).limit(1000),
         db.from("store_customer_khata_links").select("id,customer_account_id,khata_account_id,status,requested_at,reviewed_at,admin_note,customer:store_customer_accounts(customer_name,customer_mobile),khata:store_debtor_customer_accounts(customer_name,customer_mobile,status)").order("requested_at", { ascending: false }).limit(500),
         db.from("store_debtor_customer_accounts").select("id,customer_name,customer_mobile,status").eq("status", "approved").order("customer_name").limit(500),
+        db.from("store_customer_account_audit_logs").select("id,actor_admin_id,customer_account_id,action,details,created_at,customer:store_customer_accounts(customer_name,customer_mobile)").order("created_at", { ascending: false }).limit(200),
       ]);
-      for (const result of [customers, requests, sessions, links, khataAccounts]) if (result.error) throw result.error;
+      for (const result of [customers, requests, sessions, links, khataAccounts, auditLogs]) if (result.error) throw result.error;
       return reply({ ok: true, customers: customers.data || [], reset_requests: requests.data || [],
-        sessions: sessions.data || [], khata_links: links.data || [], khata_accounts: khataAccounts.data || [] }, 200, origin);
+        sessions: sessions.data || [], khata_links: links.data || [], khata_accounts: khataAccounts.data || [], audit_logs: auditLogs.data || [] }, 200, origin);
     }
 
     if (action === "admin-issue-pin-reset") {
       const adminId = await requireAdmin(req);
       if (!uuid(body.request_id)) return reply({ error: "PIN reset request invalid hai." }, 400, origin);
+      const { data: requestRow, error: requestError } = await db.from("store_customer_pin_reset_requests").select("customer_id").eq("id", body.request_id).eq("status", "pending").maybeSingle();
+      if (requestError) throw requestError;
+      if (!requestRow) return reply({ error: "Pending reset request nahi mili." }, 404, origin);
       const code = resetCode();
       const { data, error } = await db.rpc("service_store_customer_issue_pin_reset", {
         p_request_id: body.request_id, p_admin_user_id: adminId, p_reset_token_hash: await hash(code),
       });
       if (error) throw error;
-      return reply({ ...data, reset_code: code }, 200, origin);
+      const auditLogged = await writeAdminAudit(adminId, requestRow.customer_id, "pin_reset_issued", { request_id: body.request_id });
+      return reply({ ...data, reset_code: code, audit_logged: auditLogged }, 200, origin);
     }
 
     if (action === "admin-reject-pin-reset") {
@@ -173,20 +185,22 @@ Deno.serve(async req => {
       if (!uuid(body.request_id)) return reply({ error: "PIN reset request invalid hai." }, 400, origin);
       const { data, error } = await db.from("store_customer_pin_reset_requests")
         .update({ status: "rejected", reviewed_by: adminId, reviewed_at: new Date().toISOString(), admin_note: String(body.admin_note || "").slice(0, 240) })
-        .eq("id", body.request_id).eq("status", "pending").select("id,status").maybeSingle();
+        .eq("id", body.request_id).eq("status", "pending").select("id,status,customer_id").maybeSingle();
       if (error) throw error;
       if (!data) return reply({ error: "Pending reset request nahi mili." }, 404, origin);
-      return reply({ ok: true, request: data }, 200, origin);
+      const auditLogged = await writeAdminAudit(adminId, data.customer_id, "pin_reset_rejected", { request_id: data.id });
+      return reply({ ok: true, request: data, audit_logged: auditLogged }, 200, origin);
     }
 
     if (action === "admin-revoke-session") {
-      await requireAdmin(req);
+      const adminId = await requireAdmin(req);
       if (!uuid(body.session_id)) return reply({ error: "Session ID invalid hai." }, 400, origin);
       const { data, error } = await db.from("store_customer_sessions").update({ revoked_at: new Date().toISOString() })
         .eq("id", body.session_id).is("revoked_at", null).select("id,customer_id,revoked_at").maybeSingle();
       if (error) throw error;
       if (!data) return reply({ error: "Active session nahi mila." }, 404, origin);
-      return reply({ ok: true, session: data }, 200, origin);
+      const auditLogged = await writeAdminAudit(adminId, data.customer_id, "session_revoked", { session_id: data.id });
+      return reply({ ok: true, session: data, audit_logged: auditLogged }, 200, origin);
     }
 
     if (action === "admin-link-khata") {
@@ -207,7 +221,8 @@ Deno.serve(async req => {
         if (error.code === "23505") return reply({ error: "Ye account pehle se link hai." }, 409, origin);
         throw error;
       }
-      return reply({ ok: true, link: data }, 200, origin);
+      const auditLogged = await writeAdminAudit(adminId, data.customer_account_id, "khata_link_created", { link_id: data.id, khata_account_id: data.khata_account_id });
+      return reply({ ok: true, link: data, audit_logged: auditLogged }, 200, origin);
     }
 
     return reply({ error: "Unknown customer account action." }, 400, origin);
