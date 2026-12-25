@@ -207,12 +207,12 @@ Deno.serve(async req => {
       const adminId = await requireAdmin(req);
       if (!uuid(body.customer_account_id) || !uuid(body.khata_account_id)) return reply({ error: "Account ID invalid hai." }, 400, origin);
       const [customer, khata] = await Promise.all([
-        db.from("store_customer_accounts").select("id").eq("id", body.customer_account_id).maybeSingle(),
+        db.from("store_customer_accounts").select("id,status").eq("id", body.customer_account_id).maybeSingle(),
         db.from("store_debtor_customer_accounts").select("id,status").eq("id", body.khata_account_id).maybeSingle(),
       ]);
       if (customer.error) throw customer.error;
       if (khata.error) throw khata.error;
-      if (!customer.data || !khata.data || khata.data.status !== "approved") return reply({ error: "Active shopping aur approved Khata account required." }, 400, origin);
+      if (!customer.data || customer.data.status !== "active" || !khata.data || khata.data.status !== "approved") return reply({ error: "Active shopping aur approved Khata account required." }, 400, origin);
       const { data, error } = await db.from("store_customer_khata_links").insert({
         customer_account_id: customer.data.id, khata_account_id: khata.data.id, status: "approved",
         reviewed_by: adminId, reviewed_at: new Date().toISOString(),
