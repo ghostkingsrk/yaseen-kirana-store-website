@@ -123,7 +123,7 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 3. Do not create a real production test customer account until the user explicitly approves a named test identity/mobile/PIN; current production shopping-account count remains zero.
 4. Test account-bound order creation only after a controlled test account is approved. Verify My Orders ownership and that Customer A cannot access Customer B's orders.
 5. Complete website and Customer APK parity, then test account session revocation and PIN reset with a controlled test account.
-6. Migrate FCM and customer-private adjacent features (complaints/reviews/restock) to account identity in a separate reviewed batch.
+6. Cross-device limitation to close: account-based My Orders visibility works across sessions, but legacy cancellation, complaint, and some review/FCM actions still use the original device access key. Migrate those actions to account-session ownership checks in a separate reviewed batch before claiming full cross-device action parity.
 7. Keep historical order claiming device-key-bound only. Never bulk-attach by mobile number or merge Khata records based on mobile string alone.
 8. Keep all work on existing `main` branches. Do not perform destructive cleanup or broad privilege changes without separate review and explicit approval.
 
