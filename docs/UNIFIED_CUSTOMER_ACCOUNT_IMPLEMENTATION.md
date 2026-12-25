@@ -1,6 +1,6 @@
 # Unified Customer Account — Implementation Blueprint
 
-**Status:** The three additive account migrations are applied to Production and `customer-account` Edge Function is ACTIVE (v1). Admin Account Center is integrated in the Admin APK. Customer APK account login/register/PIN recovery, session-backed checkout, and automatic account-based My Orders are now committed to native `main`; Build #1260 is under verification.
+**Status:** The three additive account migrations are applied to Production and `customer-account` Edge Function is ACTIVE (v1). Admin Account Center is integrated in the Admin APK. Customer APK account login/register/PIN recovery, session-backed checkout, and automatic account-based My Orders are now committed to native `main`; latest native commit is `606f38b22418d1d589ddeccf9aca8e93a5b91152`, with Build #1262 queued after a compile fix.
 **Target:** Website + Customer APK + Admin APK.
 **Branch policy:** Existing `main` branches only.
 
@@ -106,7 +106,7 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 - My Orders now loads by authenticated account session without asking the customer to re-enter mobile or order number. Existing device-bound orders are claimed only when the saved device access key matches; no mobile-only historical linking is performed.
 - Existing device access-key binding is retained after new account checkout to preserve legacy complaint/review/cancellation compatibility during rollout.
 - Source commit: `227f2476ffd9bb84714157ea3616e41725709b3b` (native `main`).
-- Native release Build #1260 is compiling Customer and Admin variants. Do not distribute until CI, APK signature/package/Firebase checks pass.
+- Native Build #1260 failed at Customer Kotlin compilation because `CustomerAccountDialog.kt` was missing the Compose `dp` import; Admin Kotlin compilation itself passed. The missing import was added in commit `4eb17279049764ba5c4d44295f2696e96232bdcc`; PIN masking and scroll support were added in `606f38b22418d1d589ddeccf9aca8e93a5b91152`. Build #1261 is compiling the import fix and Build #1262 is queued for the latest source. Do not distribute until the latest run passes compilation, signing, package IDs, and Firebase checks.
 
 ## Next steps and safety gates
 1. Verify Build #1260 compile, signed APK creation, package IDs, and Firebase service checks. Keep Admin crash risk as the top release gate.
