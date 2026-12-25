@@ -145,15 +145,16 @@ Deno.serve(async req => {
 
     if (action === "admin-list") {
       await requireAdmin(req);
-      const [customers, requests, sessions, links] = await Promise.all([
+      const [customers, requests, sessions, links, khataAccounts] = await Promise.all([
         db.from("store_customer_accounts").select("id,customer_name,customer_mobile,status,failed_attempts,locked_until,created_at,last_login_at").order("created_at", { ascending: false }).limit(500),
         db.from("store_customer_pin_reset_requests").select("id,customer_id,status,request_channel,admin_note,created_at,reviewed_at,customer:store_customer_accounts(customer_name,customer_mobile)").order("created_at", { ascending: false }).limit(500),
         db.from("store_customer_sessions").select("id,customer_id,platform,device_label,expires_at,revoked_at,created_at,last_seen_at").order("created_at", { ascending: false }).limit(1000),
         db.from("store_customer_khata_links").select("id,customer_account_id,khata_account_id,status,requested_at,reviewed_at,admin_note,customer:store_customer_accounts(customer_name,customer_mobile),khata:store_debtor_customer_accounts(customer_name,customer_mobile,status)").order("requested_at", { ascending: false }).limit(500),
+        db.from("store_debtor_customer_accounts").select("id,customer_name,customer_mobile,status").eq("status", "approved").order("customer_name").limit(500),
       ]);
-      for (const result of [customers, requests, sessions, links]) if (result.error) throw result.error;
+      for (const result of [customers, requests, sessions, links, khataAccounts]) if (result.error) throw result.error;
       return reply({ ok: true, customers: customers.data || [], reset_requests: requests.data || [],
-        sessions: sessions.data || [], khata_links: links.data || [] }, 200, origin);
+        sessions: sessions.data || [], khata_links: links.data || [], khata_accounts: khataAccounts.data || [] }, 200, origin);
     }
 
     if (action === "admin-issue-pin-reset") {
