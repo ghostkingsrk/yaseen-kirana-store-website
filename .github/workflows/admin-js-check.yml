@@ -65,7 +65,9 @@ jobs:
             ['claimed offer synced into cart as a distinct item', customer, 'function syncClaimedOfferCartLine()'],
             ['claimed offer excluded from normal product stock controls', customer, 'cart.filter(x=>!x.is_claimed_offer)'],
             ['claimed offer checkout uses server-side offer pricing', customer, 'p_claim_offer:!!(activeOffer&&claimedOfferId===activeOffer.id)'],
-            ['customer offer and delivery slot checkout RPC', customer, 'place_store_order_with_offer_and_delivery_slot'],
+            ['customer checkout uses validated account session RPC', customer, 'place_store_order_with_account_and_offer_and_delivery_slot'],
+            ['customer checkout requires account session', customer, 'yaseenCustomerAccount?.getSessionToken?.()'],
+            ['customer My Orders uses account session', customer, "window.yaseenCustomerAccount.call('orders')"],
             ['voice recognition alternatives', customer, 'rec.maxAlternatives=5'],
             ['admin slot manager', admin, 'id="slotCreateForm"'],
             ['admin feedback manager', admin, 'id="feedbackList"'],
@@ -143,7 +145,7 @@ jobs:
             checked++;
           }
           }
-          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'admin-khata.js', 'supplier-bill-scan.js'];
+          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'customer-account.js', 'admin-khata.js', 'supplier-bill-scan.js'];
           for (const file of localModules) {
             if (!fs.existsSync(file)) continue;
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
