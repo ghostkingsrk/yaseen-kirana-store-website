@@ -99,6 +99,12 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 - Native release Build #1257 passed and signed Customer/Admin APKs were published.
 - User confirmed the Admin Customer Accounts screen now opens without the previous Store API 400 error. The read-only list refresh is verified; no real reset, session revoke, or Khata link action has been performed.
 
+### Website account flow audit
+- Existing `customer-account.js` already provides shared register/login/PIN recovery, secure-session API calls, checkout gating, profile fill, session validation, logout, and device-key-bound legacy order claim.
+- Existing `index.html` order loader switches to `customer-account/orders` when a shopping-account session exists; it no longer depends on the old mobile/order-number form for authenticated account orders.
+- Website checkout already calls `place_store_order_with_account_and_offer_and_delivery_slot` using the SHA-256 hash of the opaque session token, and retains the device access-key binding as a compatibility layer for cancellation/complaints.
+- Source audit confirms both website and Customer APK use the same production Edge Function actions and the same account-bound checkout RPC. No new website code change was needed in this audit.
+
 ### Customer APK — current batch
 - Added `CustomerAccountDialog.kt` for registration, login, generic PIN-reset request, and Admin-issued 12-digit reset-code completion.
 - Shopping-account session token is stored in EncryptedSharedPreferences, separate from the Khata session.
