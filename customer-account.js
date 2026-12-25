@@ -181,7 +181,7 @@ async function caValidateSession() {
     }
   } catch (e) {
     if (/expire|revoke|invalid|active nahi/i.test(e.message || "")) {
-      localStorage.removeItem(CA_SESSION); localStorage.removeItem(CA_PROFILE); caProfile = null;
+      localStorage.removeItem(CA_SESSION); localStorage.removeItem(CA_PROFILE); caProfile = null; caFillProfile();
     } else console.warn("Customer session check temporarily unavailable:", e.message);
   }
 }
