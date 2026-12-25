@@ -84,16 +84,18 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 ## Implementation progress — 2026-12-25
 
 - Added `supabase/migrations/20261225100000_unified_customer_identity_foundation.sql` on `main`.
+- Added follow-up migration `supabase/migrations/20261225110000_customer_account_checkout_and_recovery.sql` for the session-bound checkout RPC, one-time PIN reset code, and device-key-verified legacy order claiming. The base migration was restored to a clean single-definition file after source review; both migration files have been checked for duplicate definitions.
   - Adds canonical shopping customer accounts, hashed PINs, lockout metadata, opaque device sessions, PIN reset requests, and an explicit Admin-reviewed Khata link table.
   - Adds nullable `store_orders.customer_account_id` and an account-scoped checkout RPC that derives customer identity from the validated session.
   - Does not claim or rewrite any historical order; does not merge existing Khata accounts.
   - PIN recovery uses an Admin-issued one-time code after in-person verification; customer chooses the new PIN and all existing sessions are revoked.
-- Added `supabase/functions/customer-account/index.ts` for register/login/session validation, account-scoped order history, PIN recovery, Admin session management, and explicit Khata linking.
+- Added `supabase/functions/customer-account/index.ts` for register/login/session validation, account-scoped order history, PIN recovery, Admin session management, explicit Khata linking, and legacy-order claims only when the existing device access key also matches.
+- Added `customer-account.js` and integrated the website checkout gate, registration/login/recovery modal, session-backed checkout RPC, and account-based My Orders. Existing device-bound order access is retained for compatibility with complaint/feedback features.
 - Added the new Edge Function to `.github/workflows/edge-function-check.yml`.
 - Deno type-check passed for the new Edge Function at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798179](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798179).
 - JavaScript syntax check passed at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798163](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798163).
 - The later checkout-wrapper migration edit is SQL-only and has not yet been applied or validated against a disposable database.
-- No production migration, Edge Function deployment, customer-facing UI, Android source change, historical-order claim, or data deletion has happened.
+- No production migration or Edge Function deployment has happened. Website UI source is committed but not live. Customer APK UI and Admin Account Center are still pending. Historical orders have not been claimed and no customer/Khata data has been deleted.
 
 ## Current change boundary
 
