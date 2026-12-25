@@ -1,6 +1,6 @@
 # Unified Customer Account — Implementation Blueprint
 
-**Status:** Initial database migration and customer-account Edge Function are committed to `main`; not applied to production and not deployed. No production schema or customer data has changed.
+**Status:** The three additive account migrations are applied to Production and `customer-account` Edge Function is ACTIVE (v1). Admin Account Center is integrated in the Admin APK. Customer APK account login/register/PIN recovery, session-backed checkout, and automatic account-based My Orders are now committed to native `main`; Build #1260 is under verification.
 **Target:** Website + Customer APK + Admin APK.
 **Branch policy:** Existing `main` branches only.
 
@@ -83,19 +83,40 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 
 ## Implementation progress — 2026-12-25
 
-- Added `supabase/migrations/20261225100000_unified_customer_identity_foundation.sql` on `main`.
-- Added follow-up migration `supabase/migrations/20261225110000_customer_account_checkout_and_recovery.sql` for the session-bound checkout RPC, one-time PIN reset code, and device-key-verified legacy order claiming. The base migration was restored to a clean single-definition file after source review; both migration files have been checked for duplicate definitions.
-  - Adds canonical shopping customer accounts, hashed PINs, lockout metadata, opaque device sessions, PIN reset requests, and an explicit Admin-reviewed Khata link table.
-  - Adds nullable `store_orders.customer_account_id` and an account-scoped checkout RPC that derives customer identity from the validated session.
-  - Does not claim or rewrite any historical order; does not merge existing Khata accounts.
-  - PIN recovery uses an Admin-issued one-time code after in-person verification; customer chooses the new PIN and all existing sessions are revoked.
-- Added `supabase/functions/customer-account/index.ts` for register/login/session validation, account-scoped order history, PIN recovery, Admin session management, explicit Khata linking, and legacy-order claims only when the existing device access key also matches.
-- Added `customer-account.js` and integrated the website checkout gate, registration/login/recovery modal, session-backed checkout RPC, and account-based My Orders. Existing device-bound order access is retained for compatibility with complaint/feedback features.
-- Added the new Edge Function to `.github/workflows/edge-function-check.yml`.
-- Deno type-check passed for the new Edge Function at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798179](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798179).
-- JavaScript syntax check passed at commit `5a0fd2647b9833b862b19af382abc0447a6f2ddc`: run [51776798163](https://github.com/ghostkingsrk/yaseen-kirana-store-website/actions/runs/51776798163).
-- The later checkout-wrapper migration edit is SQL-only and has not yet been applied or validated against a disposable database.
-- No production migration or Edge Function deployment has happened. Website UI source is committed but not live. Customer APK UI and Admin Account Center are still pending. Historical orders have not been claimed and no customer/Khata data has been deleted.
+### Production backend
+- Production project `ijlakzfwilussjrrkpfr` has all three additive migrations applied:
+  - `20261225100000_unified_customer_identity_foundation.sql`
+  - `20261225110000_customer_account_checkout_and_recovery.sql`
+  - `20261225120000_customer_account_admin_audit_log.sql`
+- Edge Function `customer-account` is deployed and ACTIVE (v1), with `verify_jwt=false` because it validates custom customer session hashes and independently verifies Admin JWTs for Admin actions.
+- Read-only Admin Account Center refresh was observed in production logs. All six backing PostgREST reads returned HTTP 200: shopping accounts, PIN reset requests, sessions, Khata links, approved Khata accounts, and audit history.
+- Production counts at deployment verification: 38 existing orders, 32 legacy order-access rows, 2 existing Khata accounts, 0 new shopping accounts, 0 shopping sessions, and 0 audit rows. Existing order and Khata records were not changed.
+- Security Advisor still reports pre-existing/broader SECURITY DEFINER and leaked-password-protection warnings. No broad privilege changes were made; a separate focused security review remains required.
+
+### Admin APK
+- Dedicated Customer Account Center is integrated without replacing legacy Customers or Khata Management.
+- Includes account list, pending PIN recovery queue, session list/revocation, explicit approved-Khata linking with duplicate protection, and activity history.
+- Native release Build #1257 passed and signed Customer/Admin APKs were published.
+- User confirmed the Admin Customer Accounts screen now opens without the previous Store API 400 error. The read-only list refresh is verified; no real reset, session revoke, or Khata link action has been performed.
+
+### Customer APK — current batch
+- Added `CustomerAccountDialog.kt` for registration, login, generic PIN-reset request, and Admin-issued 12-digit reset-code completion.
+- Shopping-account session token is stored in EncryptedSharedPreferences, separate from the Khata session.
+- Checkout now requires a valid shopping-account session and uses the account-bound checkout RPC. Customer name/mobile are filled from the authenticated profile.
+- My Orders now loads by authenticated account session without asking the customer to re-enter mobile or order number. Existing device-bound orders are claimed only when the saved device access key matches; no mobile-only historical linking is performed.
+- Existing device access-key binding is retained after new account checkout to preserve legacy complaint/review/cancellation compatibility during rollout.
+- Source commit: `227f2476ffd9bb84714157ea3616e41725709b3b` (native `main`).
+- Native release Build #1260 is compiling Customer and Admin variants. Do not distribute until CI, APK signature/package/Firebase checks pass.
+
+## Next steps and safety gates
+1. Verify Build #1260 compile, signed APK creation, package IDs, and Firebase service checks. Keep Admin crash risk as the top release gate.
+2. Install the new Customer APK and manually test login, registration, duplicate-mobile handling, session persistence, logout, PIN recovery request, and checkout cart preservation.
+3. Do not create a real production test customer account until the user explicitly approves a named test identity/mobile/PIN; current production shopping-account count remains zero.
+4. Test account-bound order creation only after a controlled test account is approved. Verify My Orders ownership and that Customer A cannot access Customer B's orders.
+5. Complete website and Customer APK parity, then test account session revocation and PIN reset with a controlled test account.
+6. Migrate FCM and customer-private adjacent features (complaints/reviews/restock) to account identity in a separate reviewed batch.
+7. Keep historical order claiming device-key-bound only. Never bulk-attach by mobile number or merge Khata records based on mobile string alone.
+8. Keep all work on existing `main` branches. Do not perform destructive cleanup or broad privilege changes without separate review and explicit approval.
 
 ## Current change boundary
 
