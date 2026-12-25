@@ -92,6 +92,7 @@ Migrate customer FCM registration and notification delivery to authenticated cus
 - Read-only Admin Account Center refresh was observed in production logs. All six backing PostgREST reads returned HTTP 200: shopping accounts, PIN reset requests, sessions, Khata links, approved Khata accounts, and audit history.
 - Production counts at deployment verification: 38 existing orders, 32 legacy order-access rows, 2 existing Khata accounts, 0 new shopping accounts, 0 shopping sessions, and 0 audit rows. Existing order and Khata records were not changed.
 - Security Advisor still reports pre-existing/broader SECURITY DEFINER and leaked-password-protection warnings. No broad privilege changes were made; a separate focused security review remains required.
+- Additional read-only production privilege audit confirms RLS is enabled on all five new account tables, with zero anon/authenticated policies and table grants only to `service_role`; direct client table access remains denied.
 
 ### Admin APK
 - Dedicated Customer Account Center is integrated without replacing legacy Customers or Khata Management.
