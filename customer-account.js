@@ -16,12 +16,65 @@ async function caCall(action, extra = {}) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+function caEnsureAccountStatus() {
+  const panel = document.getElementById("myOrdersPanel");
+  const box = panel?.querySelector(".orders-box");
+  if (!box || document.getElementById("caAccountStatus")) return;
+  const host = document.createElement("div");
+  host.id = "caAccountStatus";
+  host.style.cssText = "margin:12px 0;padding:12px;border:1px solid #dfe8df;border-radius:13px;background:linear-gradient(145deg,#fff,#f5f8f3);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
+  const intro = box.querySelector("p");
+  if (intro) intro.after(host); else box.prepend(host);
+}
+function caRenderAccountStatus() {
+  caEnsureAccountStatus();
+  const host = document.getElementById("caAccountStatus");
+  if (!host) return;
+  host.replaceChildren();
+  const info = document.createElement("span");
+  info.style.cssText = "font-size:12px;line-height:1.5;color:#385345;flex:1 1 170px";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.style.cssText = "border:1px solid #d6e2d5;border-radius:10px;padding:9px 12px;background:#fff;color:#24513b;font-weight:700";
+  if (caToken() && caProfile) {
+    info.textContent = "Signed in: " + caProfile.name + " · +91 " + caProfile.mobile;
+    button.textContent = "Logout";
+    button.onclick = async () => {
+      button.disabled = true;
+      button.textContent = "Logging out…";
+      try {
+        await window.yaseenCustomerAccount.logout();
+        caProfile = null;
+        caFillProfile();
+        caRenderAccountStatus();
+        const results = document.getElementById("myOrdersResults");
+        if (results) results.textContent = "Aap logout ho gaye. My Orders dekhne ke liye dobara login karein.";
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Logout";
+        const results = document.getElementById("myOrdersResults");
+        if (results) results.textContent = error.message || "Logout complete nahi hua. Dobara try karein.";
+      }
+    };
+  } else {
+    info.textContent = "My Orders dekhne ke liye apne shopping account mein login karein.";
+    button.textContent = "Login / Create account";
+    button.onclick = () => caOpen("login", "orders");
+  }
+  host.append(info, button);
+}
 function caFillProfile() {
-  if (!caProfile) return;
-  localStorage.setItem("yaseen_customer_mobile", caProfile.mobile);
   const n = document.getElementById("checkoutName"), m = document.getElementById("checkoutMobile");
+  if (!caProfile) {
+    if (n) n.readOnly = false;
+    if (m) m.readOnly = false;
+    caRenderAccountStatus();
+    return;
+  }
+  localStorage.setItem("yaseen_customer_mobile", caProfile.mobile);
   if (n) { n.value = caProfile.name; n.readOnly = true; }
   if (m) { m.value = caProfile.mobile; m.readOnly = true; }
+  caRenderAccountStatus();
 }
 function caSave(data) {
   if (!data?.session_token || !data?.customer_id) throw new Error("Secure session response incomplete hai.");
