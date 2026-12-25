@@ -278,7 +278,12 @@ begin
 
   if v_customer_id is not null and not exists(
     select 1 from public.store_customer_pin_reset_requests
-    where customer_id=v_customer_id and status='pending'
+    where customer_id=v_customer_id
+      and status='pending'
+  ) and not exists(
+    select 1 from public.store_customer_pin_reset_requests
+    where customer_id=v_customer_id
+      and created_at>now()-interval '24 hours'
   ) then
     insert into public.store_customer_pin_reset_requests(customer_id,request_channel)
     values(v_customer_id,p_request_channel);
