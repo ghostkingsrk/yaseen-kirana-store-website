@@ -179,3 +179,23 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Rechecked the website account helper and Edge Function: both use Web Crypto SHA-256 and lowercase hex for session-token hashing, matching the prepared RPC's `store_customer_sessions.token_hash` lookup.
 - Guest-key generator, binder hash, and account-session hashing were manually cross-checked against the live source and prepared SQL. An attempted extra CI assertion caused workflow runs 469–472 to fail before any job was exposed; those extra assertions were removed by restoring the last known-good workflow version. The earlier Build 468 remains the latest successful CI run.
 - Production catalog still exposes only the legacy identifier/mobile RPC signatures to `anon`; no proof-aware overloads are installed. No production change was made.
+
+
+## Production cutover readiness gate (2026-12-26)
+
+### Verified against active production project `ijlakzfwilussjrrkpfr`
+
+- Project status is `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Migration history currently ends at `20261225131844` (`customer_account_admin_audit_log`). The review/feedback ownership migration `20261226120000` is not applied.
+- Live catalog contains only the legacy review RPC `(uuid,uuid,text,integer,text)` and feedback RPC `(text,text,text,integer,text,uuid)`. Both are `SECURITY DEFINER`, pin `search_path` to empty, and are executable by `anon` and `authenticated`.
+- RLS is enabled on all seven inspected tables: customer accounts, sessions, guest order access, orders, order items, reviews, and feedback. Admin-only policies exist for feedback/orders/order-items/review management; approved reviews have a public read policy. No table policies were changed.
+- Existing required columns and supporting indexes are present, including unique `(order_id, product_id)` review index, unique session token hash, and unique guest order-access order ID. `extensions.digest(text,text)` is present.
+- Website `main` caller passes all proof parameters for both order review and feedback. Account session hash is SHA-256 lowercase hex; guest key is 32 random bytes encoded as 64 lowercase hex. Checkout binds the guest key to new orders; My Orders retries binding for saved legacy IDs.
+
+### Cutover blocker and safe sequence
+
+- The website repository currently exposes only syntax-check, Edge-function-check, and Android build workflows; no Cloudflare Worker deploy workflow is present in `.github/workflows`.
+- The live Worker URL could not be inspected through the available read-only web access in this session. Therefore the deployed storefront version is not proven to include the proof-aware RPC parameters.
+- Applying the migration before the live Worker is confirmed updated would revoke the old RPC contracts while stale browser code may still call them. This can interrupt customer review/feedback submissions.
+- Do not apply the production migration until the live Worker is independently confirmed to send `p_customer_session_hash` and `p_guest_access_key` for both RPCs. Then apply the migration as a forward-only schema change, immediately verify both new signatures/grants and legacy revocation, and run a controlled non-customer-data smoke check. Never restore public EXECUTE on the identifier-only legacy functions as a rollback.
+- No production DDL, privilege, policy, Edge Function, customer, order, review, or feedback changes were made during this readiness review.
