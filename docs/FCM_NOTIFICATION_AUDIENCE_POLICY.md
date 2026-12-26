@@ -2,7 +2,7 @@
 
 ## Product policy
 
-- **Order-flow push** (order status and revised bill): only the exact shopping-account session currently linked to the device may receive it.
+- **Personal account push** (order status, revised bill, Khata ledger entry, and Khata receipt-deletion notice): only a device linked to the exact active shopping-account session may receive it. Khata login alone does not grant push eligibility; shopping-account login is required.
 - **Store-wide push** (offers, festivals, campaigns, announcements): every enabled customer device token may receive it, whether the customer is logged in or logged out.
 - Anonymous Android installs may register a device token for store-wide campaigns without supplying a mobile number.
 - Logout revokes the shopping-account session and clears that session's FCM association. It does not disable the device token, so store-wide campaigns continue.
@@ -13,7 +13,7 @@
 
 - `store_fcm_tokens.customer_session_id` binds an order-push recipient to one row in `store_customer_sessions`.
 - `yaseen-fcm/register` accepts anonymous customer device tokens for campaigns; when a shopping-account session token is supplied, the Edge Function validates it server-side and binds its session ID.
-- `order-status` and `bill-revised` send only to tokens whose linked session is unrevoked, unexpired, and belongs to an active customer account.
+- `order-status`, `bill-revised`, `khata-entry`, and `khata-receipt-deleted` send only to tokens whose linked shopping-account session is unrevoked, unexpired, and belongs to an active customer account.
 - `customer-account/logout` revokes the session and unlinks the matching device token. The device token itself remains enabled.
 - Campaign audience selection continues to use all enabled customer tokens and intentionally does not filter by login state.
 - Existing persistent in-app order history/notifications are not deleted by logout.
@@ -21,7 +21,7 @@
 ## Production rollout order — do not reorder
 
 1. **Done:** Apply the session-reference schema migration to the existing production project.
-2. **Done:** Deploy `yaseen-fcm` v23 and `customer-account` v2, preserving their existing `verify_jwt=false` setting.
+2. **Done:** Deploy `yaseen-fcm` v24 (now includes shopping-login gating for Khata pushes) and `customer-account` v2, preserving their existing `verify_jwt=false` setting.
 3. **Source committed:** Update website `fcm-client.js` / `customer-account.js` to register anonymous device tokens and bind/unbind shopping-account sessions; Cloudflare Worker deployment remains pending.
 4. **Source committed:** Update Customer APK token registration, account login/logout, and FCM token-rotation integration; signed release build 1298 remains pending.
 5. Verify web and Android independently before considering rollout complete.
