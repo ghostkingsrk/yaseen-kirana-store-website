@@ -23,7 +23,7 @@ declare
   v_guest_key_hash text;
   v_is_owner boolean := false;
 begin
-  if p_rating not between 1 and 5 then
+  if p_rating is null or p_rating not between 1 and 5 then
     raise exception 'Rating 1 se 5 ke beech hona chahiye';
   end if;
   if char_length(trim(coalesce(p_review,''))) not between 3 and 1000 then
@@ -112,10 +112,10 @@ begin
   if v_mobile is not null and char_length(v_mobile) not between 10 and 15 then
     raise exception 'Mobile number 10 se 15 digits ka hona chahiye.';
   end if;
-  if p_feedback_type not in ('service','delivery','product','suggestion','other') then
+  if p_feedback_type is null or p_feedback_type not in ('service','delivery','product','suggestion','other') then
     raise exception 'Feedback type valid nahi hai.';
   end if;
-  if p_rating not between 1 and 5 then
+  if p_rating is null or p_rating not between 1 and 5 then
     raise exception 'Rating 1 se 5 ke beech honi chahiye.';
   end if;
   if char_length(btrim(coalesce(p_message,''))) not between 3 and 1000 then
