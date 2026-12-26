@@ -25,7 +25,7 @@ Until an off-site automation destination is deliberately configured:
 1. Take a full manual backup at least weekly.
 2. Take an additional backup immediately before any production migration, security-policy change, or major release that changes backend data structures.
 3. Export all four Storage buckets in the same backup window.
-4. Keep at least two encrypted copies in separate locations (for example, an encrypted local drive and a separate encrypted cloud folder).
+4. Keep at least two encrypted copies in separate locations where possible (for example, an encrypted computer drive and a separately stored encrypted USB drive). Prefer local/offline copies so the backup process has ₹0 recurring cost. A cloud copy is optional only when the user already has a genuinely free account/storage allowance and the copy can be encrypted before upload; never start a paid trial, upgrade, or paid storage service for this project.
 5. Keep a dated backup manifest containing the backup time, project ref, CLI version, file names, file sizes, and SHA-256 checksums. Do not put credentials or customer data in the manifest.
 6. Do not treat a successful export as a proven backup until a restore has been tested in an isolated local or non-production environment.
 
@@ -61,7 +61,7 @@ supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only 
   -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 ```
 
-Keep the resulting files private and encrypt them before copying them to off-site storage. The data dump contains sensitive authentication data such as password hashes, MFA factor secrets, and active refresh tokens.
+Keep the resulting files private and encrypt them before making a second copy. The default destination is a separate local/offline drive. Do not assume any cloud destination is free. The data dump contains sensitive authentication data such as password hashes, MFA factor secrets, and active refresh tokens.
 
 The Supabase CLI uses a Postgres image through Docker for its dump operation. If Docker is unavailable (for example, in a restricted Android/Termux environment), run this procedure on a trusted computer or use an approved secure export workflow; do not attempt to work around it by exposing database credentials.
 
@@ -132,7 +132,7 @@ A new hosted Supabase project can incur charges. Do not create one or run a prod
 - [ ] Export all Storage buckets and compare inventory.
 - [ ] Create a non-secret configuration inventory for Auth, Storage, cron, Edge Functions, and Vault.
 - [ ] Test a local isolated restore. Confirm Docker/CLI availability first.
-- [ ] Decide whether a trusted off-site destination and automation should be configured. Do not schedule a job until its credentials, encryption, retention, and failure alerts are designed.
+- [ ] Decide whether a second encrypted offline drive is available. Consider cloud storage only if an existing free allowance is confirmed; do not create a paid account, start a paid trial, or enable a paid automation service. Do not schedule automation until credentials, encryption, retention, and failure alerts are designed.
 - [ ] Review leaked-password protection and the public-callable customer RPCs separately; do not change permissions as part of backup setup.
 
 ## Official references
