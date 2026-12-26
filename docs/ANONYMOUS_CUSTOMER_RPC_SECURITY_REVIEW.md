@@ -12,6 +12,27 @@ Supabase Security Advisor currently reports 10 anonymous-callable `SECURITY DEFI
 
 The review found several intentional protections, but also customer actions that rely on order UUID + mobile number instead of a verified customer session or high-entropy order access credential. These are candidates for hardening. Do not broadly revoke anonymous execution: doing so could break guest checkout, order history, cancellation, slots, feedback, and other storefront flows.
 
+
+## Fresh production re-check (2026-12-26)
+
+A second read-only check against the live Free project confirmed the following additional details:
+
+- `store_orders.customer_account_id` now exists. The account-based checkout RPC validates a 64-character lowercase SHA-256 session hash against an active, unrevoked, unexpired row in `store_customer_sessions`, then writes the account ID onto the created order.
+- The current `submit_store_product_review(...)` function still validates only completed order + normalized mobile + product membership. It does **not** compare `store_orders.customer_account_id` to a validated customer session. The current `submit_store_customer_feedback(...)` function likewise checks only order UUID + normalized mobile when an order is supplied.
+- The four reviewed RPCs `bind_customer_order_access`, `submit_store_product_review`, `submit_store_customer_feedback`, and `subscribe_store_restock_alert` are currently executable by both `anon` and `authenticated`. This is an observed grant state, not by itself proof of exploitability. Do not revoke access blindly because guest checkout and customer flows may depend on anonymous access.
+- Security Advisor currently reports 10 anonymous-callable `SECURITY DEFINER` functions and a separate warning that leaked-password protection is disabled. Several anonymous functions are intentional customer workflows; review each body and client contract before changing grants. Enabling leaked-password protection is an Auth configuration change and has not been performed.
+- All read-only checks completed without changing production data, grants, function definitions, Auth settings, or customer records.
+
+### Updated safe implementation path
+
+1. For account-owned orders (`customer_account_id IS NOT NULL`), require a validated customer session hash and confirm that the session's customer ID matches the order's account ID before allowing review submission or order-linked feedback.
+2. For legacy/guest orders, use the existing high-entropy order access key (the `store_customer_order_access.access_key_hash` record) as ownership proof rather than mobile number alone. The client must send the matching key securely; do not log it.
+3. Keep general feedback without an order ID available to guests if that is the intended storefront experience.
+4. Update website and Customer APK callers together, preserve legacy checkout/history flows, and add negative/positive tests before deploying the database migration.
+5. Do not implement a mobile-only compatibility fallback for account-owned orders; that would leave the newly observed account-ownership gap open.
+
+The implementation remains blocked on locating and reviewing the exact website and Customer APK call sites. No production change should be made until that compatibility review and isolated tests are complete.
+
 ## Function-by-function findings
 
 | Function | Current observed control | Assessment |
