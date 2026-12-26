@@ -100,3 +100,26 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - The corresponding expected `supabase/migrations/<version>_<name>.sql` files were not retrievable from current website `main` at the expected paths (GitHub fetch returned 404); repository code search also returned no results for those migration names. This is a source-history mismatch to resolve, not proof that migrations are absent from production.
 - Since the exact account/session table DDL, constraints, and migration source need to be reviewed before adding dependent SQL, I have not created a speculative migration or modified live functions. A new migration should be authored only after finding the canonical source and verifying local/remote schema alignment.
 - Safe next work: search repository tree/history and migration artifacts for the missing SQL; inspect existing CI migration validation; if canonical definitions cannot be recovered, create a new forward-only migration that depends only on verified live catalog definitions and is reviewed/tested locally before any production apply.
+
+## Source implementation prepared (2026-12-26)
+
+### New forward-only migration authored on website `main`
+- File: `supabase/migrations/20261226120000_harden_customer_review_feedback_order_ownership.sql`
+- Commit: `1604ec967c7639c5a434b8fc6ac2afa59986d886`
+- Adds proof-aware overloads for product review and order-linked feedback.
+- Account-owned orders require a valid active/unrevoked/unexpired session token hashed server-side and its customer ID must equal `store_orders.customer_account_id`.
+- Guest/legacy orders require the existing 64-hex device access key, SHA-256 matched against `store_customer_order_access`; mobile remains supplemental matching.
+- Review keeps completed-order, product-in-order, rating/text limits and pending moderation.
+- Feedback without an order remains available; order-linked feedback now needs ownership proof.
+- Revokes execution of old identifier-only function signatures from public/anon/authenticated; grants the new proof-aware signatures to anon/authenticated so guest website flows remain possible but must prove possession.
+
+### Website caller updated
+- `index.html` now sends account session token plus saved guest access key for review, and for feedback sends both proof values when an order is selected.
+- Commits: `c7faef5e3a2bdf6fb0b1452d97fe65c489454f1f`, followed by compatibility correction `8678546646571d269629cc1876638b762cd0d22c`.
+- Sending both proofs supports account orders (server validates session) and older guest orders after login (server validates saved guest key), without letting one proof type bypass the other's order ownership rule.
+
+### Verification status / production gate
+- Source-level contract checked against current live function definitions and account/guest session mechanics.
+- The new migration has NOT been applied to production; Edge Function not deployed; no customer/order submissions or data changes performed.
+- No isolated Supabase database/test project was available in this task, so SQL execution and end-to-end account/guest tests remain pending. Do not claim build/CI/device verification yet.
+- Required pre-deploy tests: correct account owner succeeds; different/expired/revoked session fails; account order without session fails; guest correct access key succeeds; missing/wrong guest key fails; mobile mismatch fails; incomplete order review fails; unrelated product review fails; order-linked feedback ownership enforced; general feedback without order still succeeds; legacy orders remain readable/claimable; old RPC signature denied; Admin review moderation and FCM feedback notification unchanged.
