@@ -8,7 +8,7 @@ create or replace function public.submit_store_product_review(
   p_mobile text,
   p_rating integer,
   p_review text,
-  p_customer_session_token text,
+  p_customer_session_hash text,
   p_guest_access_key text
 ) returns jsonb
 language plpgsql
@@ -42,10 +42,10 @@ begin
   if not found then raise exception 'Completed order aur registered mobile match nahi hua'; end if;
 
   if v_order.customer_account_id is not null then
-    if char_length(coalesce(p_customer_session_token,'')) not between 40 and 100 then
+    if char_length(coalesce(p_customer_session_hash,'')) <> 64 or coalesce(p_customer_session_hash,'') ~ '[^0-9a-f]' then
       raise exception 'Is order ke review ke liye customer account login zaroori hai.';
     end if;
-    v_session_hash:=encode(extensions.digest(p_customer_session_token,'sha256'),'hex');
+    v_session_hash:=p_customer_session_hash;
     select s.customer_id into v_customer_id
     from public.store_customer_sessions s
     join public.store_customer_accounts a on a.id=s.customer_id
@@ -90,7 +90,7 @@ create or replace function public.submit_store_customer_feedback(
   p_rating integer,
   p_message text,
   p_order_id uuid,
-  p_customer_session_token text,
+  p_customer_session_hash text,
   p_guest_access_key text
 ) returns jsonb
 language plpgsql
@@ -131,10 +131,10 @@ begin
     if not found then raise exception 'Order ID aur registered mobile match nahi hua.'; end if;
 
     if v_order.customer_account_id is not null then
-      if char_length(coalesce(p_customer_session_token,'')) not between 40 and 100 then
+      if char_length(coalesce(p_customer_session_hash,'')) <> 64 or coalesce(p_customer_session_hash,'') ~ '[^0-9a-f]' then
         raise exception 'Is order ke feedback ke liye customer account login zaroori hai.';
       end if;
-      v_session_hash:=encode(extensions.digest(p_customer_session_token,'sha256'),'hex');
+      v_session_hash:=p_customer_session_hash;
       select s.customer_id into v_customer_id
       from public.store_customer_sessions s
       join public.store_customer_accounts a on a.id=s.customer_id
