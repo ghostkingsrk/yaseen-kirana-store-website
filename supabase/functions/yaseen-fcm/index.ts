@@ -163,14 +163,33 @@ async function sendToRows(rows: Array<{ id: string; token: string; platform: str
   }
   return { sent, failed, failures };
 }
-async function getRows(query: { role: string; platform?: string; customer_mobile?: string }) {
-  let q = db.from("store_fcm_tokens").select("id,token,platform")
+async function getRows(query: { role: string; platform?: string; customer_mobile?: string; activeCustomerSessionOnly?: boolean }) {
+  let q = db.from("store_fcm_tokens").select("id,token,platform,customer_session_id")
     .eq("role", query.role).eq("is_enabled", true).limit(1000);
   if (query.platform) q = q.eq("platform", query.platform);
   if (query.customer_mobile) q = q.eq("customer_mobile", query.customer_mobile);
+  if (query.activeCustomerSessionOnly) q = q.not("customer_session_id", "is", null);
   const { data, error } = await q;
   if (error) throw error;
-  return (data || []) as Array<{ id: string; token: string; platform: string }>;
+  const rows = (data || []) as Array<{ id: string; token: string; platform: string; customer_session_id: string | null }>;
+  if (!query.activeCustomerSessionOnly || rows.length === 0) return rows;
+
+  const sessionIds = [...new Set(rows.map(row => row.customer_session_id).filter((id): id is string => !!id))];
+  if (!sessionIds.length) return [];
+  const { data: sessions, error: sessionError } = await db.from("store_customer_sessions")
+    .select("id,customer_id").in("id", sessionIds).is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString());
+  if (sessionError) throw sessionError;
+  const activeSessionRows = (sessions || []) as Array<{ id: string; customer_id: string }>;
+  if (!activeSessionRows.length) return [];
+  const customerIds = [...new Set(activeSessionRows.map(session => session.customer_id))];
+  const { data: accounts, error: accountError } = await db.from("store_customer_accounts")
+    .select("id").in("id", customerIds).eq("status", "active");
+  if (accountError) throw accountError;
+  const activeCustomerIds = new Set((accounts || []).map((account: { id: string }) => account.id));
+  const activeSessionIds = new Set(activeSessionRows
+    .filter(session => activeCustomerIds.has(session.customer_id)).map(session => session.id));
+  return rows.filter(row => !!row.customer_session_id && activeSessionIds.has(row.customer_session_id));
 }
 async function claimEvent(eventKey: string, eventType: string, orderId: string | null) {
   const { error } = await db.from("store_fcm_events").insert({
@@ -221,15 +240,45 @@ Deno.serve(async (req: Request) => {
       const token = String(input.token || "");
       if (token.length < 50 || token.length > 4096 || /\s/.test(token)) return json({ error: "Invalid FCM token." }, 400);
       if (role === "admin") await requireAdmin(req);
+
       let mobile = role === "customer" ? normalizeMobile(input.customer_mobile) : null;
-      if (role === "customer" && input.khata_session_token) {
+      let customerSessionId: string | null = null;
+      if (role === "customer" && input.customer_account_session_token) {
+        const sessionToken = String(input.customer_account_session_token || "");
+        if (sessionToken.length < 40 || sessionToken.length > 100) {
+          return json({ error: "Customer account session invalid. Dobara login karein." }, 403);
+        }
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(sessionToken)));
+        const tokenHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+        const { data: customer, error: customerError } = await db.rpc("service_store_customer_validate_session", {
+          p_session_hash: tokenHash,
+        });
+        if (customerError) throw customerError;
+        if (!customer?.ok || !customer.customer_id || !normalizeMobile(customer.customer_mobile)) {
+          return json({ error: customer?.error || "Customer account session invalid. Dobara login karein." }, 403);
+        }
+        const { data: session, error: sessionError } = await db.from("store_customer_sessions")
+          .select("id,customer_id").eq("token_hash", tokenHash).is("revoked_at", null)
+          .gt("expires_at", new Date().toISOString()).maybeSingle();
+        if (sessionError) throw sessionError;
+        if (!session || session.customer_id !== customer.customer_id) {
+          return json({ error: "Customer account session expire ya revoke ho gaya." }, 403);
+        }
+        const verifiedMobile = normalizeMobile(customer.customer_mobile);
+        if (mobile && mobile !== verifiedMobile) {
+          return json({ error: "Customer account mobile mismatch. Device link nahi hua." }, 403);
+        }
+        mobile = verifiedMobile;
+        customerSessionId = session.id;
+      } else if (role === "customer" && input.khata_session_token) {
         const customer = await requireKhataCustomer(input.khata_session_token);
         if (mobile && mobile !== normalizeMobile(customer.customer_mobile)) {
           return json({ error: "Khata session mobile mismatch. Device link nahi hua." }, 403);
         }
         mobile = normalizeMobile(customer.customer_mobile);
-      } else if (role === "customer" && platform === "android") {
-        if (!mobile) return json({ error: "Customer mobile verification is required before linking this Android device." }, 403);
+      } else if (role === "customer" && platform === "android" && mobile) {
+        // Legacy proof may retain a mobile link for non-order account notices,
+        // but it never authorizes order-status pushes without an active login session.
         const orderId = String(input.order_id || "");
         const accessKey = String(input.access_key || "");
         let verified = false;
@@ -254,13 +303,16 @@ Deno.serve(async (req: Request) => {
         }
         if (!verified) return json({ error: "Customer verification failed. Submit feedback again or open My Orders." }, 403);
       }
+
+      // An anonymous customer token is valid for store-wide promotions only.
+      // Only a verified shopping-account session binds this device to order updates.
       const now = new Date().toISOString();
       const { error } = await db.from("store_fcm_tokens").upsert({
-        token, role, platform, customer_mobile: mobile, is_enabled: true,
-        last_seen_at: now, updated_at: now,
+        token, role, platform, customer_mobile: mobile, customer_session_id: customerSessionId,
+        is_enabled: true, last_seen_at: now, updated_at: now,
       }, { onConflict: "token,role,platform" });
       if (error) throw error;
-      return json({ ok: true, role, linkedMobile: !!mobile });
+      return json({ ok: true, role, linkedMobile: !!mobile, orderNotificationsEnabled: !!customerSessionId });
     }
 
 
@@ -420,7 +472,7 @@ Deno.serve(async (req: Request) => {
       const eventKey = "order-status:" + orderId + ":" + order.order_status;
       if (!await claimEvent(eventKey, "order_status", orderId)) return json({ ok: true, duplicate: true });
       try {
-        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "" });
+        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "", activeCustomerSessionOnly: true });
         const labels: Record<string, string> = {
           accepted: "Order accepted", processing: "Order is being prepared",
           out_for_delivery: "Order is out for delivery", completed: "Order completed", cancelled: "Order cancelled", rejected: "Order rejected",
@@ -450,7 +502,7 @@ Deno.serve(async (req: Request) => {
       const eventKey = "bill-revised:" + orderId + ":" + String(audit?.created_at || new Date().toISOString());
       if (!await claimEvent(eventKey, "bill_revised", orderId)) return json({ ok: true, duplicate: true });
       try {
-        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "" });
+        const rows = await getRows({ role: "customer", customer_mobile: normalizeMobile(order.customer_mobile) || "", activeCustomerSessionOnly: true });
         const reason = String(audit?.reason || "").trim();
         const body = "Aapka order #" + order.order_number + " ka bill update hua hai." +
           (reason ? " Reason: " + reason.slice(0, 180) : "");
