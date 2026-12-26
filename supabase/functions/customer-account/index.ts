@@ -116,9 +116,19 @@ Deno.serve(async req => {
       const { tokenHash, customer } = await requireCustomer(body.session_token);
       if (action === "me") return reply({ ok: true, customer }, 200, origin);
       if (action === "logout") {
+        const { data: session, error: sessionError } = await db.from("store_customer_sessions")
+          .select("id").eq("token_hash", tokenHash).maybeSingle();
+        if (sessionError) throw sessionError;
+        if (!session) throw new Error("Customer session record nahi mila.");
         const { data, error } = await db.rpc("service_store_customer_revoke_session", { p_session_hash: tokenHash });
         if (error) throw error;
-        return reply(data, 200, origin);
+        // Revocation is the security boundary. Clearing the token link is cleanup;
+        // even if cleanup fails, order sends re-check the revoked/expired session.
+        const { error: detachError } = await db.from("store_fcm_tokens")
+          .update({ customer_session_id: null, updated_at: new Date().toISOString() })
+          .eq("customer_session_id", session.id);
+        if (detachError) console.error("FCM order-session unlink failed after customer logout:", detachError.message);
+        return reply({ ...(data || {}), order_notifications_unlinked: !detachError }, 200, origin);
       }
       const { data: orders, error } = await db.from("store_orders")
         .select("id,order_number,customer_name,order_type,delivery_address,pickup_time,delivery_slot_label,payment_method,payment_status,order_status,subtotal,delivery_charge,total,customer_note,created_at,delivery_otp,customer_latitude,customer_longitude")
