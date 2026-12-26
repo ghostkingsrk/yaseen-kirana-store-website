@@ -92,3 +92,11 @@ The exact website call sites are now located on the current `main` tree (commit 
 ### Implementation status after locating clients
 
 The earlier “client call sites not found” blocker is resolved for the website. The next safe implementation step is to design and test a new migration plus website client change together: account-owned orders should require a valid matching customer session; legacy/guest orders should require the existing high-entropy order access key rather than mobile alone. Feedback without an order ID can remain a general guest feedback path if intended. Before writing the migration, inspect how the website stores and refreshes account session tokens and how order access keys are generated/persisted, then build isolated tests for both account and legacy paths. No source, migration, grants, or production settings have been changed in this discovery update.
+
+
+### Ownership proof mechanics confirmed in website source
+
+- Website account sessions are exposed through `window.yaseenCustomerAccount.getSessionToken()`; checkout hashes the raw session token using `hashSession()` before calling the account-checkout RPC. This is a viable client-side pattern to reuse, while the database must validate the hash against active/unexpired session rows and account ownership.
+- Website guest/legacy order access key is generated from 32 random bytes via `crypto.getRandomValues`, persisted in `localStorage` as `yaseen_customer_order_access_key_v1`, and bound to orders through `bind_customer_order_access`. The server stores its SHA-256 hash. A hardening RPC can accept this existing 64-hex key and compare its digest to the order's access record without sending the raw key to storage.
+- Account checkout currently also attempts this legacy access-key binding after order creation. A future migration should avoid making that bind the only review/feedback authorization for account-owned orders, and should not remove the existing binding because legacy order history and claim flows depend on it.
+- These mechanics were inspected from source only; no live customer session, order, key, or production data was used.
