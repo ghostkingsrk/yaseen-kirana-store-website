@@ -132,3 +132,14 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - The account session table stores a 64-character SHA-256 token hash. To avoid sending the raw session token to the review/feedback RPC request body, the source was tightened: website now calls its existing `hashSession()` helper and sends `p_customer_session_hash`; SQL validates 64 lowercase hex characters and compares it to the active session hash. Raw token is no longer passed to these RPCs.
 - Follow-up commits on `main`: migration token-minimization `94b2072bc5c72e0d3d618da98b0f894ca0fc8415`; website caller `0657470ef56f6be193f81c2eb1807bc292c782dc`.
 - These were catalog/source checks only. No SQL execution of the new overloads, isolated fixture tests, CI run, production migration, Edge deployment, or real customer submission has occurred. Production remains unchanged.
+
+
+## Additional validation pass (2026-12-26)
+
+- Website CI workflow was extended with static assertions for the ownership migration: active/unexpired session checks, account-owner binding, guest-key hash verification, completed-order/product-membership review gates, legacy RPC revoke statements, and pinned empty search path.
+- GitHub Actions run **466** for commit `bd642bb6ccba62f556b2015e4063fb019b6528b4` completed successfully. This verifies the repository's required feature markers and JavaScript syntax plus the new migration text assertions; it does **not** execute the SQL migration.
+- Read-only live schema inspection reconfirmed all referenced columns and types, including `customer_account_id`, session `token_hash/expires_at/revoked_at`, guest `access_key_hash`, order item `product_id`, and review/feedback insert columns.
+- Confirmed the website's existing `hashSession()` uses Web Crypto SHA-256 over the exact session token and lowercase hexadecimal output. The active `customer-account` Edge Function hashes that same token with SHA-256/lowercase hex before calling the session validator; this matches the new RPC comparison contract.
+- Confirmed live `store_product_reviews_order_id_product_id_key` unique index exists, matching the migration's `ON CONFLICT(order_id,product_id)` target.
+- The migration source was reviewed against the live original function definitions. Existing rating/text/name/mobile/type checks, completed-order and product-membership checks, pending-review upsert behavior, and feedback return shape are retained.
+- No production migration, Edge deployment, customer/order data mutation, or real submission was performed. No isolated test database was available; SQL runtime and end-to-end tests remain a release blocker.
