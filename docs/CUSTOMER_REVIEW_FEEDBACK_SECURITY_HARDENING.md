@@ -82,3 +82,14 @@ The original review function is present in source migration `supabase/migrations
 - Avoid sending the raw access key into SQL logs or error messages. Prefer the existing customer-account Edge Function as a validation boundary for session tokens; the SQL function should receive only a hash or an authenticated proof contract.
 - Keep the review and feedback RPCs' current validation/moderation/uniqueness behavior, and add proof checks before writes.
 - Test all success/failure cases against isolated fixtures before production rollout. Production remains unchanged.
+
+## RPC execute privilege confirmation (read-only)
+
+Catalog privilege check confirmed all four reviewed functions are `SECURITY DEFINER`, owned by `postgres`, and executable by both `anon` and `authenticated`:
+
+- `bind_customer_order_access(uuid,text,text)`
+- `get_customer_store_orders_secure(text,text)`
+- `submit_store_customer_feedback(text,text,text,integer,text,uuid)`
+- `submit_store_product_review(uuid,uuid,text,integer,text)`
+
+This confirms they are public-callable privileged RPC endpoints. It does not by itself prove a vulnerability; each function must validate caller proof and minimize returned data. Do not revoke guest-flow grants until an isolated compatibility test proves the replacement path.
