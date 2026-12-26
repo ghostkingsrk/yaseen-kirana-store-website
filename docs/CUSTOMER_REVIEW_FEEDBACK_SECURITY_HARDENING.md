@@ -170,3 +170,12 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Current website `main` `index.html` sends `p_customer_session_hash` and `p_guest_access_key` for both order review and order-linked feedback. This means the website caller contract now depends on the new SQL overloads; do not deploy the new caller/migration independently of the other.
 - Static review found PostgreSQL three-valued-logic edge cases: `p_rating NOT BETWEEN ...` and `p_feedback_type NOT IN (...)` do not reject NULL by themselves. The prepared migration now explicitly rejects NULL ratings in both RPCs and NULL feedback types, and CI asserts these guards.
 - Verification remains source/static only. No production migration, Edge deployment, customer/order data change, or real submission was performed. Production migration and end-to-end caller verification remain pending; no isolated test project will be created or used.
+
+
+## Guest and account proof contract review (2026-12-26)
+
+- Rechecked the current website guest-key generator: it creates 32 cryptographically random bytes and persists the 64-character lowercase hexadecimal value in `yaseen_customer_order_access_key_v1`.
+- The live `bind_customer_order_access` RPC hashes the exact supplied key with SHA-256. The prepared review/feedback migration hashes the lowercase key with SHA-256; these contracts match the current lowercase generator. The customer-account legacy-claim Edge Function independently accepts 64 hex characters and lowercases before passing to the claim RPC.
+- Rechecked the website account helper and Edge Function: both use Web Crypto SHA-256 and lowercase hex for session-token hashing, matching the prepared RPC's `store_customer_sessions.token_hash` lookup.
+- Added CI regression assertions for the 256-bit persisted guest-key generator, guest-key hash/format contract, and active account session proof. These are static source checks only.
+- Production catalog still exposes only the legacy identifier/mobile RPC signatures to `anon`; no proof-aware overloads are installed. No production change was made.
