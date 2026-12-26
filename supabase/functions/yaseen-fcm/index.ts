@@ -330,7 +330,7 @@ Deno.serve(async (req: Request) => {
       const eventKey = "khata-entry:" + entry.id;
       if (!await claimEvent(eventKey, "khata_entry", null)) return json({ ok: true, duplicate: true });
       try {
-        const rows = await getRows({ role: "customer", customer_mobile: mobile });
+        const rows = await getRows({ role: "customer", customer_mobile: mobile, activeCustomerSessionOnly: true });
         const isPayment = ["payment", "credit", "jama"].includes(String(entry.entry_type).toLowerCase());
         const label = isPayment ? "Jama" : "Udhar";
         const counts = await sendToRows(rows, "Yaseen Kirana Store · Khata Update",
@@ -358,7 +358,7 @@ Deno.serve(async (req: Request) => {
       const eventKey = "khata-receipt-deleted:" + entry.id + ":" + entry.receipt_deleted_at;
       if (!await claimEvent(eventKey, "khata_receipt_deleted", null)) return json({ ok: true, duplicate: true });
       try {
-        const rows = await getRows({ role: "customer", customer_mobile: mobile });
+        const rows = await getRows({ role: "customer", customer_mobile: mobile, activeCustomerSessionOnly: true });
         const counts = await sendToRows(rows, "Yaseen Kirana Store · Khata Receipt",
           "Shopkeeper ne aapki ₹" + Number(entry.amount).toFixed(2) + " wali Khata entry ki receipt photo delete ki hai. Aapka balance aur hisaab bilkul unchanged hai.",
           "/?open=khata&entry=" + entry.id);
