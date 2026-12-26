@@ -60,3 +60,25 @@ Read-only source inspection only. No production database changes, function deplo
 - Inspected `customer/src/main/java/in/yaseenkirana/customer/MainActivity.kt`, blob `971cda2f017e6826f9a823d0abc1c51e8cff3965` (281,521 characters).
 - No calls to `submit_store_product_review`, `submit_store_customer_feedback`, or `subscribe_store_restock_alert` were found in that file. Native has review display/UI references, but these three website RPC submission flows are not currently called from the inspected Customer APK source. This is limited to the inspected main source file; confirm repo-wide before finalizing a shared RPC contract.
 - RPC names present in the file (source inventory): none detected.
+
+## Live database function-definition check (read-only, 2026-12-26)
+
+The connected Supabase project was queried using catalog metadata and `pg_get_functiondef` only; no customer/order rows were queried or changed. Exact current signatures/behavior confirmed:
+
+- `submit_store_product_review(uuid,uuid,text,integer,text)`: validates rating and text length; matches completed order UUID + normalized mobile; confirms product is in order; upserts pending review. It does not verify account session or guest access-key hash.
+- `submit_store_customer_feedback(text,text,text,integer,text,uuid)`: validates name/mobile/type/rating/message; when order UUID is supplied, only checks order UUID + normalized mobile. No account session/access-key ownership proof.
+- `bind_customer_order_access(uuid,text,text)`: hashes supplied access key and binds it after order UUID + normalized mobile match; refuses a different existing hash. Binding requires key length 32+, but does not itself establish account identity.
+- `get_customer_store_orders_secure(text,text)`: guest order history requires matching normalized mobile and SHA-256 access-key hash; limit 30.
+- Account checkout validates active, unexpired, unrevoked session hash and sets `store_orders.customer_account_id`.
+- `service_store_customer_validate_session(text)` returns validated customer ID and mobile after active session/account checks; this is the trusted identity anchor for account-owned orders.
+- `service_store_customer_claim_legacy_orders(text,text)` requires validated session hash and access key, then claims matching guest orders for that account.
+
+The original review function is present in source migration `supabase/migrations/20261203031754_customer_reviews_and_restock_alerts.sql` (blob `46785c7c82369365ac0863131f2683c08029c2b8`). A direct fetch for likely newer account migration files returned 404 on the repository main branch, while the production database lists those migrations as applied. Before code changes, reconcile exact migration file paths/source history to avoid creating duplicate or out-of-order migration files.
+
+## Revised implementation approach
+
+- For account-owned orders, pass a customer session token through the trusted Edge Function/session validator and compare the returned customer ID to the order's `customer_account_id` inside the RPC; never accept a raw client-supplied customer ID as proof.
+- For guest orders, require the 64-hex access key and compare its SHA-256 hash to `store_customer_order_access.access_key_hash`; ensure the order is not already owned by a different account.
+- Avoid sending the raw access key into SQL logs or error messages. Prefer the existing customer-account Edge Function as a validation boundary for session tokens; the SQL function should receive only a hash or an authenticated proof contract.
+- Keep the review and feedback RPCs' current validation/moderation/uniqueness behavior, and add proof checks before writes.
+- Test all success/failure cases against isolated fixtures before production rollout. Production remains unchanged.
