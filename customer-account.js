@@ -82,6 +82,7 @@ function caSave(data) {
   caProfile = { id: data.customer_id, name: data.customer_name || "", mobile: data.customer_mobile || "" };
   localStorage.setItem(CA_PROFILE, JSON.stringify(caProfile));
   caFillProfile();
+  window.yaseenFcmSyncAccount?.().catch(error => console.warn("Order notification session link will retry:", error.message));
 }
 function caEnsureUi() {
   if (document.getElementById("caOverlay")) return;
@@ -182,13 +183,18 @@ async function caValidateSession() {
   } catch (e) {
     if (/expire|revoke|invalid|active nahi/i.test(e.message || "")) {
       localStorage.removeItem(CA_SESSION); localStorage.removeItem(CA_PROFILE); caProfile = null; caFillProfile();
+      window.yaseenFcmSyncAccount?.().catch(error => console.warn("Anonymous campaign token refresh will retry:", error.message));
     } else console.warn("Customer session check temporarily unavailable:", e.message);
   }
 }
 window.yaseenCustomerAccount = {
   getSessionToken: caToken, getProfile: () => caProfile, hashSession: caHash, call: caCall,
   openLogin: reason => caOpen("login", reason || "none"),
-  logout: async () => { if (caToken()) await caCall("logout"); localStorage.removeItem(CA_SESSION); localStorage.removeItem(CA_PROFILE); caProfile = null; }
+  logout: async () => {
+    if (caToken()) await caCall("logout");
+    localStorage.removeItem(CA_SESSION); localStorage.removeItem(CA_PROFILE); caProfile = null;
+    await window.yaseenFcmSyncAccount?.();
+  }
 };
 caEnsureUi();
 try { caProfile = JSON.parse(localStorage.getItem(CA_PROFILE) || "null"); } catch { caProfile = null; }
