@@ -105,6 +105,77 @@ jobs:
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
           if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
           if ((reviewOwnership.match(/p_rating is null or p_rating not between 1 and 5/g) || []).length !== 2) throw new Error('Both ownership RPCs must reject null ratings explicitly.');
+          if (!customer.includes('const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);') || !customer.includes("localStorage.setItem('yaseen_customer_order_access_key_v1',customerOrderAccessKey)")) throw new Error('Guest order access key must remain a persisted 256-bit random value.');
+          if (!reviewOwnership.includes("coalesce(p_guest_access_key,'') !~ '^[0-9a-fA-F]{64}
+          if (!reviewOwnership.includes("p_feedback_type is null or p_feedback_type not in ('service','delivery','product','suggestion','other')")) throw new Error('Feedback RPC must reject a null feedback type explicitly.');
+          if (reviewOwnership.includes('grant execute on function public.submit_store_product_review(uuid,uuid,text,integer,text) to anon')) throw new Error('Legacy identifier-only review RPC must not be granted to anon.');
+          if (reviewOwnership.includes('grant execute on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid) to anon')) throw new Error('Legacy identifier-only feedback RPC must not be granted to anon.');
+          if (bill.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Bill page must not use phone-only order lookup.');
+          if (customer.includes("body:{action:'list-customer',mobile}")) throw new Error('Customer notifications must use device-bound order access.');
+          if (customer.includes("body:{action:'customer-list',mobile,order_number:order.order_number}")) throw new Error('Customer complaint history must use device-bound order access.');
+          if (customer.includes("supabase.rpc('customer_cancel_store_order',")) throw new Error('Phone-only order cancellation must not be used by the customer website.');
+          const missing = checks.filter(([, source, needle]) => !source.includes(needle)).map(([name]) => name);
+          if (missing.length) {
+            console.error('Missing required feature controls:', missing.join(', '));
+            process.exit(1);
+          }
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
+          NODE
+      - name: Parse all storefront and admin inline scripts
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import { spawnSync } from 'node:child_process';
+
+          let checked = 0;
+          for (const htmlPath of ['index.html', 'admin/index.html', 'bill.html']) {
+            const html = fs.readFileSync(htmlPath, 'utf8');
+            // Walk real HTML script elements in document order. A regex over the whole
+          // document incorrectly treats "<script>" inside JavaScript strings/templates
+          // (for example, generated invoice HTML) as a new HTML script element.
+          const scripts = [];
+          const lowerHtml = html.toLowerCase();
+          let cursor = 0;
+          while (true) {
+            const start = lowerHtml.indexOf('<script', cursor);
+            if (start === -1) break;
+            const tagEnd = lowerHtml.indexOf('>', start);
+            if (tagEnd === -1) throw new Error('Unclosed <script> tag in ' + htmlPath);
+            const close = lowerHtml.indexOf('</script>', tagEnd + 1);
+            if (close === -1) throw new Error('Missing </script> tag in ' + htmlPath);
+            scripts.push({ attrs: html.slice(start + 7, tagEnd), body: html.slice(tagEnd + 1, close) });
+            cursor = close + '</script>'.length;
+          }
+          for (let i = 0; i < scripts.length; i++) {
+            const body = scripts[i].body;
+            if (!body.trim()) continue;
+            const file = path.join(os.tmpdir(), htmlPath.replace(/[^a-z0-9]/gi, '-') + '-inline-' + i + '.mjs');
+            fs.writeFileSync(file, body);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write('Syntax error in ' + htmlPath + ' inline script #' + (i + 1) + '\n');
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(1);
+            }
+            checked++;
+          }
+          }
+          const localModules = ['theme.js', 'upi-qr-share.js', 'counter-pos.js', 'counter-packing.js', 'cashbook.js', 'fcm-client.js', 'firebase-messaging-sw.js', 'customer-khata.js', 'customer-account.js', 'admin-khata.js', 'supplier-bill-scan.js'];
+          for (const file of localModules) {
+            if (!fs.existsSync(file)) continue;
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write('Syntax error in ' + file + '\n');
+              process.stderr.write(result.stderr || result.stdout);
+              process.exit(1);
+            }
+          }
+          console.log('Parsed ' + checked + ' storefront/admin inline scripts and checked local JavaScript modules.');
+          NODE
+") || !reviewOwnership.includes("encode(extensions.digest(lower(p_guest_access_key),'sha256'),'hex')")) throw new Error('Guest ownership proof must match the 256-bit lowercase-hex key contract.');
+          if (!reviewOwnership.includes('s.token_hash=v_session_hash') || !reviewOwnership.includes('s.expires_at>now()')) throw new Error('Account review/feedback must verify the hashed active session.');
           if (!reviewOwnership.includes("p_feedback_type is null or p_feedback_type not in ('service','delivery','product','suggestion','other')")) throw new Error('Feedback RPC must reject a null feedback type explicitly.');
           if (reviewOwnership.includes('grant execute on function public.submit_store_product_review(uuid,uuid,text,integer,text) to anon')) throw new Error('Legacy identifier-only review RPC must not be granted to anon.');
           if (reviewOwnership.includes('grant execute on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid) to anon')) throw new Error('Legacy identifier-only feedback RPC must not be granted to anon.');
