@@ -28,3 +28,5 @@ jobs:
           deno check supabase/functions/store-complaints/index.ts
           deno check supabase/functions/supplier-bill-name/index.ts
           deno check supabase/functions/customer-account/index.ts
+          deno check supabase/functions/customer-khata/index.ts
+          deno check supabase/functions/store-photo-search-v2/index.ts
