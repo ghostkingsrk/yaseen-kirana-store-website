@@ -143,3 +143,12 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Confirmed live `store_product_reviews_order_id_product_id_key` unique index exists, matching the migration's `ON CONFLICT(order_id,product_id)` target.
 - The migration source was reviewed against the live original function definitions. Existing rating/text/name/mobile/type checks, completed-order and product-membership checks, pending-review upsert behavior, and feedback return shape are retained.
 - No production migration, Edge deployment, customer/order data mutation, or real submission was performed. No isolated test database was available; SQL runtime and end-to-end tests remain a release blocker.
+
+
+## Guest-key casing and test-environment check (2026-12-26)
+
+- Read the live `bind_customer_order_access(uuid,text,text)` definition: it stores SHA-256 of the supplied access key exactly as received (case-sensitive).
+- Inspected the current website generator in `index.html`: `ensureCustomerOrderAccessKey()` creates 32 random bytes and serializes each byte as two lowercase hexadecimal characters. The same persisted key is passed to the binder and the new review/feedback RPCs. Therefore the normal website-generated guest key matches the migration's lowercase-before-hash contract; no caller change is indicated by this casing check.
+- The production session validator also confirms 64-character lowercase SHA-256 hex and checks active, unrevoked, unexpired sessions, consistent with the new RPC contract.
+- Supabase project listing shows a separate project named `Yaseen Store Test`, but its status is `INACTIVE`. It was not started or modified. The active production project was queried read-only only.
+- Remaining release blocker: restore/use an isolated test database and run SQL migration + account/guest positive/negative tests there before any production apply. No migration, deployment, or customer/order data change was made in this pass.
