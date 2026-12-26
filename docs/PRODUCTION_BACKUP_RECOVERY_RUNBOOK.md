@@ -142,3 +142,20 @@ A new hosted Supabase project can incur charges. Do not create one or run a prod
 - [Supabase Storage: Download Objects](https://supabase.com/docs/guides/storage/management/download-objects)
 - [Supabase Storage CLI](https://supabase.com/docs/reference/cli/supabase-storage)
 - [Supabase Auth leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+
+## 9. Khata receipt expiry — read-only operational check (2026-12-26)
+
+A read-only production inspection confirmed the current retention workflow:
+
+- Active Supabase Cron job `jobid=2` is scheduled every 15 minutes (`*/15 * * * *`). It POSTs to the `customer-khata` Edge Function with action `cleanup-expired-receipts` and a private token sourced from Vault. Do not copy or expose that token.
+- The Edge Function checks the token through `verify_khata_receipt_cleanup_token`, selects up to 100 ledger entries with a non-null receipt path and expiry at/before current time, removes the Storage object, then clears only receipt path/upload/expiry metadata. The ledger entry and balance columns are not deleted or modified by this cleanup branch.
+- Admin manual deletion separately records `receipt_deleted_at` and `receipt_deleted_by`; automatic expiry currently clears receipt metadata without writing those manual-deletion audit columns.
+- Cron run history showed the latest 12 executions successful on the inspection date. The Edge Function logs also showed successful HTTP 200 responses at the sampled scheduled times. This confirms the scheduled invocation is functioning, but does not prove an expired object was physically deleted during those runs.
+- A metadata-only aggregate showed 0 expired receipts awaiting cleanup, 1 unexpired receipt, 0 receipt paths missing expiry, and 0 stale expiry metadata at the time checked. No receipt path, customer identity, file contents, or individual ledger details were retrieved for this aggregate.
+
+### Verification limits and follow-up
+
+- No test receipt was uploaded, deleted, or altered; no customer data was used for a destructive test.
+- To fully verify object deletion, use an isolated test receipt in a safe non-production environment or a dedicated operator-approved test account/file. Do not create a fake financial ledger entry in production just to test the cleanup.
+- If an audit trail for automatic expiry is later required, add a distinct expiry marker/event with a migration after checking privacy, storage retry behavior, and the existing manual-delete semantics. Current requirement remains: remove only receipt photo/object and its receipt metadata after 30 days; preserve ledger, customer, amount, balance, and transaction history.
