@@ -123,3 +123,12 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - The new migration has NOT been applied to production; Edge Function not deployed; no customer/order submissions or data changes performed.
 - No isolated Supabase database/test project was available in this task, so SQL execution and end-to-end account/guest tests remain pending. Do not claim build/CI/device verification yet.
 - Required pre-deploy tests: correct account owner succeeds; different/expired/revoked session fails; account order without session fails; guest correct access key succeeds; missing/wrong guest key fails; mobile mismatch fails; incomplete order review fails; unrelated product review fails; order-linked feedback ownership enforced; general feedback without order still succeeds; legacy orders remain readable/claimable; old RPC signature denied; Admin review moderation and FCM feedback notification unchanged.
+
+
+## Follow-up verification and token minimization (2026-12-26)
+
+- Read-only live catalog inspection confirmed the migration's referenced columns and types exist: `store_orders.customer_account_id`, `store_customer_sessions.token_hash/customer_id/expires_at/revoked_at`, `store_customer_accounts.status`, `store_customer_order_access.order_id/customer_mobile/access_key_hash`, `store_order_items.order_id/product_id`, and the review/feedback insert columns.
+- The live original feedback RPC confirmed the accepted feedback types are exactly `service`, `delivery`, `product`, `suggestion`, `other`; the new function retains this list. Original review RPC confirmed the completed-order, product-membership, rating/text and pending-upsert behavior copied into the overload.
+- The account session table stores a 64-character SHA-256 token hash. To avoid sending the raw session token to the review/feedback RPC request body, the source was tightened: website now calls its existing `hashSession()` helper and sends `p_customer_session_hash`; SQL validates 64 lowercase hex characters and compares it to the active session hash. Raw token is no longer passed to these RPCs.
+- Follow-up commits on `main`: migration token-minimization `94b2072bc5c72e0d3d618da98b0f894ca0fc8415`; website caller `0657470ef56f6be193f81c2eb1807bc292c782dc`.
+- These were catalog/source checks only. No SQL execution of the new overloads, isolated fixture tests, CI run, production migration, Edge deployment, or real customer submission has occurred. Production remains unchanged.
