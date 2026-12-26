@@ -14,7 +14,6 @@ as $$
 declare
   v_mobile text := regexp_replace(coalesce(p_mobile,''),'[^0-9]','','g');
   v_key_hash text;
-  v_existing text;
   v_order_customer_id uuid;
   v_session_customer_id uuid;
 begin
@@ -45,16 +44,13 @@ begin
   end if;
 
   v_key_hash:=encode(extensions.digest(p_access_key,'sha256'),'hex');
-  select a.access_key_hash into v_existing
-  from public.store_customer_order_access a
-  where a.order_id=p_order_id;
-  if v_existing is not null and v_existing<>v_key_hash then
-    raise exception 'Order access is already bound to another device.';
-  end if;
-
+  -- The verified account owner may rotate this order's single device key if a
+  -- legacy/unauthorized binding was created before this ownership check existed.
   insert into public.store_customer_order_access(order_id,customer_mobile,access_key_hash)
   values(p_order_id,v_mobile,v_key_hash)
-  on conflict(order_id) do nothing;
+  on conflict(order_id) do update
+    set customer_mobile=excluded.customer_mobile,
+        access_key_hash=excluded.access_key_hash;
 
   return jsonb_build_object('ok',true);
 end;
