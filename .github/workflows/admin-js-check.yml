@@ -106,7 +106,7 @@ jobs:
           if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
           if ((reviewOwnership.match(/p_rating is null or p_rating not between 1 and 5/g) || []).length !== 2) throw new Error('Both ownership RPCs must reject null ratings explicitly.');
           if (!customer.includes('const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);') || !customer.includes("localStorage.setItem('yaseen_customer_order_access_key_v1',customerOrderAccessKey)")) throw new Error('Guest order access key must remain a persisted 256-bit random value.');
-          if (!reviewOwnership.includes("coalesce(p_guest_access_key,'') !~ '^[0-9a-fA-F]{64}
+          if (!reviewOwnership.includes("v_guest_key_hash:=encode(extensions.digest(lower(p_guest_access_key),'sha256'),'hex')")) throw new Error('Guest key must be SHA-256 hashed before owner lookup.');
           if (!reviewOwnership.includes("p_feedback_type is null or p_feedback_type not in ('service','delivery','product','suggestion','other')")) throw new Error('Feedback RPC must reject a null feedback type explicitly.');
           if (reviewOwnership.includes('grant execute on function public.submit_store_product_review(uuid,uuid,text,integer,text) to anon')) throw new Error('Legacy identifier-only review RPC must not be granted to anon.');
           if (reviewOwnership.includes('grant execute on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid) to anon')) throw new Error('Legacy identifier-only feedback RPC must not be granted to anon.');
