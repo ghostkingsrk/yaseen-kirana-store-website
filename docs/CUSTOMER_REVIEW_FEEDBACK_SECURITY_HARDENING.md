@@ -213,3 +213,28 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 ### Current gate
 
 Production migration remains blocked until a trustworthy deployment-side check confirms that the live Worker serves the proof-aware caller code. Repository main source correctness and successful static CI are not substitutes for that deployment confirmation.
+
+## Additional cross-client audit — order access binding (2026-12-26)
+
+A read-only review of all ten currently anon-executable SECURITY DEFINER functions identified a separate ownership weakness in the legacy `bind_customer_order_access(uuid,text,text)` contract:
+
+- It accepted an order UUID, matching mobile number, and caller-chosen access key, but did not require an authenticated customer-account session or verify `store_orders.customer_account_id`.
+- The website account-checkout path and native customer app both called this legacy RPC after creating an order. The same public contract could also attach a device key to an unbound historical order when the caller knew its order ID and mobile number.
+- This undermines the intended “same high-entropy key already bound” protection in `service_store_customer_claim_legacy_orders`, because the public binder could create that binding using only order ID + mobile.
+- Existing access-key rows are not changed by this finding. No order/customer data was read or modified.
+
+### Forward-only source remediation prepared
+
+- Added `20261226150000_harden_customer_order_access_binding.sql`. Its new four-argument RPC requires a valid 64-hex SHA-256 customer-session hash, active/unexpired session, active account, matching account-owned order, and matching mobile before binding the caller's 64-hex device key. It revokes the old three-argument binder.
+- Website `index.html` now sends the session hash during account checkout and no longer attempts to claim unbound orders in the unauthenticated legacy My Orders path. Existing already-bound guest access remains readable.
+- Native `StoreApi.kt` and customer `MainActivity.kt` now send the account session hash for order binding, product reviews, and order-linked feedback. General feedback sends no order proof because it is not linked to an order.
+- Native source changes are on `main`; the Android release workflow was triggered and must be checked for a completed result before considering the APK source build verified.
+
+### Cutover gates (not yet applied to production)
+
+1. Verify the deployed Cloudflare Worker serves the updated website source.
+2. Verify the native Android release workflow/build and decide rollout of the updated APK; older installed APKs still call the old three-argument binder and identifier-only review/feedback RPCs.
+3. Review backward compatibility for older installed clients, especially their review/feedback and notification/complaint access flows.
+4. Only then apply the proof-aware review/feedback and order-access migrations in the intended order and verify live signatures/grants.
+
+The new migration is source-only at this point. No production DDL, function grants, RLS policies, Edge Function deployments, Worker deployments, or customer/order data were changed.
