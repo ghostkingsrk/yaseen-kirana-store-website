@@ -1,0 +1,141 @@
+# Production Backup & Recovery Runbook
+
+**Project:** Yaseen Kirana Store  
+**Supabase project ref:** `ijlakzfwilussjrrkpfr`  
+**Status:** Operational runbook; no backup or restore was executed by this change.  
+**Safety:** Production data exports contain customer information and authentication material. Never commit backup files, connection strings, API keys, access tokens, or Storage credentials to Git.
+
+## 1. Current production snapshot (read-only audit, 2026-12-26)
+
+- Supabase organization plan: Free. Supabase documents scheduled daily database backups for Pro, Team, and Enterprise; Free projects should regularly export their data and keep off-site copies.
+- Storage inventory: 4 buckets, 22 objects, approximately 54.4 MB total:
+  - `product-images`: public, 16 objects, approximately 34.3 MB.
+  - `supplier-bills`: private, 5 objects, approximately 15.6 MB.
+  - `khata-receipts`: private, 1 object, approximately 4.1 MB.
+  - `store-complaint-photos`: private, 0 objects.
+- A database dump does **not** include the actual Storage file bytes. It only contains Storage metadata. Storage objects must be exported separately.
+- One active database cron job was found: `khata-receipt-expiry`, every 15 minutes. It has recent successful executions. Cron job definitions, Vault secrets, Edge Function deployments, and Auth/provider configuration need separate recovery notes; do not assume a database dump recreates them.
+
+This inventory is a point-in-time snapshot, not a permanent expected object count.
+
+## 2. Recommended backup policy
+
+Until an off-site automation destination is deliberately configured:
+
+1. Take a full manual backup at least weekly.
+2. Take an additional backup immediately before any production migration, security-policy change, or major release that changes backend data structures.
+3. Export all four Storage buckets in the same backup window.
+4. Keep at least two encrypted copies in separate locations (for example, an encrypted local drive and a separate encrypted cloud folder).
+5. Keep a dated backup manifest containing the backup time, project ref, CLI version, file names, file sizes, and SHA-256 checksums. Do not put credentials or customer data in the manifest.
+6. Do not treat a successful export as a proven backup until a restore has been tested in an isolated local or non-production environment.
+
+## 3. Database export (operator-run)
+
+### Prerequisites
+
+- A trusted computer with Docker and the current Supabase CLI installed.
+- A database connection string copied from the Supabase Dashboard **Connect** panel.
+- A private backup directory on encrypted storage.
+- Sufficient free disk space.
+
+Do not paste the connection string into Git, chat, shell scripts committed to the repository, or screenshots. Do not use a service-role key as a substitute for the database password.
+
+### Export
+
+Run from a private working directory, not inside the Git repository. Use the official Supabase CLI dump flow:
+
+```sh
+umask 077
+mkdir -p "$HOME/yaseen-secure-backups/$(date -u +%Y-%m-%dT%H%M%SZ)"
+cd "$HOME/yaseen-secure-backups/$(ls -1t | head -n 1)"
+read -rsp "Supabase database connection string: " SUPABASE_DB_URL
+echo
+supabase --version
+supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only \
+  -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
+unset SUPABASE_DB_URL
+```
+
+Keep the resulting files private and encrypt them before copying them to off-site storage. The data dump contains sensitive authentication data such as password hashes, MFA factor secrets, and active refresh tokens.
+
+The Supabase CLI uses a Postgres image through Docker for its dump operation. If Docker is unavailable (for example, in a restricted Android/Termux environment), run this procedure on a trusted computer or use an approved secure export workflow; do not attempt to work around it by exposing database credentials.
+
+## 4. Storage object export
+
+Export the bytes from every bucket separately:
+
+- `product-images`
+- `supplier-bills`
+- `khata-receipts`
+- `store-complaint-photos`
+
+Supported operator choices:
+
+- Use Supabase Dashboard **Storage → Files** to download objects, ensuring nested folders and every page of results are included; or
+- Configure an S3-compatible client such as rclone/Cyberduck from **Storage → Configuration → S3**, then download each bucket to the private backup directory.
+
+The three private buckets must remain private in the backup destination. Do not make them public to simplify exporting. Do not create or share S3 credentials in this repository. Verify the downloaded file count and total bytes against a fresh Storage inventory query before declaring the export complete.
+
+## 5. Configuration and service inventory
+
+Record/export these separately because a database dump alone is not a complete project recovery:
+
+- Current Edge Function source and deployment names/versions.
+- Auth settings, enabled providers, redirect URLs, email/phone settings, and leaked-password protection state.
+- Storage bucket settings, file size/MIME restrictions, and Storage policies.
+- Cron job names, schedules, active flags, and reviewed command definitions.
+- Vault secret *names/purpose only*. Never put secret values in the manifest or Git.
+- Project URL, enabled extensions, custom domains/DNS, webhooks, and required external service configuration.
+- Website and Android repository SHAs corresponding to the backup.
+
+The current `khata-receipt-expiry` cron job calls the `customer-khata` Edge Function with a private cleanup token. Preserve the job/function relationship and recreate the secret securely during a disaster-recovery exercise; do not copy its value into a backup manifest.
+
+## 6. Backup verification checklist
+
+A backup is **verified** only when all applicable checks pass:
+
+- [ ] Database roles, schema, and data exports exist and are non-empty.
+- [ ] Files are encrypted and stored outside the repository.
+- [ ] Every Storage bucket has been exported, including private buckets.
+- [ ] Storage file counts and byte totals match a fresh inventory snapshot.
+- [ ] SHA-256 checksums have been recorded for each backup file.
+- [ ] Edge Function, Auth, Storage, cron, and Vault configuration inventory is complete.
+- [ ] A restore has been tested in an isolated environment.
+- [ ] Restored table/schema counts, RLS policies, function grants, Storage metadata, and representative non-sensitive test flows have been checked.
+- [ ] Backup retention and deletion dates are recorded.
+
+## 7. Restore safety
+
+**Never restore an old backup directly over the live production project as a test.** A restore replaces current database state and can discard orders, payments, Khata entries, customer registrations, and stock changes created after the backup.
+
+Preferred sequence:
+
+1. Restore into a local isolated Supabase stack or a separately approved non-production project.
+2. Verify the PostgreSQL version and required extensions.
+3. Restore database files using the current official Supabase restore guide.
+4. Recreate required Auth/Storage policies and triggers, cron jobs, Vault secrets, Edge Functions, and external configuration as appropriate.
+5. Restore Storage object bytes separately and verify private/public bucket behavior.
+6. Run schema/RLS/RPC checks and non-production customer/admin smoke tests.
+7. Record the restore result and any missing configuration.
+8. Only plan a production recovery after an incident-specific review and explicit approval.
+
+A new hosted Supabase project can incur charges. Do not create one or run a production restore without the owner's approval of the destination and any quoted cost.
+
+## 8. Current gaps and next actions
+
+- [ ] Perform the first operator-run encrypted database export.
+- [ ] Export all Storage buckets and compare inventory.
+- [ ] Create a non-secret configuration inventory for Auth, Storage, cron, Edge Functions, and Vault.
+- [ ] Test a local isolated restore. Confirm Docker/CLI availability first.
+- [ ] Decide whether a trusted off-site destination and automation should be configured. Do not schedule a job until its credentials, encryption, retention, and failure alerts are designed.
+- [ ] Review leaked-password protection and the public-callable customer RPCs separately; do not change permissions as part of backup setup.
+
+## Official references
+
+- [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups)
+- [Supabase backup and restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Supabase Storage: Download Objects](https://supabase.com/docs/guides/storage/management/download-objects)
+- [Supabase Storage CLI](https://supabase.com/docs/reference/cli/supabase-storage)
+- [Supabase Auth leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
