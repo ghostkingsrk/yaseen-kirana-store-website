@@ -161,3 +161,12 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Auth advisor reports leaked-password protection disabled. This is an account-level setting and was not changed.
 - Performance advisor reports 13 foreign keys without covering indexes and 39 currently unused indexes. No index was added or removed: usage counters may be immature and schema changes need workload/constraint review first.
 - All advisor checks were read-only. No production settings, grants, policies, indexes, functions, or data were changed.
+
+
+## Main-only continuation update (2026-12-26)
+
+- User explicitly confirmed that all project work must remain on the existing MAIN production project; do not create, start, or use a separate test project/environment. The previously noted inactive `Yaseen Store Test` project remains untouched.
+- Read-only verification against active production confirms the new proof-aware RPC overloads are not yet present. Only the legacy identifier/mobile signatures currently exist, and both remain executable by `anon` and `authenticated`. The ownership migration has not been applied; this is still an open production risk, not a completed fix.
+- Current website `main` `index.html` sends `p_customer_session_hash` and `p_guest_access_key` for both order review and order-linked feedback. This means the website caller contract now depends on the new SQL overloads; do not deploy the new caller/migration independently of the other.
+- Static review found PostgreSQL three-valued-logic edge cases: `p_rating NOT BETWEEN ...` and `p_feedback_type NOT IN (...)` do not reject NULL by themselves. The prepared migration now explicitly rejects NULL ratings in both RPCs and NULL feedback types, and CI asserts these guards.
+- Verification remains source/static only. No production migration, Edge deployment, customer/order data change, or real submission was performed. Production migration and end-to-end caller verification remain pending; no isolated test project will be created or used.
