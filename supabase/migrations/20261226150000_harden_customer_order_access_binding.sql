@@ -38,7 +38,8 @@ begin
   where s.token_hash=p_customer_session_hash
     and s.revoked_at is null
     and s.expires_at>now()
-    and a.status='active';
+    and a.status='active'
+  for update of s;
   if not found or v_session_customer_id<>v_order_customer_id then
     raise exception 'Customer session is not the order owner.';
   end if;
