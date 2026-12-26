@@ -8,7 +8,7 @@
 ## 1. Current production snapshot (read-only audit, 2026-12-26)
 
 - Supabase organization plan: Free. Supabase documents scheduled daily database backups for Pro, Team, and Enterprise; Free projects should regularly export their data and keep off-site copies.
-- Storage inventory: 4 buckets, 22 objects, approximately 54.4 MB total:
+- Storage inventory: 4 buckets, 22 objects, approximately 53.9 MB total:
   - `product-images`: public, 16 objects, approximately 34.3 MB.
   - `supplier-bills`: private, 5 objects, approximately 15.6 MB.
   - `khata-receipts`: private, 1 object, approximately 4.1 MB.
