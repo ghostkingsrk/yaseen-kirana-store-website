@@ -177,7 +177,7 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Rechecked the current website guest-key generator: it creates 32 cryptographically random bytes and persists the 64-character lowercase hexadecimal value in `yaseen_customer_order_access_key_v1`.
 - The live `bind_customer_order_access` RPC hashes the exact supplied key with SHA-256. The prepared review/feedback migration hashes the lowercase key with SHA-256; these contracts match the current lowercase generator. The customer-account legacy-claim Edge Function independently accepts 64 hex characters and lowercases before passing to the claim RPC.
 - Rechecked the website account helper and Edge Function: both use Web Crypto SHA-256 and lowercase hex for session-token hashing, matching the prepared RPC's `store_customer_sessions.token_hash` lookup.
-- Guest-key generator, binder hash, and account-session hashing were manually cross-checked against the live source and prepared SQL. An attempted extra CI assertion caused workflow runs 469–472 to fail before any job was exposed; those extra assertions were removed by restoring the last known-good workflow version. The earlier Build 468 remains the latest successful CI run.
+- Guest-key generator, binder hash, and account-session hashing were manually cross-checked against the live source and prepared SQL. An attempted extra CI assertion caused workflow runs 469–472 to fail before any job was exposed; those extra assertions were removed by restoring the last known-good workflow version. Build 473 (workflow run 51920322928) is the latest confirmed successful workflow: its syntax-check job passed the required storefront/admin feature checks and parsed all inline scripts. Build 468 also passed earlier; Builds 469–472 were failed attempts from the temporary extra assertions. Build 473 validates the restored workflow and checked source snapshot, but does not execute the SQL migration or prove production deployment.
 - Production catalog still exposes only the legacy identifier/mobile RPC signatures to `anon`; no proof-aware overloads are installed. No production change was made.
 
 
@@ -199,3 +199,17 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - Applying the migration before the live Worker is confirmed updated would revoke the old RPC contracts while stale browser code may still call them. This can interrupt customer review/feedback submissions.
 - Do not apply the production migration until the live Worker is independently confirmed to send `p_customer_session_hash` and `p_guest_access_key` for both RPCs. Then apply the migration as a forward-only schema change, immediately verify both new signatures/grants and legacy revocation, and run a controlled non-customer-data smoke check. Never restore public EXECUTE on the identifier-only legacy functions as a rollback.
 - No production DDL, privilege, policy, Edge Function, customer, order, review, or feedback changes were made during this readiness review.
+
+
+## Follow-up verification (2026-12-26)
+
+- Re-read the current main versions of index.html, customer-account.js, and supabase/functions/customer-account/index.ts. Both review and feedback callers still send p_customer_session_hash and p_guest_access_key; the account helper and Edge Function both use Web Crypto SHA-256 and lowercase hexadecimal output for session-token hashing.
+- Confirmed the guest key generator uses 32 cryptographically random bytes encoded as 64 lowercase hexadecimal characters. This matches the migration's input format. The guest-key binder and the SQL hash comparison were previously cross-checked; no production rows were read or changed.
+- Rechecked the live production RPC catalog read-only: only the legacy identifier/mobile signatures are installed, and both remain executable by anon and authenticated. The new proof-aware overloads remain unapplied.
+- Rechecked Build 473 job details: syntax-check completed successfully, including storefront/admin inline-script parsing. The documentation-only commit 20c2c5380da2dbff263f4793d4743b5307644659 has no associated push workflow run.
+- Attempted to inspect the public Worker URL using the available web access; it returned an internal access error. A direct network probe from the execution environment also failed at DNS resolution. Therefore the deployed Worker version remains unverified. No Cloudflare deployment tool or deployment workflow was found in the connected repository/tooling checks.
+- No repository source code was changed in this follow-up. No migration, production DDL, grants, Edge Function deployment, Worker deployment, or customer/order/review/feedback data changes were performed.
+
+### Current gate
+
+Production migration remains blocked until a trustworthy deployment-side check confirms that the live Worker serves the proof-aware caller code. Repository main source correctness and successful static CI are not substitutes for that deployment confirmation.
