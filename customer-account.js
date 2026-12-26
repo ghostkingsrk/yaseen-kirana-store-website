@@ -196,7 +196,42 @@ window.yaseenCustomerAccount = {
     await window.yaseenFcmSyncAccount?.();
   }
 };
+function caEnsureDashboard() {
+  if (document.getElementById("caDashboardShortcut")) return;
+  const style = document.createElement("style");
+  style.id = "caDashboardStyle";
+  style.textContent = "#caDashboardShortcut{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 15px;border:1px solid #dce7dc;border-radius:15px;background:linear-gradient(110deg,#f1f7f0,#fff);color:#173d32;box-shadow:0 3px 12px #173d3210;cursor:pointer;margin:10px 0}#caDashboardShortcut .caDashIcon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#173d32;color:#fff;font-size:21px}#caDashboardShortcut .caDashCopy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}#caDashboardShortcut strong{font-size:14px;font-weight:800}#caDashboardShortcut small{font-size:11px;line-height:1.4;color:#68776b}#caDashboardOverlay{position:fixed;inset:0;z-index:10040;display:none;align-items:flex-end;justify-content:center;padding:12px;background:rgba(8,24,18,.58);backdrop-filter:blur(9px)}#caDashboardOverlay.open{display:flex}#caDashboardCard{width:min(100%,560px);max-height:88vh;overflow:auto;border:1px solid #fff;border-radius:22px;padding:20px;background:linear-gradient(145deg,#fff,#f4f3ed);box-shadow:0 24px 80px #0005;color:#183b30}#caDashboardCard .caDashAction{width:100%;min-height:48px;margin:7px 0;border:1px solid #d9e3d7;border-radius:12px;padding:12px;background:#fff;color:#24513b;font-weight:750;text-align:left}#caDashboardCard .caDashClose{float:right;border:0;border-radius:50%;width:34px;height:34px;font-size:20px}";
+  document.head.appendChild(style);
+  const shortcut=document.createElement("button");
+  shortcut.id="caDashboardShortcut";shortcut.type="button";
+  shortcut.innerHTML='<span class="caDashIcon" aria-hidden="true">👤</span><span class="caDashCopy"><strong>My Account</strong><small>Profile, My Orders, Khata aur support ek jagah</small></span><span aria-hidden="true" style="font-size:27px">›</span>';
+  const orders=document.querySelector(".orders-shortcut-wrap");
+  if(orders)orders.after(shortcut);
+  const overlay=document.createElement("div");overlay.id="caDashboardOverlay";
+  overlay.innerHTML='<section id="caDashboardCard" role="dialog" aria-modal="true"><button class="caDashClose" id="caDashboardClose" type="button" aria-label="Close">×</button><small style="letter-spacing:1.5px;color:#9a7740;font-weight:800">YASEEN KIRANA STORE</small><div id="caDashboardBody"></div></section>';
+  document.body.appendChild(overlay);
+  const close=()=>overlay.classList.remove("open");
+  document.getElementById("caDashboardClose").onclick=close;
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+  const render=()=>{
+    const body=document.getElementById("caDashboardBody");
+    const profile=caProfile;
+    body.innerHTML='<h2 style="margin:10px 0 5px;font-size:24px">My Account</h2><p style="font-size:13px;line-height:1.5;color:#68756e">'+(profile?'Namaste, '+String(profile.name||"Customer").replace(/[&<>]/g,"")+' · +91 '+String(profile.mobile||"").replace(/[&<>]/g,""):'Shopping account login karein. Guest shopping ke liye account optional hai.')+'</p>'+
+      '<button class="caDashAction" id="caDashOrders">📦 My Orders <small style="display:block;color:#68776b;font-weight:400">Order status, history aur revised bills</small></button>'+
+      '<button class="caDashAction" id="caDashKhata">📒 My Khata <small style="display:block;color:#68776b;font-weight:400">Balance, requests aur transaction history</small></button>'+
+      '<button class="caDashAction" id="caDashFeedback">⭐ Notifications & Feedback</button>'+
+      (profile?'<button class="caDashAction" id="caDashLogout">↪ Logout</button>':'<button class="caDashAction" id="caDashLogin">🔐 Login / Create Account</button>')+
+      '<a class="caDashAction" style="display:block;text-decoration:none;box-sizing:border-box" href="https://wa.me/917742586706?text=Namaste%20Yaseen%20Kirana%20Store%2C%20mujhe%20support%20chahiye." target="_blank" rel="noopener">💬 WhatsApp Support</a>';
+    document.getElementById("caDashOrders").onclick=()=>{close();window.openMyOrders?.();};
+    document.getElementById("caDashKhata").onclick=()=>{close();document.getElementById("openKhataBtn")?.click();};
+    document.getElementById("caDashFeedback").onclick=()=>{close();document.getElementById("openFeedbackBtn")?.click();};
+    document.getElementById("caDashLogin")?.addEventListener("click",()=>{close();caOpen("login","none");});
+    document.getElementById("caDashLogout")?.addEventListener("click",async e=>{e.currentTarget.disabled=true;e.currentTarget.textContent="Logging out…";try{await window.yaseenCustomerAccount.logout();caProfile=null;caFillProfile();render();}catch(error){e.currentTarget.disabled=false;e.currentTarget.textContent="Logout";alert(error.message||"Logout complete nahi hua.");}});
+  };
+  shortcut.onclick=()=>{render();overlay.classList.add("open");};
+}
 caEnsureUi();
+caEnsureDashboard();
 try { caProfile = JSON.parse(localStorage.getItem(CA_PROFILE) || "null"); } catch { caProfile = null; }
 caFillProfile(); caValidateSession();
 document.getElementById("checkoutForm")?.addEventListener("submit", event => {
