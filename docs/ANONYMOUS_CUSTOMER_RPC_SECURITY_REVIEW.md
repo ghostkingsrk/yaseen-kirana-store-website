@@ -77,3 +77,18 @@ No function grants were changed, no customer RPC was revoked, no production migr
 - [Supabase database linter: anonymous SECURITY DEFINER functions](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable)
 - [Supabase Auth password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
 - [Production Backup & Recovery Runbook](PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md)
+
+
+## Client call-site discovery update — 2026-12-26
+
+The exact website call sites are now located on the current `main` tree (commit `136c4a4b6615e8dfcb5d1a6d81b87e8063987a43`):
+
+- `index.html` invokes `submit_store_product_review` with only `p_order_id`, `p_product_id`, `p_mobile`, `p_rating`, and `p_review`. The client reads the mobile number from `localStorage` and does not pass a customer-account session proof to this RPC.
+- `index.html` invokes `subscribe_store_restock_alert` with `p_product_id` and `p_mobile`; this remains a public opt-in stock-alert flow, separate from order ownership.
+- `index.html` invokes `submit_store_customer_feedback` with feedback fields and optional `p_order_id`; it does not pass a session/access-key proof. When an order is selected, the UI asks for mobile digits, but the RPC currently relies on order UUID + mobile match.
+- The native Customer APK repository's current `customer/src/main/java/in/yaseenkirana/customer/MainActivity.kt` contains no calls to these three RPCs, so the website is the presently identified client surface for this review. This does not rule out a future native feature.
+- The account-checkout migration links new account checkout orders to `store_orders.customer_account_id`, while legacy guest orders intentionally remain nullable/unclaimed. This gives the server a useful split for a compatibility-safe authorization patch.
+
+### Implementation status after locating clients
+
+The earlier “client call sites not found” blocker is resolved for the website. The next safe implementation step is to design and test a new migration plus website client change together: account-owned orders should require a valid matching customer session; legacy/guest orders should require the existing high-entropy order access key rather than mobile alone. Feedback without an order ID can remain a general guest feedback path if intended. Before writing the migration, inspect how the website stores and refreshes account session tokens and how order access keys are generated/persisted, then build isolated tests for both account and legacy paths. No source, migration, grants, or production settings have been changed in this discovery update.
