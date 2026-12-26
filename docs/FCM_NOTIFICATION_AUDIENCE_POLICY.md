@@ -20,10 +20,10 @@
 
 ## Production rollout order — do not reorder
 
-1. Apply `20261226180000_customer_fcm_session_scoped_order_notifications.sql` to the existing production project.
-2. Deploy the updated `yaseen-fcm` and `customer-account` Edge Functions together.
-3. Update website `fcm-client.js` / `customer-account.js` to register anonymous device tokens and bind/unbind shopping-account sessions.
-4. Update Customer APK token registration and account login/logout integration; publish the next signed Customer/Admin release.
+1. **Done:** Apply the session-reference schema migration to the existing production project.
+2. **Done:** Deploy `yaseen-fcm` v23 and `customer-account` v2, preserving their existing `verify_jwt=false` setting.
+3. **Source committed:** Update website `fcm-client.js` / `customer-account.js` to register anonymous device tokens and bind/unbind shopping-account sessions; Cloudflare Worker deployment remains pending.
+4. **Source committed:** Update Customer APK token registration, account login/logout, and FCM token-rotation integration; signed release build 1298 remains pending.
 5. Verify web and Android independently before considering rollout complete.
 
 **Compatibility note:** Old APKs do not send the shopping-account session token. Once the new Edge Function is live, their old mobile-only token associations must not be treated as valid order-push subscriptions. Those devices will continue to receive store-wide campaigns, but need the updated app and a fresh login to resume order pushes.
@@ -42,4 +42,4 @@
 
 ## Safety boundary
 
-The migration and Edge Function source changes are committed on `main`, but the migration has **not** been applied and production Edge Functions have **not** been deployed. No production customer/order records or FCM token rows were modified during this preparation.
+The migration has been applied to the existing production Supabase project and the `yaseen-fcm` (version 23) and `customer-account` (version 2) Edge Functions are deployed. The schema change adds only a nullable session-reference column, its FK, and a partial index; no customer/order rows or existing FCM token rows were modified by the migration. Website JavaScript source and native Android source are committed on `main`; the Cloudflare Worker website bundle and signed Android release are still pending their respective deployment/build verification.
