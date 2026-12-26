@@ -53,3 +53,10 @@ Order UUID and mobile number are identifiers, not reliable secrets or ownership 
 ## Actions taken in this audit
 
 Read-only source inspection only. No production database changes, function deployments, grant changes, customer/order reads, or real customer submissions were performed. The next implementation step is to retrieve the exact SQL migration/function definitions and establish isolated test coverage before editing the RPCs.
+
+## Native Customer APK caller check (2026-12-26 follow-up)
+
+- Native `main` HEAD: `2ba10a49aa64b2c9540e4b5f6705e1bf0da374c2`.
+- Inspected `customer/src/main/java/in/yaseenkirana/customer/MainActivity.kt`, blob `971cda2f017e6826f9a823d0abc1c51e8cff3965` (281,521 characters).
+- No calls to `submit_store_product_review`, `submit_store_customer_feedback`, or `subscribe_store_restock_alert` were found in that file. Native has review display/UI references, but these three website RPC submission flows are not currently called from the inspected Customer APK source. This is limited to the inspected main source file; confirm repo-wide before finalizing a shared RPC contract.
+- RPC names present in the file (source inventory): none detected.
