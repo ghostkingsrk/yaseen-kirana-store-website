@@ -152,3 +152,12 @@ This confirms they are public-callable privileged RPC endpoints. It does not by 
 - The production session validator also confirms 64-character lowercase SHA-256 hex and checks active, unrevoked, unexpired sessions, consistent with the new RPC contract.
 - Supabase project listing shows a separate project named `Yaseen Store Test`, but its status is `INACTIVE`. It was not started or modified. The active production project was queried read-only only.
 - Remaining release blocker: restore/use an isolated test database and run SQL migration + account/guest positive/negative tests there before any production apply. No migration, deployment, or customer/order data change was made in this pass.
+
+
+## Supabase advisor snapshot (2026-12-26, read-only)
+
+- Security advisor reports 10 anon-callable `SECURITY DEFINER` functions. The legacy mobile-only `submit_store_product_review(uuid,uuid,text,integer,text)` and `submit_store_customer_feedback(text,text,text,integer,text,uuid)` are among them. This is expected to remain a known exposure until the prepared ownership migration is applied; the migration explicitly revokes those old signatures. Do not mark this issue closed based on source code or Build 466 alone.
+- The advisor also reports 16 RLS-enabled tables without direct policies. Several are private/RPC-managed tables (including customer sessions, order access, audit logs and notifications); no policy changes were made because the intended access model must be checked table-by-table and broad policies could expose private data.
+- Auth advisor reports leaked-password protection disabled. This is an account-level setting and was not changed.
+- Performance advisor reports 13 foreign keys without covering indexes and 39 currently unused indexes. No index was added or removed: usage counters may be immature and schema changes need workload/constraint review first.
+- All advisor checks were read-only. No production settings, grants, policies, indexes, functions, or data were changed.
