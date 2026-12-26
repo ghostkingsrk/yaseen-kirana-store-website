@@ -40,6 +40,7 @@ jobs:
           const khata = fs.readFileSync('customer-khata.js', 'utf8');
           const adminKhata = fs.readFileSync('admin-khata.js', 'utf8');
           const khataFunction = fs.readFileSync('supabase/functions/customer-khata/index.ts', 'utf8');
+          const reviewOwnership = fs.readFileSync('supabase/migrations/20261226120000_harden_customer_review_feedback_order_ownership.sql', 'utf8');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
             ['admin product brand field', admin, 'name="brand"'],
@@ -92,8 +93,19 @@ jobs:
             ['Admin Khata approval workflow', adminKhata, 'admin-review-request'],
             ['Khata PIN login backend', khataFunction, 'service_customer_khata_login'],
             ['Khata session tokens hashed server-side', khataFunction, 'sha256Hex'],
+            ['review ownership migration validates active customer sessions', reviewOwnership, 's.revoked_at is null'],
+            ['review ownership migration validates session expiry', reviewOwnership, 's.expires_at>now()'],
+            ['review ownership migration binds account session to order owner', reviewOwnership, 'v_customer_id<>v_order.customer_account_id'],
+            ['review ownership migration verifies guest access-key hash', reviewOwnership, 'a.access_key_hash=v_guest_key_hash'],
+            ['review ownership migration keeps completed-order review gate', reviewOwnership, "o.order_status='completed'"],
+            ['review ownership migration keeps product-in-order gate', reviewOwnership, 'i.order_id=p_order_id and i.product_id=p_product_id'],
+            ['review ownership migration disables identifier-only review RPC', reviewOwnership, 'revoke all on function public.submit_store_product_review(uuid,uuid,text,integer,text)'],
+            ['review ownership migration disables identifier-only feedback RPC', reviewOwnership, 'revoke all on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid)'],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
+          if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
+          if (reviewOwnership.includes('grant execute on function public.submit_store_product_review(uuid,uuid,text,integer,text) to anon')) throw new Error('Legacy identifier-only review RPC must not be granted to anon.');
+          if (reviewOwnership.includes('grant execute on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid) to anon')) throw new Error('Legacy identifier-only feedback RPC must not be granted to anon.');
           if (bill.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Bill page must not use phone-only order lookup.');
           if (customer.includes("body:{action:'list-customer',mobile}")) throw new Error('Customer notifications must use device-bound order access.');
           if (customer.includes("body:{action:'customer-list',mobile,order_number:order.order_number}")) throw new Error('Customer complaint history must use device-bound order access.');
