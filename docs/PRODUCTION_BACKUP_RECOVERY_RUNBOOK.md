@@ -45,17 +45,20 @@ Do not paste the connection string into Git, chat, shell scripts committed to th
 Run from a private working directory, not inside the Git repository. Use the official Supabase CLI dump flow:
 
 ```sh
+set -euo pipefail
 umask 077
-mkdir -p "$HOME/yaseen-secure-backups/$(date -u +%Y-%m-%dT%H%M%SZ)"
-cd "$HOME/yaseen-secure-backups/$(ls -1t | head -n 1)"
+BACKUP_ROOT="$HOME/yaseen-secure-backups"
+BACKUP_DIR="$BACKUP_ROOT/$(date -u +%Y-%m-%dT%H%M%SZ)"
+mkdir -p "$BACKUP_DIR"
+cd "$BACKUP_DIR"
 read -rsp "Supabase database connection string: " SUPABASE_DB_URL
 echo
+trap 'unset SUPABASE_DB_URL' EXIT
 supabase --version
 supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
 supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
 supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only \
   -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
-unset SUPABASE_DB_URL
 ```
 
 Keep the resulting files private and encrypt them before copying them to off-site storage. The data dump contains sensitive authentication data such as password hashes, MFA factor secrets, and active refresh tokens.
