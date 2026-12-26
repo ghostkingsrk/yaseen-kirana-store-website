@@ -238,3 +238,12 @@ A read-only review of all ten currently anon-executable SECURITY DEFINER functio
 4. Only then apply the proof-aware review/feedback and order-access migrations in the intended order and verify live signatures/grants.
 
 The new migration is source-only at this point. No production DDL, function grants, RLS policies, Edge Function deployments, Worker deployments, or customer/order data were changed.
+
+### Follow-up source verification (2026-12-26)
+
+- Website source commit `8e58bd569180f97fa4aaaf3ac93d809b0b3773e0` updates checkout binding and removes unauthenticated auto-binding from the legacy My Orders path.
+- Binding migration commit `4c7ea81133e57193be6a5c3ca3a6f904d7a6c432` now locks the verified customer session while binding and allows that verified owner to rotate the single device key. This supports recovery if an older vulnerable binder had already attached a different key.
+- Website syntax workflow Build 475 and Build 476 both completed successfully. These runs parse storefront/admin JavaScript and check existing shopping controls; they do not execute SQL or deploy the Worker.
+- Native main commits: `bbb143937d1a1b2a13c46109dca73e4e02d2b49b` (RPC client proof arguments), `831ccf8e46796466092778ec7be9e0ed33f6857b` (customer UI call sites), and `93f6e936f6c14947e3da20e848279b871879d8a7` (retry binding on session changes). The latest native release workflow run `51924776098` had core unit tests and Firebase configuration preparation completed; release compilation was still running at the time of this note.
+- One intermediate native workflow run failed because the API method signature commit preceded the caller updates; the subsequent full-source run is the authoritative verification and remains pending.
+- Production still exposes only the legacy three-argument binder, and the new four-argument binder plus proof-aware review/feedback RPCs are not installed. No production migration was applied.
