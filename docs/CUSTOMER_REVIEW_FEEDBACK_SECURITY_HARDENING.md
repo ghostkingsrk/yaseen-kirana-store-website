@@ -93,3 +93,10 @@ Catalog privilege check confirmed all four reviewed functions are `SECURITY DEFI
 - `submit_store_product_review(uuid,uuid,text,integer,text)`
 
 This confirms they are public-callable privileged RPC endpoints. It does not by itself prove a vulnerability; each function must validate caller proof and minimize returned data. Do not revoke guest-flow grants until an isolated compatibility test proves the replacement path.
+
+## Migration source reconciliation and safe next-step blocker (2026-12-26)
+
+- Production migration history confirms `20261225131837 unified_customer_identity_foundation` and `20261225131841 customer_account_checkout_and_recovery` are applied.
+- The corresponding expected `supabase/migrations/<version>_<name>.sql` files were not retrievable from current website `main` at the expected paths (GitHub fetch returned 404); repository code search also returned no results for those migration names. This is a source-history mismatch to resolve, not proof that migrations are absent from production.
+- Since the exact account/session table DDL, constraints, and migration source need to be reviewed before adding dependent SQL, I have not created a speculative migration or modified live functions. A new migration should be authored only after finding the canonical source and verifying local/remote schema alignment.
+- Safe next work: search repository tree/history and migration artifacts for the missing SQL; inspect existing CI migration validation; if canonical definitions cannot be recovered, create a new forward-only migration that depends only on verified live catalog definitions and is reviewed/tested locally before any production apply.
