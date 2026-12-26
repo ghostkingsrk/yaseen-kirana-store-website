@@ -1,0 +1,55 @@
+# Customer Review & Feedback Ownership Hardening — Audit and Implementation Plan
+
+**Audit date:** 2026-12-26  
+**Branch:** `main`  
+**Scope:** Read-only source review; no production RPC, grant, schema, or customer-data changes.
+
+## Source snapshot checked
+
+- Website `index.html`, blob `6a5c195f6214fd2867cdde606ce6fd3cda73def2`
+- `customer-account.js`, blob `4aa8e84d4c57d90361f0ae31e1595115750557c1`
+- `supabase/functions/customer-account/index.ts`, blob `0da35a52521473731754194c97eff9615b256c92`
+- Website `main` HEAD at audit start: `301526fef0ffa09c7faa729d3cb68d895b7c0d96`
+
+## Confirmed current behavior
+
+### Product review
+The website calls `submit_store_product_review` with order UUID, product UUID, mobile number, rating, and review text. The client filters its UI to completed orders and products present in those orders, but these client-side checks are not a security boundary. The RPC's previously inspected server-side implementation validates completed order + normalized mobile + product membership, but does not bind the order to a verified customer-account session or a high-entropy guest access key.
+
+### Order-linked feedback
+The website calls `submit_store_customer_feedback` with feedback fields and optional order UUID. When an order is selected, the client only checks that a mobile number was entered; it sends no account session proof or guest order access key. Previously inspected RPC logic checks that the submitted mobile matches the referenced order, but does not prove account/session ownership.
+
+### Existing stronger mechanisms to preserve
+- Website customer account stores a session token in localStorage and exposes `window.yaseenCustomerAccount.getSessionToken()` / `.call()`.
+- `customer-account.js` hashes session tokens with SHA-256 before server validation; Edge Function `requireCustomer()` validates sessions via `service_store_customer_validate_session`.
+- Guest order access key is 32 random bytes encoded as 64 hex characters; website stores it under `yaseen_customer_order_access_key_v1`.
+- Legacy-order claim action validates customer session and requires a 64-hex access key.
+- Account order listing in the Edge Function requires a validated session and filters `store_orders.customer_account_id` to the session's customer ID.
+- Restock alert is a separate mobile-based public opt-in flow; do not accidentally break or conflate it with order ownership.
+
+## Risk and scope
+
+Order UUID and mobile number are identifiers, not reliable secrets or ownership proof. If a caller can obtain another person's order ID and knows/guesses the mobile number, the present review/feedback validation may allow an order-linked submission as that customer. This is a verified design gap in the inspected validation contract; exploitability depends on order-ID exposure and other controls. Do not label it a confirmed live exploit without a controlled test.
+
+## Safe target contract
+
+1. **Account-owned order:** require a currently valid customer session proof; server-side session customer ID must equal `store_orders.customer_account_id`. Mobile must not substitute for this check.
+2. **Guest/legacy order:** require the existing 64-hex high-entropy order access key; hash it server-side and compare against the stored order-access hash. Keep order UUID + mobile as supplemental matching only, not sole proof.
+3. **Review:** additionally require completed status and that the product belongs to the order; keep rating/text limits, duplicate-review behavior, and moderation flow.
+4. **Order-linked feedback:** enforce the same order ownership proof. Feedback without an order UUID may remain public if that is the intended business flow.
+5. **Compatibility:** preserve guest checkout, legacy order binding/claim, account checkout, My Orders, review display/moderation, and feedback Admin notification. Update website and native Customer APK callers together if native callers are added/confirmed.
+6. **Permissions:** do not revoke `anon` execute grants blindly; guest checkout and other public customer workflows may rely on them. Add server validation first and verify callers/tests before any grant change.
+
+## Implementation and verification gates
+
+- [ ] Identify exact current SQL migration definitions and function signatures for both RPCs, order-access table/columns, and session validation helper.
+- [ ] Design backward-compatible RPC inputs for account session proof and guest access-key proof; reject missing proof for order-linked submissions.
+- [ ] Add isolated tests for account owner success, wrong account rejection, expired/revoked session rejection, valid guest key success, wrong/missing guest key rejection, wrong mobile rejection, non-completed order rejection, unrelated product rejection, feedback with no order, and legacy/guest order compatibility.
+- [ ] Test website UX and ensure no session token/access key is logged or included in user-facing errors.
+- [ ] Inspect Native Customer APK for review/feedback RPC callers before changing shared RPC contract.
+- [ ] Run available SQL/Edge/client checks and review GitHub Actions; clearly separate CI results from device verification.
+- [ ] Only after source and isolated tests pass, prepare a production deployment plan. Do not apply production migration or deploy Edge Function without a separate safety review.
+
+## Actions taken in this audit
+
+Read-only source inspection only. No production database changes, function deployments, grant changes, customer/order reads, or real customer submissions were performed. The next implementation step is to retrieve the exact SQL migration/function definitions and establish isolated test coverage before editing the RPCs.
