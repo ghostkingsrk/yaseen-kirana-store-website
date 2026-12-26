@@ -21,7 +21,7 @@ const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistrati
 if(!token)throw new Error("FCM token nahi mila. Browser permission aur internet check karein.");
 let auth=SUPABASE_KEY;
 if(role==="admin"){const {data}=await supabase.auth.getSession();auth=data.session?.access_token||"";if(!auth)throw new Error("Pehle Admin login karein, phir notifications enable karein.");}
-const khataSession=role==="customer"?(khataSessionOverride||localStorage.getItem("yaseen_khata_session_v1")||""):"";const accountSession=role==="customer"?(window.yaseenCustomerAccount?.getSessionToken?.()||""):"";const result=await invoke({action:"register",role,token,customer_mobile:role==="customer"?(mobileOverride||mobile()):null,khata_session_token:khataSession||undefined,customer_account_session_token:accountSession||undefined},auth);
+const khataSession=role==="customer"?(khataSessionOverride||localStorage.getItem("yaseen_khata_session_v1")||""):"";const accountSession=role==="customer"?(window.yaseenCustomerAccount?.getSessionToken?.()||""):"";const accountMobile=accountSession?(window.yaseenCustomerAccount?.getProfile?.()?.mobile||null):(mobileOverride||mobile());const result=await invoke({action:"register",role,token,customer_mobile:role==="customer"?accountMobile:null,khata_session_token:khataSession||undefined,customer_account_session_token:accountSession||undefined},auth);
 localStorage.setItem("yaseen_fcm_enabled","1");
 button.textContent="✓";button.title="Notifications enabled";button.disabled=true;button.style.opacity=".75";
 return result;
