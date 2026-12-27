@@ -17,6 +17,12 @@ const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...headersFor(origin), "Content-Type": "application/json" } });
 const normalizeMobile = (value: unknown) => String(value ?? "").replace(/\D/g, "");
 const validUuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value ?? ""));
+function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -261,6 +267,7 @@ Deno.serve(async (req: Request) => {
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       } catch { return reply({ error: "Receipt image data invalid hai." }, 400, origin); }
       if (bytes.length === 0 || bytes.length > 4194304) return reply({ error: "Receipt photo 4 MB se chhoti honi chahiye." }, 400, origin);
+      if (!matchesImageSignature(bytes, mime)) return reply({ error: "Photo ka actual format selected JPG/PNG/WEBP format se match nahi karta." }, 400, origin);
       const { data: entry, error: entryError } = await db.from("store_debtor_ledger")
         .select("id,receipt_storage_path").eq("id", body.entry_id).maybeSingle();
       if (entryError) throw entryError;
