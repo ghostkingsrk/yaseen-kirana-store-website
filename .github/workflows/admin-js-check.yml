@@ -39,6 +39,7 @@ jobs:
           const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
           const supplierBillName = fs.readFileSync('supabase/functions/supplier-bill-name/index.ts', 'utf8');
           const photoSearchV2 = fs.readFileSync('supabase/functions/store-photo-search-v2/index.ts', 'utf8');
+          const photoSearchLegacy = fs.readFileSync('supabase/functions/store-photo-search/index.ts', 'utf8');
           const khata = fs.readFileSync('customer-khata.js', 'utf8');
           const adminKhata = fs.readFileSync('admin-khata.js', 'utf8');
           const khataFunction = fs.readFileSync('supabase/functions/customer-khata/index.ts', 'utf8');
@@ -49,6 +50,8 @@ jobs:
           if (!supplierBillSignature) throw new Error('Supplier bill scan must verify actual JPEG/PNG/WEBP file signatures.');
           const customerPhotoSearchSignature = photoSearchV2.includes('function matchesImageSignature(bytes: Uint8Array, mime: string)') && photoSearchV2.includes('matchesImageSignature(searchImageBytes, mimeType)');
           if (!customerPhotoSearchSignature) throw new Error('Customer photo search must verify actual JPEG/PNG/WEBP file signatures.');
+          const legacyPhotoSearchSignature = photoSearchLegacy.includes('function matchesImageSignature(bytes: Uint8Array, mime: string)') && photoSearchLegacy.includes('matchesImageSignature(searchImageBytes, mimeType)');
+          if (!legacyPhotoSearchSignature) throw new Error('Legacy customer photo search must verify actual JPEG/PNG/WEBP file signatures.');
           if (!khataUploadSignature) throw new Error('Khata receipt upload must verify actual JPEG/PNG/WEBP file signatures.');
           const reviewOwnership = fs.readFileSync('supabase/migrations/20261226120000_harden_customer_review_feedback_order_ownership.sql', 'utf8');
           const checks = [
