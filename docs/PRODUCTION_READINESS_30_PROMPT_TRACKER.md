@@ -1,0 +1,60 @@
+# Production Readiness — 30 Prompt Tracker
+
+Last updated: 2026-12-27  
+Scope: the previously selected 30-item Part 3 shortlist only. This is not a restart of the 78-prompt audit.
+
+## Status key
+- **Verified** — implementation evidence found in current source; still subject to production/device behaviour where applicable.
+- **Partial** — implementation exists but coverage or proof is incomplete.
+- **Needs audit** — no reliable current-source evidence yet.
+- **Deferred** — infrastructure/cost/scale dependent; do not add paid services without explicit approval.
+- **Not applicable** — the named technology/architecture is not used in that surface.
+
+## Current progress
+
+| # | Prompt | Current status | Evidence / next action |
+|---:|---|---|---|
+| 1 | Browser caching | Partial | No repository-level Cloudflare \`_headers\` or Worker config found. Define safe static-asset caching without caching personalized/order data. |
+| 2 | Parallel API calls | Verified | Storefront \`loadStore()\` and Admin \`loadAll()\` use parallel requests. |
+| 3 | Virtual scrolling | Partial | Native customer/Admin use Compose \`LazyColumn\`/keyed lazy items; storefront renders product cards into DOM. Evaluate a safe web strategy for large catalogs. |
+| 4 | Duplicate-request prevention | Partial — improved | Commit \`55a760998ebf98fc4935bce1becb72fab8409aeb\` adds shared in-flight request guards to six storefront refresh paths. Commit \`b90f8e0a107eace0ea6029377fce968fe97bdf90\` pauses periodic polling while the page is hidden. Browser runtime/load verification remains. |
+| 5 | Error states with retry | Partial | Retry/error states exist in storefront and native screens; audit all high-value flows for consistency. |
+| 6 | Button-click feedback | Partial | Loading labels/disabled states and Admin feedback exist; audit remaining actions and duplicate-submit paths. |
+| 7 | Shared design tokens | Partial | Existing design variables/theme system exists; measure coverage across website and APKs. |
+| 8 | Colour contrast | Needs audit | Run contrast checks on customer/Admin light and dark/disabled states. |
+| 9 | Keyboard navigation | Needs audit | Check dialogs, menus, filters, focus order and visible focus on web. |
+| 10 | Reduced-motion support | Partial | Existing motion support needs a full prefers-reduced-motion audit across CSS and native animations. |
+| 11 | Scroll-position preservation | Partial | Storefront stock/order refresh code preserves anchors in key views; verify other rerender paths. |
+| 12 | CSRF protection | Partial | Review cookie/session use and all state-changing endpoints; do not assume publishable API key is CSRF protection. |
+| 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
+| 14 | Server validation | Partial | RPC/Edge Function validation exists; audit all financial, order, stock and Khata mutations. |
+| 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
+| 16 | Upload type/size checks | Partial | Several upload paths validate type/size and compress images; build a complete endpoint-by-endpoint matrix. |
+| 17 | One-time reset links | Verified | Existing reset flow uses one-time/expiring tokens; re-check backend invalidation semantics during security pass. |
+| 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
+| 19 | Autoscaling | Deferred | Depends on hosting plan/platform capabilities; no paid upgrade without approval. |
+| 20 | Database read replicas | Deferred | Scale-dependent and likely paid; not appropriate without measured need. |
+| 21 | Exponential backoff | Needs audit | OkHttp connection retry is enabled; explicit bounded backoff for transient application/API failures is not verified. |
+| 22 | Object storage | Verified | Supabase Storage is used for product/receipt/bill media. |
+| 23 | Table partitioning | Deferred | Only consider after table size/query measurements justify it. |
+| 24 | Backpressure | Partial | Loading guards and bounded UI lists exist in places; audit queues, polling and bulk actions. |
+| 25 | Graceful shutdown | Not applicable / Needs audit | No long-running server process owned by the app repo identified; inspect any Worker/Edge lifecycle needs separately. |
+| 26 | React error boundaries | Not applicable | Website and native apps are not React applications; use equivalent JS/Compose error containment where needed. |
+| 27 | Dead-letter queue | Needs audit | No verified queue/DLQ implementation; determine whether asynchronous jobs need one before adding infrastructure. |
+| 28 | Uptime alerts | Needs audit | Verify free existing monitoring/alerting before considering any new service. |
+| 29 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
+| 30 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
+
+## Recent implementation commits
+
+- \`55a760998ebf98fc4935bce1becb72fab8409aeb\` — single-flight guards for storefront store load, stock refresh, shop status, delivery settings, notifications and My Orders.
+- \`b90f8e0a107eace0ea6029377fce968fe97bdf90\` — pause recurring storefront polling while document is hidden.
+- \`85f8f8eea022f2a66adc7c3cc36d7b03d045c000\` — add CI regression assertions for single-flight guards and hidden-tab polling.
+
+## Safety / scope
+
+- Work only on the existing production repositories and \`main\` branch.
+- Do not create a separate test project or modify production customer/order/Khata data for audit purposes.
+- Do not introduce paid infrastructure; mark it deferred.
+- Preserve completed UI polish and existing features. Prefer targeted changes over rewrites.
+- A source commit or green syntax check is not proof of runtime correctness; record device/browser verification separately.
