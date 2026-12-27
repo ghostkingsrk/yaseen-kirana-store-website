@@ -40,7 +40,7 @@ async function requireAdmin(req: Request): Promise<string> {
 // Admin-only RPCs that check auth.uid() must run with the caller's JWT,
 // not the service-role client (where auth.uid() is null).
 function adminUserDb(req: Request) {
-  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!token || !anonKey) throw new Error("Admin session context unavailable.");
   return createClient(
