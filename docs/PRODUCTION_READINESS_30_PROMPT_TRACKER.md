@@ -29,7 +29,7 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
 | 14 | Server validation | Partial | RPC/Edge Function validation exists; audit all financial, order, stock and Khata mutations. |
 | 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
-| 16 | Upload type/size checks | Partial — hardened | Khata receipt Edge Function now validates JPEG/PNG/WEBP file signatures against the declared MIME type after its existing 4 MB limit; regression assertion added to Admin/Storefront CI. Other upload endpoints still need the same endpoint-by-endpoint audit. Commits: `498de63`, `b1bfc67`. |
+| 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB) and customer complaint photos (5 MB) now validate actual JPEG/PNG/WEBP signatures against declared MIME types before Storage upload. Regression assertions added to Admin/Storefront CI. Remaining upload endpoints still need endpoint-by-endpoint audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`. |
 | 17 | One-time reset links | Verified | Existing reset flow uses one-time/expiring tokens; re-check backend invalidation semantics during security pass. |
 | 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
 | 19 | Autoscaling | Deferred | Depends on hosting plan/platform capabilities; no paid upgrade without approval. |
