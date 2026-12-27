@@ -101,6 +101,11 @@ jobs:
             ['review ownership migration keeps product-in-order gate', reviewOwnership, 'i.order_id=p_order_id and i.product_id=p_product_id'],
             ['review ownership migration disables identifier-only review RPC', reviewOwnership, 'revoke all on function public.submit_store_product_review(uuid,uuid,text,integer,text)'],
             ['review ownership migration disables identifier-only feedback RPC', reviewOwnership, 'revoke all on function public.submit_store_customer_feedback(text,text,text,integer,text,uuid)'],
+            ['storefront refreshes share in-flight requests', customer, 'const __customerRequestFlights=new Map()'],
+            ['storefront stock refresh is single-flight', customer, "singleFlight('product-stock-refresh',refreshProductStockInternal)"],
+            ['storefront order refresh is single-flight', customer, "singleFlight('customer-orders-refresh',()=>showMyOrdersInternal(silent))"],
+            ['storefront notification refresh is single-flight', customer, "singleFlight('customer-notifications-refresh',loadCustomerNotificationsInternal)"],
+            ['storefront background polling pauses when hidden', customer, "document.visibilityState==='visible'"],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
           if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
