@@ -36,6 +36,20 @@ async function requireAdmin(req: Request): Promise<string> {
   if (adminError || !admin) throw new Error("Admin access required.");
   return data.user.id;
 }
+ 
+// Admin-only RPCs that check auth.uid() must run with the caller's JWT,
+// not the service-role client (where auth.uid() is null).
+function adminUserDb(req: Request) {
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!token || !anonKey) throw new Error("Admin session context unavailable.");
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    anonKey,
+    { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
+
 async function requireCustomer(sessionToken: unknown) {
   const token = String(sessionToken ?? "");
   if (token.length < 40 || token.length > 100) throw new Error("Customer session invalid. Khata access dobara activate karein.");
@@ -206,7 +220,8 @@ Deno.serve(async (req: Request) => {
 
     if (action === "admin-create-name-account") {
       await requireAdmin(req);
-      const { data, error } = await db.rpc("admin_create_name_only_debtor_account", {
+      const callerDb = adminUserDb(req);
+      const { data, error } = await callerDb.rpc("admin_create_name_only_debtor_account", {
         p_customer_name: String(body.customer_name || "").trim(),
       });
       if (error) throw error;
@@ -218,7 +233,8 @@ Deno.serve(async (req: Request) => {
       if (!validUuid(body.account_id) || !validUuid(body.client_request_id)) {
         return reply({ error: "Name-only Khata account ya request ID invalid hai." }, 400, origin);
       }
-      const { data, error } = await db.rpc("admin_add_name_only_debtor_ledger_entry", {
+      const callerDb = adminUserDb(req);
+      const { data, error } = await callerDb.rpc("admin_add_name_only_debtor_ledger_entry", {
         p_client_request_id: body.client_request_id,
         p_account_id: body.account_id,
         p_entry_type: String(body.entry_type || ""),
