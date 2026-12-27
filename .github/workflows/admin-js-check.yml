@@ -41,6 +41,8 @@ jobs:
           const adminKhata = fs.readFileSync('admin-khata.js', 'utf8');
           const khataFunction = fs.readFileSync('supabase/functions/customer-khata/index.ts', 'utf8');
           const khataUploadSignature = khataFunction.includes('function matchesImageSignature(bytes: Uint8Array, mime: string)') && khataFunction.includes('matchesImageSignature(bytes, mime)');
+          const complaintUploadSignature = complaints.includes('function matchesImageSignature(bytes: Uint8Array, mime: string)') && complaints.includes('matchesImageSignature(photoBytes, file.type)');
+          if (!complaintUploadSignature) throw new Error('Complaint photo upload must verify actual JPEG/PNG/WEBP file signatures.');
           if (!khataUploadSignature) throw new Error('Khata receipt upload must verify actual JPEG/PNG/WEBP file signatures.');
           const reviewOwnership = fs.readFileSync('supabase/migrations/20261226120000_harden_customer_review_feedback_order_ownership.sql', 'utf8');
           const checks = [
