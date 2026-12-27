@@ -25,11 +25,11 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 9 | Keyboard navigation | Needs audit | Check dialogs, menus, filters, focus order and visible focus on web. |
 | 10 | Reduced-motion support | Partial | Existing motion support needs a full prefers-reduced-motion audit across CSS and native animations. |
 | 11 | Scroll-position preservation | Partial | Storefront stock/order refresh code preserves anchors in key views; verify other rerender paths. |
-| 12 | CSRF protection | Partial | Review cookie/session use and all state-changing endpoints; do not assume publishable API key is CSRF protection. |
+| 12 | CSRF protection | Partial — CORS preflight hardened | Customer account, customer Khata and supplier bill-name Edge Functions now return the fixed production origin and reject foreign-origin preflight requests; actual POST origin checks remain. This is defence-in-depth, not a substitute for endpoint authentication/session validation. Cookie/session and all state-changing endpoint coverage still needs review. |
 | 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
 | 14 | Server validation | Partial | RPC/Edge Function validation exists; audit all financial, order, stock and Khata mutations. |
 | 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
-| 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB), customer complaint photos (5 MB), supplier bill scan images (9 MB decoded), and active customer photo-search uploads now validate actual JPEG/PNG/WEBP signatures against declared MIME types before storage/AI processing. Regression assertions added to Admin/Storefront CI. Both active and legacy customer photo-search endpoints now validate actual file signatures. Other upload endpoints remain to audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`, `dfa8460`, `ba18086`, `dae0eb7`, `60e81c4`, `b277095`, `df78aae`. |
+| 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB), customer complaint photos (5 MB), supplier bill scan images (9 MB decoded), and active/legacy customer photo-search inputs validate actual JPEG/PNG/WEBP signatures against declared MIME types before storage/AI processing. Other upload endpoints remain to audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`, `dfa8460`, `ba18086`, `dae0eb7`, `60e81c4`, `b277095`, `df78aae`. |
 | 17 | One-time reset links | Verified | Existing reset flow uses one-time/expiring tokens; re-check backend invalidation semantics during security pass. |
 | 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
 | 19 | Autoscaling | Deferred | Depends on hosting plan/platform capabilities; no paid upgrade without approval. |
@@ -46,6 +46,11 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 30 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
 
 ## Recent implementation commits
+
+- `d6397bf` — enforce fixed-origin CORS preflight checks in customer-account Edge Function.
+- `f075893` — enforce fixed-origin CORS preflight checks in customer-khata Edge Function.
+- `ad417a5` — enforce fixed-origin CORS preflight checks in supplier-bill-name Edge Function.
+- CI for all three commits: Admin/Storefront JavaScript syntax checks and Supabase Edge Function type checks passed.
 
 - \`55a760998ebf98fc4935bce1becb72fab8409aeb\` — single-flight guards for storefront store load, stock refresh, shop status, delivery settings, notifications and My Orders.
 - \`b90f8e0a107eace0ea6029377fce968fe97bdf90\` — pause recurring storefront polling while document is hidden.
