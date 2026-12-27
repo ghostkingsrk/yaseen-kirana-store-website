@@ -106,6 +106,8 @@ jobs:
             ['storefront order refresh is single-flight', customer, "singleFlight('customer-orders-refresh',()=>showMyOrdersInternal(silent))"],
             ['storefront notification refresh is single-flight', customer, "singleFlight('customer-notifications-refresh',loadCustomerNotificationsInternal)"],
             ['storefront background polling pauses when hidden', customer, "document.visibilityState==='visible'"],
+            ['checkout blocks duplicate submissions', customer, 'if(checkoutSubmissionInFlight)return;checkoutSubmissionInFlight=true;'],
+            ['checkout releases submission guard after completion', customer, 'finally{checkoutSubmissionInFlight=false;btn.disabled=false;'],
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
           if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
