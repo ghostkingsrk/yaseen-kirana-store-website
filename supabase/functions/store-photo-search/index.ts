@@ -9,6 +9,12 @@ const corsHeaders = {
 const MAX_REQUEST_BYTES = 20_000_000;
 const MAX_IMAGE_BASE64_CHARS = 7_000_000;
 const enc = new TextEncoder();
+function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
 
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
@@ -80,6 +86,13 @@ Deno.serve(async (req: Request) => {
     }
     if (!imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
       return json(413, { error: "Image size bahut badi hai. Chhoti photo try karein." });
+    }
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64) || imageBase64.length % 4 !== 0) {
+      return json(400, { error: "Image data invalid hai." });
+    }
+    const searchImageBytes = Uint8Array.from(atob(imageBase64), char => char.charCodeAt(0));
+    if (!matchesImageSignature(searchImageBytes, mimeType)) {
+      return json(400, { error: "Photo ka actual format selected JPG/PNG/WEBP format se match nahi karta." });
     }
     if (!products.length || products.length > 250) {
       return json(400, { error: "Product catalogue incomplete hai. Store refresh karke dobara try karein." });
