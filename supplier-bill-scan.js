@@ -45,10 +45,21 @@ async function identifySupplier(file) {
   if(error) throw new Error(error.message||"AI supplier name nahi padh paaya.");
   return {name:String(data?.supplier_name||"").trim(),confidence:Number(data?.confidence)||0};
 }
+async function validateOriginalBillSignature(file) {
+  const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const ascii=(start,end)=>String.fromCharCode(...header.slice(start,end));
+  const isJpeg=header.length>=3&&header[0]===0xff&&header[1]===0xd8&&header[2]===0xff;
+  const isPng=header.length>=8&&header[0]===0x89&&ascii(1,4)==="PNG"&&header[4]===0x0d&&header[5]===0x0a&&header[6]===0x1a&&header[7]===0x0a;
+  const isWebp=header.length>=12&&ascii(0,4)==="RIFF"&&ascii(8,12)==="WEBP";
+  const isPdf=header.length>=5&&ascii(0,5)==="%PDF-";
+  const matches={"image/jpeg":isJpeg,"image/png":isPng,"image/webp":isWebp,"application/pdf":isPdf};
+  if(!matches[file.type]) throw new Error("Bill ka actual file format uske selected type se match nahi karta. Original JPG, PNG, WebP ya PDF select karein.");
+}
 async function scan(file) {
   const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
   if(!file||!allowed.includes(file.type)) throw new Error("JPG, PNG, WebP ya PDF bill select karein.");
   if(file.size>12*1024*1024) throw new Error("Bill file 12 MB se chhoti honi chahiye.");
+  await validateOriginalBillSignature(file);
   currentFile=file;
   if(currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl=URL.createObjectURL(file);
