@@ -5,8 +5,8 @@ const SITE_ORIGIN = "https://yaseen-kirana-store-website.shahrukhkhan16805.worke
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin || SITE_ORIGIN,
+const cors = (_origin: string | null) => ({
+  "Access-Control-Allow-Origin": SITE_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin",
 });
@@ -55,7 +55,10 @@ async function writeAdminAudit(adminId: string, customerId: string | null, actio
 
 Deno.serve(async req => {
   const origin = req.headers.get("Origin");
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
+  if (req.method === "OPTIONS") {
+    if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, null);
+    return new Response("ok", { headers: cors(null) });
+  }
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
