@@ -73,6 +73,9 @@ jobs:
             ['customer cancel uses secure access', customer, "customer_cancel_store_order_secure"],
             ['feedback order id submission', customer, 'p_order_id:selectedOrderId'],
             ['product review order id submission', customer, 'p_order_id:orderId'],
+            ['product review sends account session hash and guest key', customer, 'p_customer_session_hash:accountSessionHash,p_guest_access_key:guestKey'],
+            ['order-linked feedback sends account session hash and guest key', customer, 'p_customer_session_hash:accountSessionHash,p_guest_access_key:guestKey'],
+            ['order access binding sends verified checkout session hash', customer, 'p_customer_session_hash:accountPayload.p_session_hash'],
             ['customer checkout slots', customer, 'id="checkoutSlotSelect"'],
             ['customer loose weight estimate', customer, 'id="detailCustomEstimate"'],
             ['customer quick weight presets', customer, 'data-quick-weight'],
@@ -124,6 +127,10 @@ jobs:
           ];
           if (customer.includes("supabase.rpc('get_customer_store_orders',")) throw new Error('Phone-only order lookup must not be used by the customer website.');
           if (!reviewOwnership.includes('set search_path = \'\'')) throw new Error('Review/feedback ownership RPCs must pin an empty search_path.');
+          const orderAccessBinding = fs.readFileSync('supabase/migrations/20261226150000_harden_customer_order_access_binding.sql', 'utf8');
+          if (!orderAccessBinding.includes('p_customer_session_hash text') || !orderAccessBinding.includes('s.token_hash=p_customer_session_hash') || !orderAccessBinding.includes('v_session_customer_id<>v_order_customer_id')) throw new Error('Order-access binding must require a live session belonging to the account-owned order.');
+          if (!orderAccessBinding.includes("revoke all on function public.bind_customer_order_access(uuid,text,text) from public, anon, authenticated")) throw new Error('Legacy mobile-only order-access binding must be revoked.');
+          if (!reviewOwnership.includes('p_customer_session_hash text') || !reviewOwnership.includes('p_guest_access_key text')) throw new Error('Review/feedback ownership RPCs must require proof-aware arguments.');
           if ((reviewOwnership.match(/p_rating is null or p_rating not between 1 and 5/g) || []).length !== 2) throw new Error('Both ownership RPCs must reject null ratings explicitly.');
           if (!reviewOwnership.includes("p_feedback_type is null or p_feedback_type not in ('service','delivery','product','suggestion','other')")) throw new Error('Feedback RPC must reject a null feedback type explicitly.');
           if (reviewOwnership.includes('grant execute on function public.submit_store_product_review(uuid,uuid,text,integer,text) to anon')) throw new Error('Legacy identifier-only review RPC must not be granted to anon.');
