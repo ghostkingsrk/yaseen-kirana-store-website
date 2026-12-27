@@ -13,6 +13,12 @@ const cors = (origin: string | null) => ({
 });
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
+function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -35,6 +41,13 @@ Deno.serve(async (req: Request) => {
     const mimeType = String(body.mime_type || "").toLowerCase();
     if (!imageBase64 || imageBase64.length > 12_000_000 || !["image/jpeg","image/png","image/webp"].includes(mimeType)) {
       return reply({ error: "JPG, PNG ya WebP bill photo required hai." }, 400, origin);
+    }
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64) || imageBase64.length % 4 !== 0) {
+      return reply({ error: "Bill photo data invalid hai." }, 400, origin);
+    }
+    const imageBytes = Uint8Array.from(atob(imageBase64), char => char.charCodeAt(0));
+    if (imageBytes.length === 0 || imageBytes.length > 9 * 1024 * 1024 || !matchesImageSignature(imageBytes, mimeType)) {
+      return reply({ error: "Bill photo ka actual format ya size valid nahi hai." }, 400, origin);
     }
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) return reply({ error: "Gemini AI key configured nahi hai. Supabase secret check karein." }, 503, origin);
