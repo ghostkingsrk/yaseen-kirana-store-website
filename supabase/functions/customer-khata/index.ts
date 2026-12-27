@@ -7,8 +7,8 @@ const db = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
 const SITE_ORIGIN = "https://yaseen-kirana-store-website.shahrukhkhan16805.workers.dev";
-const headersFor = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin || SITE_ORIGIN,
+const headersFor = (_origin: string | null) => ({
+  "Access-Control-Allow-Origin": SITE_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-khata-cleanup-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -73,7 +73,10 @@ async function requireCustomer(sessionToken: unknown) {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
+  if (req.method === "OPTIONS") {
+    if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, null);
+    return new Response("ok", { headers: headersFor(null) });
+  }
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
 
