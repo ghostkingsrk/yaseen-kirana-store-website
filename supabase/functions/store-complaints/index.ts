@@ -13,6 +13,12 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const adminClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const normalize = (value: unknown) => String(value ?? "").replace(/\D/g, "");
+function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
 
 async function requireAdmin(req: Request) {
   const auth = req.headers.get("Authorization") || "";
@@ -95,10 +101,14 @@ Deno.serve(async (req: Request) => {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
           return json({ error: "Photo JPG, PNG ya WEBP ho aur 5 MB se chhoti ho." }, 400);
         }
+        const photoBytes = new Uint8Array(await file.arrayBuffer());
+        if (!matchesImageSignature(photoBytes, file.type)) {
+          return json({ error: "Photo ka actual format selected JPG/PNG/WEBP format se match nahi karta." }, 400);
+        }
         const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
         photoPath = orderId + "/" + crypto.randomUUID() + "." + ext;
         const { error: uploadError } = await adminClient.storage.from("store-complaint-photos")
-          .upload(photoPath, file, { contentType: file.type, upsert: false });
+          .upload(photoPath, photoBytes, { contentType: file.type, upsert: false });
         if (uploadError) return json({ error: "Photo upload nahi hui: " + uploadError.message }, 500);
       }
 
