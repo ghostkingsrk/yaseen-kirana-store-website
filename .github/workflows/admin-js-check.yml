@@ -33,6 +33,8 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const customer = fs.readFileSync('index.html', 'utf8');
+          const storefrontImageTags = customer.match(/<img\\b[^>]*>/gi) || [];
+          if (storefrontImageTags.some(tag => !/\\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
           const bill = fs.readFileSync('bill.html', 'utf8');
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
