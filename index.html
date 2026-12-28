@@ -1731,8 +1731,9 @@ async function renderOrderPaymentQrs(rows){
    host.replaceChildren();
    const heading=document.createElement('b');heading.textContent='Payment QR · ₹'+Number(o.total).toFixed(2);
    const note=document.createElement('small');note.textContent='QR scan karke payment karein. Admin ke Paid mark karne tak QR yahin rahega.';
+   const reminder=document.createElement('small');reminder.textContent='अगर आप ने पेमेंट कर दिया है तो आप स्क्रीन शॉट जरूर सेंड करे..। THANKS 🙏🏻';reminder.style.cssText='display:block;margin-top:8px;font-weight:600;color:#173d32';
    const caption=document.createElement('small');caption.textContent=settings.upi_id;
-   host.append(heading,canvas,note,caption);
+   host.append(heading,canvas,note,reminder,caption);
   }catch(err){host.textContent='Payment QR generate nahi ho paya.';console.warn('Order QR:',err)}
  }
 }
