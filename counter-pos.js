@@ -193,7 +193,7 @@
     section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
     section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
     $('counterReceiptBody').appendChild(section);
-    section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:210,margin:2,errorCorrectionLevel:'M'})}catch(error){section.dataset.qrFailed='true';section.querySelector('canvas')?.remove();const note=document.createElement('small');note.style.color='#a33b32';note.textContent='UPI QR generate nahi hua. Is bill ko QR ke bina save/export na karein; UPI ID aur internet check karke dobara bill banayein.';section.appendChild(note);console.error('Counter receipt UPI QR:',error)}})();
+    section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:512,margin:4,errorCorrectionLevel:'H'})}catch(error){section.dataset.qrFailed='true';section.querySelector('canvas')?.remove();const note=document.createElement('small');note.style.color='#a33b32';note.textContent='UPI QR generate nahi hua. Is bill ko QR ke bina save/export na karein; UPI ID aur internet check karke dobara bill banayein.';section.appendChild(note);console.error('Counter receipt UPI QR:',error)}})();
    }
   };
  async function receiptCanvas(){
@@ -204,7 +204,7 @@
    if(body.querySelector('.counter-receipt-upi[data-qr-failed="true"],[data-qr-required-failed="true"]'))throw new Error('UPI QR generate nahi hua ya UPI settings incomplete hain; QR ke bina receipt export rok diya gaya hai.');
   const mod=await import('https://esm.sh/html2canvas@1.4.1');
   const render=mod.default||mod;
-  return await render(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(body.scrollWidth,320)});
+  const sourceWidth=Math.max(body.scrollWidth,320);const exportScale=Math.max(3,1748/sourceWidth);return await render(body,{scale:exportScale,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:sourceWidth,windowHeight:Math.max(body.scrollHeight,652)});
  }
  async function receiptPng(){
   const canvas=await receiptCanvas();
@@ -213,7 +213,7 @@
  async function receiptPdfBlob(){
   const canvas=await receiptCanvas();
   const {jsPDF}=await import('https://esm.sh/jspdf@2.5.2');
-  const widthPt=Math.max(180,canvas.width*0.375),heightPt=Math.max(240,canvas.height*0.375);
+  const widthPt=Math.max(180,canvas.width*(72/300)),heightPt=Math.max(240,canvas.height*(72/300));
   const doc=new jsPDF({orientation:'p',unit:'pt',format:[widthPt,heightPt],compress:true});
   doc.addImage(canvas.toDataURL('image/png'),'PNG',0,0,widthPt,heightPt,undefined,'FAST');
   return doc.output('blob');
