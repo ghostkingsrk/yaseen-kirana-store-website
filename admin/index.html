@@ -560,14 +560,14 @@ select:focus, textarea:focus {
 #counterReceiptBody .counter-receipt-payment,#counterReceiptBody .counter-receipt-note{margin-top:6px;font-size:9px;color:#444;overflow-wrap:anywhere}
 #counterReceiptBody .counter-receipt-footer{margin-top:auto;padding-top:12px;text-align:center;font-size:9px;color:#555}
 #counterReceiptBody .counter-receipt-upi{margin:9px auto 0!important;padding:7px 5px!important;border:0!important;border-top:1px dashed #bbb!important;border-radius:0!important;break-inside:avoid}
-#counterReceiptBody .counter-receipt-upi canvas{width:104px!important;height:104px!important;max-width:100%;image-rendering:pixelated}
+#counterReceiptBody .counter-receipt-upi canvas{width:104px!important;height:104px!important;max-width:100%;image-rendering:pixelated}#counterReceiptBody .counter-receipt-upi>div:last-child{display:none}
 @media print{
  @page{size:A5 portrait;margin:0}
  body *{visibility:hidden!important}
  #counterReceipt,#counterReceipt *{visibility:visible!important}
  #counterReceipt{display:block!important;position:absolute;left:0;top:0;width:148mm;min-height:210mm;margin:0;padding:0;border:0;box-shadow:none}
  #counterReceiptBody{width:148mm;max-width:none;min-height:210mm;padding:7mm 9mm;background:#fff;color:#171717;box-sizing:border-box}
- #counterReceiptBody .counter-receipt-header img{#counterReceiptBody .counter-receipt-header img{max-height:18mm}}
+ #counterReceiptBody .counter-receipt-header img{max-height:18mm}
  #counterReceiptBody .counter-store-name{font-size:15pt}
  #counterReceiptBody .counter-customer-name{font-size:11pt}
  #counterReceiptBody .counter-receipt-table{font-size:8pt}
@@ -575,6 +575,7 @@ select:focus, textarea:focus {
  #counterReceiptBody .counter-receipt-table td{font-size:7.5pt;padding:.9mm 1mm}
  #counterReceiptBody .counter-receipt-total{font-size:10pt}
  #counterReceiptBody .counter-receipt-total strong{font-size:15pt}
+ #counterReceiptBody .counter-receipt-upi canvas{width:26mm!important;height:26mm!important}
  .no-print{display:none!important}
 }
 </style>
