@@ -42,6 +42,10 @@ jobs:
             (admin.split('upload(path,uploadFile,{contentType:uploadFile.type,upsert:false})').length - 1) === 3;
           if (!imageUploadOptimizer) throw new Error('Product, category and banner uploads must use the bounded WebP image optimizer when supported.');
           const bill = fs.readFileSync('bill.html', 'utf8');
+          const cancelledInvoicePaymentGuard = bill.includes("orderState==='cancelled'||orderState==='canceled'") &&
+            bill.includes("paymentState==='paid'") &&
+            bill.includes("$('payNow').classList.add('hidden')");
+          if (!cancelledInvoicePaymentGuard) throw new Error('Cancelled and paid invoices must hide both payment QR and Pay Now action.');
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
           const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
           const supplierBillName = fs.readFileSync('supabase/functions/supplier-bill-name/index.ts', 'utf8');
