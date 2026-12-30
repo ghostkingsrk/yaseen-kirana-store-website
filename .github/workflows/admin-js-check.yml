@@ -36,6 +36,11 @@ jobs:
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
+          const imageUploadOptimizer = admin.includes('async function optimizeStoreImageForUpload(file)') &&
+            admin.includes('1600/Math.max(bitmap.width,bitmap.height)') &&
+            admin.includes("canvas.toBlob(resolve,'image/webp',quality)") &&
+            (admin.match(/upload\\(path,uploadFile,\\{contentType:uploadFile.type,upsert:false\\}\\)/g) || []).length === 3;
+          if (!imageUploadOptimizer) throw new Error('Product, category and banner uploads must use the bounded WebP image optimizer when supported.');
           const bill = fs.readFileSync('bill.html', 'utf8');
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
           const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
