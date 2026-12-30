@@ -39,7 +39,7 @@ jobs:
           const imageUploadOptimizer = admin.includes('async function optimizeStoreImageForUpload(file)') &&
             admin.includes('1600/Math.max(bitmap.width,bitmap.height)') &&
             admin.includes("canvas.toBlob(resolve,'image/webp',quality)") &&
-            (admin.match(/upload\\(path,uploadFile,\\{contentType:uploadFile.type,upsert:false\\}\\)/g) || []).length === 3;
+            (admin.split('upload(path,uploadFile,{contentType:uploadFile.type,upsert:false})').length - 1) === 3;
           if (!imageUploadOptimizer) throw new Error('Product, category and banner uploads must use the bounded WebP image optimizer when supported.');
           const bill = fs.readFileSync('bill.html', 'utf8');
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
