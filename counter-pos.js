@@ -190,9 +190,9 @@
    }
    if(upiAmount>0&&pending&&settings?.upi_enabled&&settings?.upi_id){
     const section=document.createElement('section');section.className='counter-receipt-upi';
-    section.style.cssText='text-align:center;margin:14px auto 8px;padding:12px 8px;border:1px dashed #999;border-radius:10px;break-inside:avoid';
-    section.innerHTML='<b>Scan & Pay via UPI</b><div style="font-size:20px;font-weight:bold;margin:5px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:210px;height:210px;max-width:100%;margin:8px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:11px;color:#666;margin-top:5px">UPI app mein amount aur payee verify karein. Payment confirm hone tak Pending rahega.</div>';
-    $('counterReceiptBody').appendChild(section);
+    section.style.cssText='text-align:center;margin:0 auto;padding:5px 3px;border:1px dashed #999;border-radius:8px;break-inside:avoid;max-width:100%';
+    section.innerHTML='<b style="font-size:10px">Scan & Pay UPI</b><div style="font-size:16px;font-weight:bold;margin:4px 0">₹'+upiAmount.toFixed(2)+'</div><canvas style="display:block;width:116px;height:116px;max-width:100%;margin:5px auto;background:#fff"></canvas><small>'+esc(settings.upi_id)+'</small><div style="font-size:9px;color:#666;margin-top:4px">Payee aur amount verify karein. Payment confirm hone tak Pending.</div>';
+    const qrHost=$('counterReceiptHeaderQr');if(qrHost)qrHost.appendChild(section);else $('counterReceiptBody').appendChild(section);
     section._qrReady=(async()=>{try{await (await window.getQRCode()).toCanvas(section.querySelector('canvas'),window.buildUpiUri(upiAmount),{width:512,margin:4,errorCorrectionLevel:'H'})}catch(error){section.dataset.qrFailed='true';section.querySelector('canvas')?.remove();const note=document.createElement('small');note.style.color='#a33b32';note.textContent='UPI QR generate nahi hua. Is bill ko QR ke bina save/export na karein; UPI ID aur internet check karke dobara bill banayein.';section.appendChild(note);console.error('Counter receipt UPI QR:',error)}})();
    }
   };
