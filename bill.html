@@ -48,6 +48,11 @@
  .bill-brand small{font-size:7pt}
  .wrap{width:100%;max-width:none;margin:0;padding:0}
  .card,.invoice-card{border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0 0 2mm!important;background:#fff!important}
+ .invoice-card{break-inside:auto!important;page-break-inside:auto!important}
+ .invoice-head-grid,.invoice-summary,.invoice-extra{break-inside:avoid;page-break-inside:avoid}
+ .invoice-items{break-inside:auto;page-break-inside:auto}
+ .invoice-items thead{display:table-header-group}
+ .invoice-items tr{break-inside:avoid;page-break-inside:avoid}
  .no-print,.success{display:none!important}
  .invoice-meta{font-size:7.5pt;padding-bottom:2mm;margin-bottom:2mm}
  .customer-block{padding-bottom:2mm;margin-bottom:2mm}
