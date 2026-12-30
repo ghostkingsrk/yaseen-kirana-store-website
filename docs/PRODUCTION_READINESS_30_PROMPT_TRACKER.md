@@ -1,6 +1,6 @@
 # Production Readiness — 30 Prompt Tracker
 
-Last updated: 2026-12-27  
+Last updated: 2026-12-30  
 Scope: the previously selected 30-item Part 3 shortlist only. This is not a restart of the 78-prompt audit.
 
 ## Status key
@@ -55,6 +55,8 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - \`55a760998ebf98fc4935bce1becb72fab8409aeb\` — single-flight guards for storefront store load, stock refresh, shop status, delivery settings, notifications and My Orders.
 - \`b90f8e0a107eace0ea6029377fce968fe97bdf90\` — pause recurring storefront polling while document is hidden.
 - \`85f8f8eea022f2a66adc7c3cc36d7b03d045c000\` — add CI regression assertions for single-flight guards and hidden-tab polling.
+
+- `c5f8a37` — website invoice now suppresses both payment QR and Pay Now on cancelled/canceled orders; paid invoices also suppress Pay Now. Workflow assertion added in `5d8ecbfd`; JavaScript syntax/feature checks passed.
 
 ## Safety / scope
 
