@@ -9,7 +9,7 @@
 
  const weightBox = document.createElement('div');
  weightBox.className = 'pos-extra';
- weightBox.innerHTML = '<b>Weight / Pack Pricing</b><div class="pos-grid"><div><label>Pack / Weight option</label><select id="counterWeightOption"><option value="">Regular quantity / unit</option></select></div><div id="counterCustomWeightWrap" class="hidden"><label>Custom weight (grams)</label><input id="counterCustomWeight" type="number" min="1" step="50" placeholder="e.g. 350"></div></div><div class="hint" id="counterWeightHint">Product select karne par saved weight rates yahan load honge.</div><div class="hint" id="counterWeightEstimate">Estimated bill amount yahan dikhega.</div>';
+ weightBox.innerHTML = '<b>Weight / Pack Pricing</b><div class="pos-grid"><div><label>Pack / Weight option</label><select id="counterWeightOption"><option value="">Regular quantity / unit</option></select></div><div id="counterCustomWeightWrap" class="hidden"><label>Seedha weight likhein (grams)</label><input id="counterCustomWeight" type="number" min="1" step="1" placeholder="450"></div></div><div class="hint" id="counterWeightHint">Product select karne par saved weight rates yahan load honge.</div><div class="hint" id="counterWeightEstimate">450 gram jaise custom weight yahin type karein; amount automatic calculate hoga.</div>';
  $('counterPricingHint').insertAdjacentElement('beforebegin', weightBox);
 
  const pay = $('counterPaymentMethod');
@@ -65,8 +65,8 @@
    }
    weightOptions=cached.options;weightPricing=cached.pricing;
    weightOptions.forEach(o=>sel.add(new Option(o.label+' · ₹'+Number(o.price).toFixed(2),o.id)));
-   if(weightPricing?.custom_weight_enabled)sel.add(new Option('Custom weight','__custom__'));
-   hint.textContent=weightOptions.length||weightPricing?.custom_weight_enabled?'Saved rate use hoga; stock selected weight ke hisaab se deduct hoga.':'Is product ka saved weight rate nahi hai.';
+   if(weightPricing?.custom_weight_enabled){sel.add(new Option('Custom weight','__custom__'));$('counterCustomWeightWrap').classList.remove('hidden');$('counterCustomWeight').min=String(weightPricing.custom_weight_min_grams||1);$('counterCustomWeight').step='1';$('counterCustomWeight').max=weightPricing.custom_weight_max_grams||'';}
+   hint.textContent=weightOptions.length||weightPricing?.custom_weight_enabled?'Saved rate use hoga; 450 jaise grams seedhe likhein ya saved pack chunein.':'Is product ka saved weight rate nahi hai.';
   }catch(e){hint.textContent='Weight rates load nahi hue: '+(e.message||'Internet check karein.')}
  }
  function renderWeightEstimate(){const selected=$('counterWeightOption').value,qty=Number($('counterProductQty').value)||1;let rate=Number($('counterProductPrice').value)||0,label='Regular item';if(selected==='__custom__'){const grams=Number($('counterCustomWeight').value),cfg=weightPricing,min=Number(cfg?.custom_weight_min_grams||1),max=cfg?.custom_weight_max_grams==null?Infinity:Number(cfg.custom_weight_max_grams),step=Number(cfg?.custom_weight_step_grams||1);if(!Number.isInteger(grams)||grams<min||grams>max||(grams-min)%step!==0){$('counterWeightEstimate').textContent='Allowed weight: '+min+'g'+(Number.isFinite(max)?'–'+max+'g':'')+' · step '+step+'g';return}rate=Number(cfg.custom_weight_rate_per_kg||0)*grams/1000;label=grams+'g'}else if(selected){const option=weightOptions.find(x=>x.id===selected);if(option){rate=Number(option.price||0);label=option.label}}$('counterWeightEstimate').textContent=label+' · '+qty+' × ₹'+rate.toFixed(2)+' = ₹'+(rate*qty).toFixed(2)}
@@ -77,10 +77,11 @@
   if(custom&&weightPricing){$('counterCustomWeight').min=String(weightPricing.custom_weight_min_grams||1);$('counterCustomWeight').step=String(weightPricing.custom_weight_step_grams||1);$('counterCustomWeight').max=weightPricing.custom_weight_max_grams||'';}
   renderWeightEstimate();
  });
- $('counterCustomWeight').addEventListener('input',renderWeightEstimate);$('counterProductQty').addEventListener('input',renderWeightEstimate);$('counterProductPrice').addEventListener('input',renderWeightEstimate);
+ $('counterCustomWeight').addEventListener('input',()=>{if($('counterCustomWeight').value.trim())$('counterWeightOption').value='__custom__';renderWeightEstimate()});$('counterProductQty').addEventListener('input',renderWeightEstimate);$('counterProductPrice').addEventListener('input',renderWeightEstimate);
  const oldAdd=$('addCounterProduct').onclick;
  $('addCounterProduct').onclick=()=>{
-  const selected=$('counterWeightOption').value;
+  const gramsText=$('counterCustomWeight').value.trim();
+  const selected=gramsText?'__custom__':$('counterWeightOption').value;
   if(!selected){if(oldAdd)oldAdd();return}
   const p=products.find(x=>x.id===$('counterProduct').value);
   if(!p){msg('counterMsg','Pehle product select karein.');return}
@@ -96,7 +97,7 @@
   $('counterProductPrice').value=price.toFixed(2);$('counterProductUnit').value=unit;
   addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity,unit_price:price,is_custom:false});
   $('counterProductQty').value='1';
-  $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.add('hidden');renderWeightEstimate();
+  $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.toggle('hidden',!weightPricing?.custom_weight_enabled);renderWeightEstimate();
  };
 
  function renderHeld(){
