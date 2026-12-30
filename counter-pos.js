@@ -42,7 +42,7 @@
  const previousBalanceValid=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim();if(!raw)return true;const amount=Number(raw);return Number.isFinite(amount)&&amount>=0};
  const previousBalance=()=>{const raw=String($('counterPreviousBalance')?.value||'').trim(),amount=Number(raw);return raw&&Number.isFinite(amount)&&amount>=0?amount:0};
  const total=()=>counterCart.reduce((s,x)=>s+Number(x.quantity)*Number(x.unit_price),0)+previousBalance();
- const billItems=()=>counterCart.map(x=>({product_id:x.product_id,product_name:x.product_name,unit:x.unit,quantity:x.quantity,unit_price:x.unit_price,is_custom:x.is_custom}));
+ const billItems=()=>counterCart.map(x=>({product_id:x.product_id,product_name:x.product_name,unit:x.unit,quantity:x.quantity,unit_price:x.unit_price,is_custom:x.is_custom,mrp_snapshot:x.mrp_snapshot??null}));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const n=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0};
 
