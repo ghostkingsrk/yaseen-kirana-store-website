@@ -36,7 +36,7 @@ jobs:
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
-          const categoryThumbnailLazyLoad = admin.includes('loading=\\\"lazy\\\" decoding=\\\"async\\\"') && admin.includes('width:48px;height:48px');
+          const categoryThumbnailLazyLoad = admin.includes('loading="lazy" decoding="async"') && admin.includes('width:48px;height:48px');
           if (!categoryThumbnailLazyLoad) throw new Error('Admin category thumbnails must lazy-load and decode asynchronously.');
           const imageUploadOptimizer = admin.includes('async function optimizeStoreImageForUpload(file)') &&
             admin.includes('1600/Math.max(bitmap.width,bitmap.height)') &&
