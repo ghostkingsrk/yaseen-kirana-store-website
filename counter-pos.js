@@ -95,7 +95,7 @@
   }
   const quantity=Number($('counterProductQty').value)||1;if(!Number.isFinite(quantity)||quantity<=0){msg('counterMsg','Valid quantity bharein.');return}
   $('counterProductPrice').value=price.toFixed(2);$('counterProductUnit').value=unit;
-  const baseMrp=Number(p.mrp)||0,baseUnit=String(p.unit||'').toLowerCase();const optionMrp=selected==='__custom__'?(baseMrp>0&&['kg','kgs','kilogram','kilograms'].includes(baseUnit)?Number((baseMrp*Number($('counterCustomWeight').value)/1000).toFixed(2)):null):selected?Number(weightOptions.find(x=>x.id===selected)?.mrp)||null:baseMrp||null;addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity,unit_price:price,is_custom:false,mrp_snapshot:optionMrp});
+  const baseMrp=Number(p.mrp)||0,baseUnit=String(p.unit||'').toLowerCase(),grams=Number($('counterCustomWeight').value),gramBase=['g','gm','gms','gram','grams'].includes(baseUnit);const optionMrp=selected==='__custom__'?(baseMrp>0&&['kg','kgs','kilogram','kilograms'].includes(baseUnit)?Number((baseMrp*grams/1000).toFixed(2)):baseMrp>0&&gramBase?Number((baseMrp*grams).toFixed(2)):null):selected?Number(weightOptions.find(x=>x.id===selected)?.mrp)||null:baseMrp||null;addCounterLine({product_id:p.id,product_name:p.name_en||p.name_hi,unit,quantity,unit_price:price,is_custom:false,mrp_snapshot:optionMrp});
   $('counterProductQty').value='1';
   $('counterWeightOption').value='';$('counterCustomWeight').value='';$('counterCustomWeightWrap').classList.toggle('hidden',!weightPricing?.custom_weight_enabled);renderWeightEstimate();
  };
