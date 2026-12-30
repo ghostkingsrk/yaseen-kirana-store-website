@@ -57,6 +57,9 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - \`85f8f8eea022f2a66adc7c3cc36d7b03d045c000\` — add CI regression assertions for single-flight guards and hidden-tab polling.
 
 - `c5f8a37` — website invoice now suppresses both payment QR and Pay Now on cancelled/canceled orders; paid invoices also suppress Pay Now. Workflow assertion added in `5d8ecbfd`; JavaScript syntax/feature checks passed.
+- `d631d36` — Admin category thumbnails defer offscreen loading and async decode; CI assertions added in `0b6825c` and passed in run `52684108623`.
+- `fe306e2` — storefront CI now asserts product/category/festival/banner images retain lazy loading and async decoding. Run `52698989335` is pending at tracker update time; do not count these new assertions as verified until it passes.
+- `2a7a528` — Customer Android photo-search decoded/scaled bitmaps are recycled in `finally` paths to reduce memory pressure on failure. Signed Customer + Admin release workflow `52694935142` passed.
 
 ## Safety / scope
 
