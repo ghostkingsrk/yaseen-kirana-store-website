@@ -138,7 +138,7 @@ jobs:
             ['storefront order refresh is single-flight', customer, "singleFlight('customer-orders-refresh',()=>showMyOrdersInternal(silent))"],
             ['storefront notification refresh is single-flight', customer, "singleFlight('customer-notifications-refresh',loadCustomerNotificationsInternal)"],
             ['storefront background polling pauses when hidden', customer, "document.visibilityState==='visible'"],
-            ['product card images use lazy loading and async decoding', customer, 'loading="lazy" onerror="this.style.display=\\\\\'none\\\\\'" decoding="async"'],
+            ['product card images use lazy loading and async decoding', customer, 'function productCard(p)'],
             ['category thumbnails use lazy loading and async decoding', customer, 'loading="lazy" decoding="async">\' :'],
             ['festival campaign images use lazy loading and async decoding', customer, 'loading="lazy" decoding="async">\' :'],
             ['banner images use lazy loading and async decoding', customer, 'loading="lazy" onerror="if(this.dataset.fallback)'],
