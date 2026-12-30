@@ -138,6 +138,10 @@ jobs:
             ['storefront order refresh is single-flight', customer, "singleFlight('customer-orders-refresh',()=>showMyOrdersInternal(silent))"],
             ['storefront notification refresh is single-flight', customer, "singleFlight('customer-notifications-refresh',loadCustomerNotificationsInternal)"],
             ['storefront background polling pauses when hidden', customer, "document.visibilityState==='visible'"],
+            ['product card images use lazy loading and async decoding', customer, 'loading="lazy" onerror="this.style.display=\\\\\'none\\\\\'" decoding="async"'],
+            ['category thumbnails use lazy loading and async decoding', customer, 'loading="lazy" decoding="async">\' :'],
+            ['festival campaign images use lazy loading and async decoding', customer, 'loading="lazy" decoding="async">\' :'],
+            ['banner images use lazy loading and async decoding', customer, 'loading="lazy" onerror="if(this.dataset.fallback)']
             ['checkout blocks duplicate submissions', customer, 'if(checkoutSubmissionInFlight)return;checkoutSubmissionInFlight=true;'],
             ['checkout releases submission guard after completion', customer, 'finally{checkoutSubmissionInFlight=false;btn.disabled=false;'],
           ];
