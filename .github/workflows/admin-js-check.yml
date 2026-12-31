@@ -197,13 +197,13 @@ jobs:
           for (const dir of ['.', 'admin']) {
             if (!fs.existsSync(dir)) continue;
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              if (entry.isFile() && /\\.(?:js|html|mjs)$/i.test(entry.name)) files.push(path.join(dir, entry.name));
+              if (entry.isFile() && /\.(?:js|html|mjs)$/i.test(entry.name)) files.push(path.join(dir, entry.name));
             }
           }
           const checked = [...new Set(files)].filter(file => fs.existsSync(file));
           for (const file of checked) {
             const source = fs.readFileSync(file, 'utf8');
-            const tokens = source.match(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g) || [];
+            const tokens = source.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g) || [];
             for (const token of tokens) {
               try {
                 const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
