@@ -20,13 +20,18 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check all deployed Edge Functions
+      - name: Type-check every repository-managed Edge Function
+        shell: bash
         run: |
-          deno check supabase/functions/store-photo-search/index.ts
-          deno check supabase/functions/yaseen-fcm/index.ts
-          deno check supabase/functions/store-notifications/index.ts
-          deno check supabase/functions/store-complaints/index.ts
-          deno check supabase/functions/supplier-bill-name/index.ts
-          deno check supabase/functions/customer-account/index.ts
-          deno check supabase/functions/customer-khata/index.ts
-          deno check supabase/functions/store-photo-search-v2/index.ts
+          set -euo pipefail
+          mapfile -d '' -t function_entrypoints < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -print0 | sort -z)
+          if [ "${#function_entrypoints[@]}" -eq 0 ]; then
+            echo "No repository-managed Edge Function entrypoints found."
+            exit 1
+          fi
+          printf 'Type-checking %s Edge Function entrypoints.\n' "${#function_entrypoints[@]}"
+          for entrypoint in "${function_entrypoints[@]}"; do
+            echo "::group::deno check ${entrypoint}"
+            deno check "${entrypoint}"
+            echo "::endgroup::"
+          done
