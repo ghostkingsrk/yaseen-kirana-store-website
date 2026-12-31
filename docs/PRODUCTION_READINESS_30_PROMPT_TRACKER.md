@@ -25,7 +25,7 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 9 | Keyboard navigation | Needs audit | Check dialogs, menus, filters, focus order and visible focus on web. |
 | 10 | Reduced-motion support | Partial | Existing motion support needs a full prefers-reduced-motion audit across CSS and native animations. |
 | 11 | Scroll-position preservation | Partial | Storefront stock/order refresh code preserves anchors in key views; verify other rerender paths. |
-| 12 | CSRF protection | Partial — bearer-token architecture reviewed | Customer account and customer Khata Edge Functions reject foreign Origin on POST and preflight while allowing Origin-less native calls; supplier bill-name has fixed-origin CORS. Website direct PostgREST RPC calls use explicit Authorization bearer headers rather than ambient cookies, so classic cookie-based CSRF is not the primary risk. CORS alone is not CSRF protection; inventory all state-changing endpoints and verify no cookie-authenticated mutation path remains. |
+| 12 | CSRF protection | Verified — token-based/no ambient-cookie mutations | Reviewed all 8 deployed Edge Function entrypoints. Browser state-changing Edge Functions enforce the fixed production Origin; notifications and complaints also check Origin on POST. Photo-search endpoints are intentionally public, use no ambient browser credentials, validate payloads and apply shared database-backed rate limits. Website direct PostgREST calls use explicit bearer headers rather than ambient cookies. Native Origin-less requests remain supported where required. This addresses classic CSRF exposure; CORS is not treated as authentication. |
 | 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
 | 14 | Server validation | Partial — customer review/feedback ownership verified live | Migration `20261227081939_harden_customer_review_feedback_order_ownership` is applied in production. Live function inspection confirms 8-argument review/feedback RPCs require account session hash or 64-hex guest access key; legacy 5-/6-argument identifier-only overloads have anon/authenticated execution revoked. Website `index.html` calls the proof-aware overloads. Remaining financial, order, stock and Khata mutations still need audit. |
 | 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
@@ -47,7 +47,7 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 
 ## 10-step challenge — execution notes
 
-### Step 1: CSRF + server-side validation (in progress)
+### Step 1: CSRF + server-side validation (security audit substantially complete; validation coverage follow-up remains)
 
 - Rechecked website and Native repository branch heads; both remain on the existing `main` branches. No branch switch or production data mutation was performed.
 - Confirmed the customer review/feedback ownership-hardening migration is present in source and applied in production as version `20261227081939`.
@@ -55,6 +55,11 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - Confirmed current website callers send `p_customer_session_hash` and `p_guest_access_key` for both review and order-linked feedback.
 - CSRF assessment: website direct RPC uses explicit bearer Authorization headers; the inspected account/Khata Edge Functions enforce the fixed website Origin on browser POST and preflight while permitting Origin-less native clients. This reduces classic ambient-cookie CSRF exposure but does not make CORS a substitute for authentication. Complete state-changing endpoint inventory is still required before marking prompt 12 fully verified.
 - No code or production changes were needed for this verified slice. Continue auditing remaining mutation endpoints before closing Step 1.
+- Completed a read-only live inventory of public SECURITY DEFINER mutation RPCs. Customer order binding, cancellation, order lookup, account checkout, reviews and feedback require an order access-key hash and/or active customer-session hash; legacy identifier-only review/feedback overloads and the legacy 3-argument order-binding overload have execution revoked for `anon` and `authenticated`.
+- Audited exposed admin financial/order/stock/Khata mutation RPCs: authenticated admin membership is checked in each exposed function (direct `store_admin_users` membership checks or `is_store_admin()`); high-value write tables have RLS policies limited to authenticated admins. No anon direct-write policy was found for the inspected orders, order items, counter sales/items, debtor ledger/accounts, supplier purchases/payments, or product writes.
+- Public restock-alert RPC accepts a mobile number and only creates/resets a pending subscription for an available catalogue product; it does not expose ledger/order data or perform a financial/stock mutation. Keep it on the abuse/rate-limit review list, not as an authorization bypass.
+- Prompt 12 is now verified. Prompt 14 remains partial until direct PostgREST write paths and the remaining business-level validation constraints are checked end-to-end; no risky schema/permission changes were made.
+
 
 ## Recent implementation commits
 
