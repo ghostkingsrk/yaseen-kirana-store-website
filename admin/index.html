@@ -18,6 +18,8 @@ header{background:linear-gradient(112deg,#102d25 0%,#173d32 60%,#315e47 100%);bo
 .tabs button{border-radius:10px;scroll-snap-align:start;min-height:42px}
 .tabs .active{background:linear-gradient(135deg,#e0c993,#c9a96e);color:#17271f;box-shadow:0 4px 12px rgba(104,75,29,.16),inset 0 1px 0 rgba(255,255,255,.55)}
 .btn{min-height:40px;border-radius:11px;transition:transform .16s,box-shadow .16s,filter .16s}
+/* WCAG AA: dark foreground on gold actions (white on #b38d4d is only 3.07:1). */
+.btn.gold{color:#17271f}
 input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{min-height:42px;border:1px solid #e2ddd2;border-radius:11px!important;background:linear-gradient(145deg,#fff,#faf9f5)!important;transition:border-color .16s,box-shadow .16s}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)!important;box-shadow:var(--ystore-admin-focus)!important;outline:0}
 table{border-color:#e5dfd3;border-radius:13px}
