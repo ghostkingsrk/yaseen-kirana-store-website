@@ -62,6 +62,13 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - Reviewed current Admin direct-write paths in `admin/index.html`: product, delivery-slot, shop-control, theme, offer, banner and campaign mutations are authenticated Admin-client writes behind Admin-only RLS; order-status bulk writes are guarded by the database order-lifecycle and packing triggers; order payment/financial state is otherwise routed through dedicated admin RPCs. This is a verified authorization boundary, but direct-write business-rule coverage still needs per-table constraint/trigger review before prompt 14 can be marked fully verified.
 
 
+### Step 1 follow-up — Admin offer save failure safety (2026-12-31)
+
+- Updated the Admin offer workflow to validate title/minimum/reward values before writes, capture currently active offer IDs, insert the new offer as inactive first, then deactivate previous offers and activate the new row.
+- If draft insertion fails, existing active offer remains untouched. If old-offer deactivation fails, the draft is deleted. If new activation fails, the code attempts to restore the previously active rows by their captured IDs and removes the draft; any restore/delete failure is surfaced as an explicit warning rather than silently reported as success.
+- Website Admin source commit: `3957712` (initial failure-safe sequence), follow-up `86bf7e2` (restore by captured active IDs).
+- This is client-side compensating logic, not a database transaction. Network interruption or RLS/DB failure can still leave an inconsistent state; a server-side atomic RPC would be the stronger final solution and needs schema/security review. Do not count Step 1 complete yet.
+
 ## Recent implementation commits
 
 - `d6397bf` — enforce fixed-origin CORS preflight checks in customer-account Edge Function.
