@@ -1,6 +1,6 @@
 # Production Readiness — 30 Prompt Tracker
 
-Last updated: 2026-12-30  
+Last updated: 2026-12-31  
 Scope: the previously selected 30-item Part 3 shortlist only. This is not a restart of the 78-prompt audit.
 
 ## Status key
@@ -25,9 +25,9 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 9 | Keyboard navigation | Needs audit | Check dialogs, menus, filters, focus order and visible focus on web. |
 | 10 | Reduced-motion support | Partial | Existing motion support needs a full prefers-reduced-motion audit across CSS and native animations. |
 | 11 | Scroll-position preservation | Partial | Storefront stock/order refresh code preserves anchors in key views; verify other rerender paths. |
-| 12 | CSRF protection | Partial — CORS preflight hardened | Customer account, customer Khata and supplier bill-name Edge Functions now return the fixed production origin and reject foreign-origin preflight requests; actual POST origin checks remain. This is defence-in-depth, not a substitute for endpoint authentication/session validation. Cookie/session and all state-changing endpoint coverage still needs review. |
+| 12 | CSRF protection | Partial — bearer-token architecture reviewed | Customer account and customer Khata Edge Functions reject foreign Origin on POST and preflight while allowing Origin-less native calls; supplier bill-name has fixed-origin CORS. Website direct PostgREST RPC calls use explicit Authorization bearer headers rather than ambient cookies, so classic cookie-based CSRF is not the primary risk. CORS alone is not CSRF protection; inventory all state-changing endpoints and verify no cookie-authenticated mutation path remains. |
 | 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
-| 14 | Server validation | Partial | RPC/Edge Function validation exists; audit all financial, order, stock and Khata mutations. |
+| 14 | Server validation | Partial — customer review/feedback ownership verified live | Migration `20261227081939_harden_customer_review_feedback_order_ownership` is applied in production. Live function inspection confirms 8-argument review/feedback RPCs require account session hash or 64-hex guest access key; legacy 5-/6-argument identifier-only overloads have anon/authenticated execution revoked. Website `index.html` calls the proof-aware overloads. Remaining financial, order, stock and Khata mutations still need audit. |
 | 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
 | 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB), customer complaint photos (5 MB), supplier bill scan images (9 MB decoded), and active/legacy customer photo-search inputs validate actual JPEG/PNG/WEBP signatures against declared MIME types before storage/AI processing. Other upload endpoints remain to audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`, `dfa8460`, `ba18086`, `dae0eb7`, `60e81c4`, `b277095`, `df78aae`. |
 | 17 | One-time reset links | Verified | Existing reset flow uses one-time/expiring tokens; re-check backend invalidation semantics during security pass. |
@@ -44,6 +44,17 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 28 | Uptime alerts | Needs audit | Verify free existing monitoring/alerting before considering any new service. |
 | 29 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
 | 30 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
+
+## 10-step challenge — execution notes
+
+### Step 1: CSRF + server-side validation (in progress)
+
+- Rechecked website and Native repository branch heads; both remain on the existing `main` branches. No branch switch or production data mutation was performed.
+- Confirmed the customer review/feedback ownership-hardening migration is present in source and applied in production as version `20261227081939`.
+- Read-only live SQL inspection confirmed the proof-aware 8-argument review/feedback RPC overloads require the customer session hash or guest access key; legacy identifier-only overloads have execution revoked for `anon` and `authenticated`.
+- Confirmed current website callers send `p_customer_session_hash` and `p_guest_access_key` for both review and order-linked feedback.
+- CSRF assessment: website direct RPC uses explicit bearer Authorization headers; the inspected account/Khata Edge Functions enforce the fixed website Origin on browser POST and preflight while permitting Origin-less native clients. This reduces classic ambient-cookie CSRF exposure but does not make CORS a substitute for authentication. Complete state-changing endpoint inventory is still required before marking prompt 12 fully verified.
+- No code or production changes were needed for this verified slice. Continue auditing remaining mutation endpoints before closing Step 1.
 
 ## Recent implementation commits
 
