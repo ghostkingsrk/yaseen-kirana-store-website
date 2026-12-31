@@ -128,7 +128,7 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 | 16 | Staging environment | Deferred | User's constraint is production repositories only and no separate test project/environment; do not create one. Use safe local/CI tests. |
 | 17 | API pagination | Needs audit | No complete endpoint-by-endpoint pagination proof. |
 | 18 | N+1 query optimization | Needs audit | Requires tracing actual high-volume queries and request patterns before changing them. |
-| 19 | Search debounce | Needs audit | No consistent debounce implementation proven across website/native search paths. |
+| 19 | Search debounce | Partial | Storefront website search applies a 160 ms delayed render; Native Admin quick/product searches filter immediately. Customer/native search parity and large-catalog performance still need review. |
 | 20 | Browser caching | Partial | Some asset/image loading optimizations exist; safe static-vs-personalized cache policy is not fully verified. |
 | 21 | Exponential backoff | Partial | Transport-level OkHttp retry exists; bounded application-level transient API retry/backoff not proven. |
 | 22 | Circuit breaker | Pending | No verified circuit-breaker implementation. |
