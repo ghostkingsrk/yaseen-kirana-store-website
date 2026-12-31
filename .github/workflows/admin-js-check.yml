@@ -65,6 +65,23 @@ jobs:
             admin.includes("canvas.toBlob(resolve,'image/webp',quality)") &&
             (admin.split('upload(path,uploadFile,{contentType:uploadFile.type,upsert:false})').length - 1) === 3;
           if (!imageUploadOptimizer) throw new Error('Product, category and banner uploads must use the bounded WebP image optimizer when supported.');
+          const counterPos = fs.readFileSync('counter-pos.js', 'utf8');
+          const counterBillFlow = admin.slice(admin.indexOf('function counterBillItems()'), admin.indexOf('function counterTotal()', admin.indexOf('function counterBillItems()')));
+          const customAmountUi = counterPos.includes('id=\'counterCustomAmountName\'') &&
+            counterPos.includes('id=\'counterCustomAmountValue\'') &&
+            counterPos.includes('id=\'addCounterCustomAmount\'');
+          const customAmountValidation = counterPos.includes("if(!name){msg('counterMsg','Custom item ka naam bharein.')") &&
+            counterPos.includes("if(!Number.isFinite(amount)||amount<=0){msg('counterMsg','Valid amount ₹0 se zyada bharein.')");
+          const customAmountLine = counterPos.includes("product_id:null,product_name:name,unit:'custom',quantity:1,unit_price:Number(amount.toFixed(2)),is_custom:true,mrp_snapshot:null");
+          const customAmountSerializer = counterBillFlow.includes('product_id:x.product_id') &&
+            counterBillFlow.includes('product_name:x.product_name') &&
+            counterBillFlow.includes('is_custom:x.is_custom');
+          const customAmountDatabase = fs.readFileSync('supabase/migrations/20261201053904_add_offline_counter_billing.sql', 'utf8');
+          if (!customAmountUi || !customAmountValidation || !customAmountLine || !customAmountSerializer ||
+              !customAmountDatabase.includes('product_id uuid references public.store_products(id)') ||
+              !customAmountDatabase.includes("if v_product_id is null then v_is_custom := true; end if;")) {
+            throw new Error('Website Counter POS custom-amount item must validate name/amount, serialize as a product-less custom bill line, and remain compatible with counter sale storage.');
+          }
           const bill = fs.readFileSync('bill.html', 'utf8');
           const cancelledInvoicePaymentGuard = bill.includes("orderState==='cancelled'||orderState==='canceled'") &&
             bill.includes("paymentState==='paid'") &&
