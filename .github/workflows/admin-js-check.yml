@@ -188,6 +188,35 @@ jobs:
           }
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
+      - name: Reject embedded Supabase service-role JWTs in browser code
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const files = ['index.html', 'bill.html', 'admin/index.html', 'theme.js', 'counter-pos.js', 'customer-khata.js', 'customer-account.js', 'admin-khata.js', 'supplier-bill-scan.js'];
+          for (const dir of ['.', 'admin']) {
+            if (!fs.existsSync(dir)) continue;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.isFile() && /\\.(?:js|html|mjs)$/i.test(entry.name)) files.push(path.join(dir, entry.name));
+            }
+          }
+          const checked = [...new Set(files)].filter(file => fs.existsSync(file));
+          for (const file of checked) {
+            const source = fs.readFileSync(file, 'utf8');
+            const tokens = source.match(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g) || [];
+            for (const token of tokens) {
+              try {
+                const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+                if (payload.role === 'service_role' || payload.role === 'supabase_admin') {
+                  throw new Error('Privileged Supabase JWT found in browser-facing file: ' + file);
+                }
+              } catch (error) {
+                if (error.message.includes('Privileged Supabase JWT')) throw error;
+              }
+            }
+          }
+          console.log('Scanned ' + checked.length + ' browser-facing files for embedded privileged Supabase JWTs.');
+          NODE
       - name: Parse all storefront and admin inline scripts
         run: |
           node --input-type=module <<'NODE'
