@@ -62,6 +62,12 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - Reviewed current Admin direct-write paths in `admin/index.html`: product, delivery-slot, shop-control, theme, offer, banner and campaign mutations are authenticated Admin-client writes behind Admin-only RLS; order-status bulk writes are guarded by the database order-lifecycle and packing triggers; order payment/financial state is otherwise routed through dedicated admin RPCs. This is a verified authorization boundary, but direct-write business-rule coverage still needs per-table constraint/trigger review before prompt 14 can be marked fully verified.
 
 
+### Step 1 follow-up — Live catalog validation/constraint inventory (read-only, 2026-12-31)
+
+- Queried live `information_schema.columns`, `pg_constraint`, and `information_schema.triggers` for `store_products`, `store_product_pricing`, `store_product_price_options`, `store_offers`, `store_delivery_slots`, `store_delivery_settings`, `store_banners`, and `store_categories`.
+- Required columns and defaults exist, but the inspected tables returned no CHECK/UNIQUE/PRIMARY/FOREIGN constraints in the queried constraint inventory. Current triggers found: category hierarchy enforcement and product cost fill; no trigger-level numeric range validation surfaced for product prices, stock, pricing option amounts, or offer reward/minimum amounts.
+- This confirms website Admin client-side validation cannot be treated as server-side validation: authenticated direct writes can still need DB-level business constraints and transaction-safe product/pricing persistence. No production DDL or data changed. Proposed DB constraints/RPC should be prepared as migration, reviewed for existing data compatibility, and applied only with explicit user approval.
+
 ### Step 1 follow-up — Admin offer save failure safety (2026-12-31)
 
 - Updated the Admin offer workflow to validate title/minimum/reward values before writes, capture currently active offer IDs, insert the new offer as inactive first, then deactivate previous offers and activate the new row.
