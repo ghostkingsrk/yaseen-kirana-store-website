@@ -36,6 +36,28 @@ jobs:
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
+          const productSaveStart = admin.indexOf("$('productForm').onsubmit=");
+          const productSaveEnd = admin.indexOf("$('generateHindiDescription').onclick=", productSaveStart);
+          if (productSaveStart < 0 || productSaveEnd < 0) throw new Error('Admin product save flow boundaries not found; review the CI assertion before changing the save handler.');
+          const productSave = admin.slice(productSaveStart, productSaveEnd);
+          const firstProductWrite = productSave.indexOf('let q=editingProduct?supabase.from(\'store_products\')');
+          if (firstProductWrite < 0) throw new Error('Admin product save database write was not found.');
+          for (const validation of [
+            "if(mode==='quantity'){",
+            "if(mode==='weight'&&val(f,'custom_weight_enabled')){",
+            "const weightOptions=mode==='weight'?optionRows",
+            "if(mrp!==null&&(!Number.isFinite(mrp)||mrp<o.price))"
+          ]) {
+            const at = productSave.indexOf(validation);
+            if (at < 0 || at > firstProductWrite) throw new Error('Product pricing validation must run before the first product-table write: ' + validation);
+          }
+          for (const writeGuard of [
+            "const {error:pe}=await supabase.from('store_product_pricing').upsert(pricing,{onConflict:'product_id'});if(pe)throw pe;",
+            "const {error:de}=await supabase.from('store_product_price_options').delete().eq('product_id',productId);if(de)throw de;",
+            "if(oe)throw oe"
+          ]) {
+            if (!productSave.includes(writeGuard)) throw new Error('Admin product save must surface pricing/options write failures: ' + writeGuard);
+          }
           const categoryThumbnailLazyLoad = admin.includes('loading="lazy" decoding="async"') && admin.includes('width:48px;height:48px');
           if (!categoryThumbnailLazyLoad) throw new Error('Admin category thumbnails must lazy-load and decode asynchronously.');
           const imageUploadOptimizer = admin.includes('async function optimizeStoreImageForUpload(file)') &&
