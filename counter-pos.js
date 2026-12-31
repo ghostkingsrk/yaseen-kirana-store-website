@@ -25,6 +25,21 @@
  const billHeading = [...root.querySelectorAll('h3')].find(x => /Bill Items/i.test(x.textContent));
  if (billHeading) billHeading.insertAdjacentElement('beforebegin',holdBox);
 
+ // Quick custom-amount line: no catalog lookup or product-rate dependency.
+ const customAmountBox=document.createElement('div');
+ customAmountBox.className='pos-extra';
+ customAmountBox.id='counterCustomAmountBox';
+ customAmountBox.innerHTML='<b>Custom Amount Item</b><div class="pos-grid"><div><label>Item name</label><input id="counterCustomAmountName" type="text" maxlength="120" placeholder="Jaise loose saman / extra charge"></div><div><label>Seedha amount (₹)</label><input id="counterCustomAmountValue" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="50.00"></div></div><div class="pos-actions"><button type="button" class="btn gold" id="addCounterCustomAmount">Add Custom Amount</button></div><div class="hint">Catalog product ya saved rate ki zarurat nahi; bill total automatically update hoga.</div>';
+ if(billHeading)billHeading.insertAdjacentElement('beforebegin',customAmountBox);
+ $('addCounterCustomAmount').addEventListener('click',()=>{
+  const name=$('counterCustomAmountName').value.trim(),amount=Number($('counterCustomAmountValue').value);
+  if(!name){msg('counterMsg','Custom item ka naam bharein.');$('counterCustomAmountName').focus();return}
+  if(!Number.isFinite(amount)||amount<=0){msg('counterMsg','Valid amount ₹0 se zyada bharein.');$('counterCustomAmountValue').focus();return}
+  if(typeof addCounterLine!=='function'){msg('counterMsg','Counter bill add handler available nahi hai.');return}
+  addCounterLine({product_id:null,product_name:name,unit:'custom',quantity:1,unit_price:Number(amount.toFixed(2)),is_custom:true,mrp_snapshot:null});
+  $('counterCustomAmountName').value='';$('counterCustomAmountValue').value='';
+ });
+
  const receipt = $('counterReceipt');
  if (receipt) {
   const actions = document.createElement('div');
