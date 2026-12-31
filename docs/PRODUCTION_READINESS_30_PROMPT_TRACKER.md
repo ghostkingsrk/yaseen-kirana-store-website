@@ -102,3 +102,50 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - Follow-up direct-write validation audit (2026-12-31): read-only production catalog of constraints/triggers for `store_products`, `store_product_pricing`, `store_product_price_options`, `store_categories`, `store_banners`, `store_offers`, `store_delivery_slots`, and `store_delivery_settings` found no CHECK/UNIQUE/PRIMARY/FOREIGN KEY constraints in the returned set; only the category hierarchy trigger and product-cost snapshot trigger were present. This means client-side form checks must not be mistaken for authoritative server validation. In Admin product save, the product row is written before quantity-pricing validation/upsert, so a later pricing failure can leave a partially configured product. Offer creation deactivates the current active offer before attempting the new insert, so an insert failure can leave no active offer. These are concrete workflow/validation gaps for targeted remediation. No production DDL, permissions, customer data, or business records were changed. Adding database constraints/triggers requires a reviewed migration and explicit production-change approval; do not apply a speculative blanket constraint set.
 
 - Admin product-form validation improvement (2026-12-31): `admin/index.html` now checks product name, selling price, stock quantity, MRP-vs-selling-price, purchase cost, quantity pricing, and custom-weight rate/min/max/step before image upload or the first product-table write. Commit `17aee78`. Static syntax check passed for the page's two classic inline scripts; module scripts were excluded from classic-script parsing because they contain imports. This is client-side validation hardening, not proof of authoritative database/server-side constraints; the product/pricing multi-table save is still non-transactional and remains a known gap. No production data/schema changed.
+
+
+## Current Master Prompt — 30-item crosswalk (read-only audit, 2026-12-31)
+
+This is a separate crosswalk for the user's current 30-item roadmap. It must not be conflated with the earlier Part 3 shortlist above. Statuses below reflect repository/live-source evidence observed on 2026-12-31; "partial" means some implementation exists but the complete requirement is not proven.
+
+| # | Current roadmap item | Status | Evidence / next safe action |
+|---:|---|---|---|
+| 1 | Database backup system | Partial | Backup/recovery runbook exists; no recent database export artifact or scheduled backup proof verified. |
+| 2 | Storage file backup | Partial | Runbook documents separate storage backup; no verified export of the live 25 objects in 4 buckets. |
+| 3 | Backup restore test | Pending | No completed isolated restore evidence found. |
+| 4 | RLS and permissions | Partial — substantial prior hardening | 55/55 public tables have RLS enabled; 81 public policies and 7 storage policies observed. Linter reports 16 RLS-enabled tables without policies (private/session-bound tables may be intentionally inaccessible), 10 anon-executable and 29 authenticated-executable SECURITY DEFINER functions. Function-level authorization review is required; do not blanket-revoke. |
+| 5 | Server-side input validation | Partial | Customer review/feedback ownership and multiple secure mutation RPCs exist. Catalog table constraints/business validation remain incomplete; client-side validation is not authoritative. |
+| 6 | File upload security | Partial — hardened | JPEG/PNG/WEBP signature and size validation exists for Khata receipts, complaint photos, supplier bill scans and customer photo-search inputs. Complete endpoint inventory still needed. |
+| 7 | Session/token security | Partial | Native encrypted session storage and secure customer session/order access exist; refresh rotation/revocation semantics still need verification. |
+| 8 | Admin 2FA parity and CSP | Partial | Website Admin includes Google Authenticator MFA flow. Native Admin MFA parity not verified; no repository response-header CSP configuration found. |
+| 9 | Automated integration tests | Partial | CI and targeted unit/static regression checks exist; current Native core unit-test inventory is small and a full integration suite was not verified. |
+| 10 | Dedicated error tracking | Pending | No verified Sentry/Crashlytics or equivalent dedicated error-tracking integration. |
+| 11 | API/backend health checks | Needs audit | No complete current evidence of a monitored health-check endpoint and dependency readiness checks. |
+| 12 | Uptime alerts | Pending | No verified free uptime alert configuration. |
+| 13 | Structured logging | Pending | No complete structured log schema/centralized retention evidence verified. |
+| 14 | Admin action audit trail | Partial | Customer-account, Khata receipt and related audit records exist; coverage of all sensitive Admin actions is incomplete. |
+| 15 | Deployment rollback | Partial | CI/release artifacts and deployment history exist; tested one-step rollback procedure not verified. |
+| 16 | Staging environment | Deferred | User's constraint is production repositories only and no separate test project/environment; do not create one. Use safe local/CI tests. |
+| 17 | API pagination | Needs audit | No complete endpoint-by-endpoint pagination proof. |
+| 18 | N+1 query optimization | Needs audit | Requires tracing actual high-volume queries and request patterns before changing them. |
+| 19 | Search debounce | Needs audit | No consistent debounce implementation proven across website/native search paths. |
+| 20 | Browser caching | Partial | Some asset/image loading optimizations exist; safe static-vs-personalized cache policy is not fully verified. |
+| 21 | Exponential backoff | Partial | Transport-level OkHttp retry exists; bounded application-level transient API retry/backoff not proven. |
+| 22 | Circuit breaker | Pending | No verified circuit-breaker implementation. |
+| 23 | Duplicate API/idempotency | Partial | Single-flight guards and selected financial client_request_id protections exist; endpoint coverage is incomplete. |
+| 24 | Selective Undo | Needs audit | No verified complete user-safe undo flow across supported Admin operations. |
+| 25 | Form validation | Partial | Product and offer validation improvements exist; server-side and cross-screen validation remains incomplete. |
+| 26 | Empty states | Partial | Some screens have empty-state handling; complete customer/Admin flow inventory remains. |
+| 27 | Layout-shift prevention | Partial | Lazy image loading and some layout protections exist; CLS measurement and broad reserved-space audit not verified. |
+| 28 | Accessibility/contrast | Partial | Focus-visible, reduced-motion and forced-colours support exist in website Admin; full contrast/keyboard/native screen audit remains. |
+| 29 | p95 latency monitoring | Pending | No verified p95 API latency dashboard/alert. |
+| 30 | Load/stress testing | Pending | No recent measured load/stress baseline verified; production customer/order/financial data must not be used for destructive tests. |
+
+### Additional live audit observations
+
+- Supabase currently reports 10 ACTIVE Edge Functions. Eight have source folders in this repository: `customer-account`, `customer-khata`, `store-complaints`, `store-notifications`, `store-photo-search`, `store-photo-search-v2`, `supplier-bill-name`, and `yaseen-fcm`. The two active functions without source folders in this repository are `jarvis-assistant` and `store-description-generator`. Do not delete, redeploy or recreate them without explicit scope/approval.
+- The Edge Function CI was changed on 2026-12-31 to discover and type-check every repository-managed `supabase/functions/*/index.ts` entrypoint automatically, rather than maintaining a hard-coded list. CI run must pass before counting this as verified.
+- Current Supabase security advisor also reports leaked-password protection disabled. This is an Auth configuration change with potential login impact; inspect current Auth settings and prepare a change plan, but do not change production Auth settings without explicit approval.
+- The SECURITY DEFINER advisor warnings are not proof of exploitable access by themselves. Current inspected functions pin `search_path` to an empty value; public customer functions and admin-only functions have different intended access models. Review each function's body, grants and callers before changing EXECUTE permissions.
+- Performance advisor reports 13 unindexed foreign keys and 40 unused-index candidates. Do not add/drop indexes blindly; verify query plans, table size and usage windows first.
+- No production schema, permissions, Auth settings, storage objects, customer records, orders, Khata or financial data were changed during this audit.
