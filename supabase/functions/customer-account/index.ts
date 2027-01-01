@@ -23,8 +23,18 @@ function token() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function resetCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return [...bytes].map(b => String(b % 10)).join("");
+  // Reject the top six byte values so every decimal digit has equal probability.
+  // 250 is divisible by 10; modulo reduction is therefore unbiased.
+  const digits: string[] = [];
+  while (digits.length < 12) {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    for (const byte of bytes) {
+      if (byte >= 250) continue;
+      digits.push(String(byte % 10));
+      if (digits.length === 12) break;
+    }
+  }
+  return digits.join("");
 }
 async function requireAdmin(req: Request) {
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
