@@ -28,6 +28,7 @@ return result;
 }
 button.addEventListener("click",async()=>{button.disabled=true;button.textContent="Please wait...";try{if(!("Notification"in window)||!("serviceWorker"in navigator))throw new Error("Is browser mein push notifications supported nahi hain.");const permission=await Notification.requestPermission();if(permission!=="granted"){button.textContent=permission==="denied"?"🔕":"🔔";throw new Error("Notifications Allow karein. Block ho gaya ho to browser site settings mein Allow karein.");}await enableAndRegister();}catch(e){button.disabled=false;alert(e.message||"Notifications enable nahi ho payi.");}});
 window.yaseenFcmSyncMobile=async value=>{if(role==="customer"&&"Notification" in window&&Notification.permission==="granted")return enableAndRegister(value);};
+window.yaseenFcmSyncAccount=async()=>{if(role==="customer"&&"Notification" in window&&Notification.permission==="granted")return enableAndRegister();};
 window.yaseenFcmSyncKhata=async(sessionToken,value)=>{if(role==="customer"&&sessionToken&&"Notification" in window&&Notification.permission==="granted")return enableAndRegister(value,sessionToken);};
 if("Notification"in window&&Notification.permission==="granted"&&localStorage.getItem("yaseen_fcm_enabled")==="1")enableAndRegister().catch(e=>console.warn("FCM token refresh:",e));
 const campaign=document.getElementById("fcmCampaignForm");
