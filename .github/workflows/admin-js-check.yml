@@ -90,6 +90,7 @@ jobs:
           const notifications = fs.readFileSync('supabase/functions/store-notifications/index.ts', 'utf8');
           const customerAccount = fs.readFileSync('customer-account.js', 'utf8');
           const customerAccountEdge = fs.readFileSync('supabase/functions/customer-account/index.ts', 'utf8');
+          const fcmClient = fs.readFileSync('fcm-client.js', 'utf8');
           const complaints = fs.readFileSync('supabase/functions/store-complaints/index.ts', 'utf8');
           const supplierBillName = fs.readFileSync('supabase/functions/supplier-bill-name/index.ts', 'utf8');
           const photoSearchV2 = fs.readFileSync('supabase/functions/store-photo-search-v2/index.ts', 'utf8');
@@ -132,6 +133,10 @@ jobs:
             ['website customer notification list sends account session', customer, "customer_session_token:accountToken"],
             ['website customer notification actions require account session', customer, "if(!accountToken){alert('Notification manage karne ke liye shopping account mein login karein.');return}"],
             ['customer account edge session validation remains server-side', customerAccountEdge, 'service_store_customer_validate_session'],
+            ['website shopping login resyncs account-bound FCM token', customerAccount, 'window.yaseenFcmSyncAccount?.()'],
+            ['website FCM exposes account-session resync callback', fcmClient, 'window.yaseenFcmSyncAccount=async()=>'],
+            ['website FCM sends verified account session token', fcmClient, 'customer_account_session_token:accountSession'],
+            ['website logout resyncs FCM without account session', customerAccount, 'await window.yaseenFcmSyncAccount?.();'],
             ['complaint function verifies saved orders', complaints, 'get_customer_store_orders_secure'],
             ['customer cancel uses secure access', customer, "customer_cancel_store_order_secure"],
             ['feedback order id submission', customer, 'p_order_id:selectedOrderId'],
