@@ -108,6 +108,9 @@ jobs:
           if (!legacyPhotoSearchSignature) throw new Error('Legacy customer photo search must verify actual JPEG/PNG/WEBP file signatures.');
           if (!khataUploadSignature) throw new Error('Khata receipt upload must verify actual JPEG/PNG/WEBP file signatures.');
           const reviewOwnership = fs.readFileSync('supabase/migrations/20261226120000_harden_customer_review_feedback_order_ownership.sql', 'utf8');
+          const accountCheckout = fs.readFileSync('supabase/migrations/20270101024500_revoke_legacy_guest_checkout_rpc.sql', 'utf8');
+          if (!accountCheckout.includes('revoke all on function public.place_store_order_with_offer_and_delivery_slot(')) throw new Error('Legacy guest checkout RPC must not be directly executable by customers.');
+          if (customer.includes("supabase.rpc('place_store_order_with_offer_and_delivery_slot'")) throw new Error('Storefront must use the account-session checkout RPC.');
           const checks = [
             ['customer brand filter', customer, 'id="brandFilter"'],
             ['admin product brand field', admin, 'name="brand"'],
@@ -144,6 +147,7 @@ jobs:
             ['claimed offer excluded from normal product stock controls', customer, 'cart.filter(x=>!x.is_claimed_offer)'],
             ['claimed offer checkout uses server-side offer pricing', customer, 'p_claim_offer:!!(activeOffer&&claimedOfferId===activeOffer.id)'],
             ['customer checkout uses validated account session RPC', customer, 'place_store_order_with_account_and_offer_and_delivery_slot'],
+            ['legacy guest checkout RPC is revoked by migration', accountCheckout, 'from public, anon, authenticated'],
             ['customer checkout requires account session', customer, 'yaseenCustomerAccount?.getSessionToken?.()'],
             ['customer My Orders uses account session', customer, "window.yaseenCustomerAccount.call('orders')"],
             ['voice recognition alternatives', customer, 'rec.maxAlternatives=5'],
