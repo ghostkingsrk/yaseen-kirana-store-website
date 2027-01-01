@@ -7,6 +7,7 @@ on:
       - 'admin/**'
       - 'index.html'
       - 'bill.html'
+      - '_headers'
       - '*.js'
       - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
@@ -16,6 +17,7 @@ on:
       - 'admin/**'
       - 'index.html'
       - 'bill.html'
+      - '_headers'
       - '*.js'
       - 'supabase/**'
       - '.github/workflows/admin-js-check.yml'
@@ -33,6 +35,15 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const customer = fs.readFileSync('index.html', 'utf8');
+          const securityHeaders = fs.readFileSync('_headers', 'utf8');
+          for (const header of [
+            "X-Content-Type-Options: nosniff",
+            "Referrer-Policy: strict-origin-when-cross-origin",
+            "X-Frame-Options: DENY",
+            "Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+            "Permissions-Policy: camera=(self), geolocation=(self), microphone=(self)",
+            "Strict-Transport-Security: max-age=31536000"
+          ]) if (!securityHeaders.includes(header)) throw new Error('Missing storefront security header: ' + header);
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
