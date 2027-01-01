@@ -28,11 +28,26 @@ async function requireAdmin(req: Request) {
   return data.user.id;
 }
 
-async function requireCustomerOrderIds(mobileValue: unknown, accessKeyValue: unknown): Promise<string[]> {
+async function requireCustomerOrderIds(
+  mobileValue: unknown,
+  accessKeyValue: unknown,
+  sessionTokenValue: unknown,
+): Promise<string[]> {
   const mobile = normalizeMobile(mobileValue);
   const accessKey = String(accessKeyValue ?? "");
-  if (mobile.length < 10 || mobile.length > 15 || accessKey.length < 32) {
-    throw new Error("Customer device access verification required.");
+  const sessionToken = String(sessionTokenValue ?? "");
+  if (mobile.length < 10 || mobile.length > 15 || !/^[0-9a-f]{64}$/i.test(accessKey) ||
+      sessionToken.length < 40 || sessionToken.length > 100) {
+    throw new Error("Shopping account login aur saved device access required.");
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionToken)));
+  const sessionHash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  const { data: customer, error: sessionError } = await db.rpc("service_store_customer_validate_session", {
+    p_session_hash: sessionHash,
+  });
+  if (sessionError || !customer?.ok) throw new Error("Shopping account session expire ya revoke ho gaya. Dobara login karein.");
+  if (normalizeMobile(customer.customer_mobile) !== mobile) {
+    throw new Error("Shopping account aur saved order mobile match nahi hua.");
   }
   const { data, error } = await db.rpc("get_customer_store_orders_secure", {
     p_mobile: mobile,
@@ -67,7 +82,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list-customer") {
       const mobile = normalizeMobile(body.mobile);
-      const ids = await requireCustomerOrderIds(mobile, body.access_key);
+      const ids = await requireCustomerOrderIds(mobile, body.access_key, body.customer_session_token);
       const { data, error } = await db.from("store_notifications")
         .select("id,audience_role,order_id,title,body,target_url,is_read,created_at")
         .eq("audience_role", "customer").eq("customer_mobile", mobile)
@@ -90,7 +105,7 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
       } else {
         const mobile = normalizeMobile(body.mobile);
-        const ids = await requireCustomerOrderIds(mobile, body.access_key);
+        const ids = await requireCustomerOrderIds(mobile, body.access_key, body.customer_session_token);
         const query = action === "delete"
           ? db.from("store_notifications").delete()
           : db.from("store_notifications").update({ is_read: true });
