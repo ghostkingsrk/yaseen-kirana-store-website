@@ -250,3 +250,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Prompt 5: Fixed a real retry defect in storefront initial data loading: the retry listener was one-shot (`{once:true}`), so a second network failure left the retry control inert. It now remains reusable, disables itself while retry is in flight, and restores its label if the retry fails while the control remains mounted. A CI regression assertion was added; workflow `53274632413` is running at tracker update time. Keep Prompt 5 Partial until that workflow passes and high-value flow coverage is audited.
 - Prompt 6: Existing button loading/disabled feedback remains present; no broad global handler was added because it could interfere with existing submit and payment flows. Further action-by-action audit remains.
 - No production data or backend configuration changed.
+
+
+### Prompt 6 follow-up — Admin review action feedback and network-failure recovery (2027-01-02)
+
+- Admin product-review Approve/Reject actions now ignore duplicate clicks while a request is active, show a temporary `Saving...` label, and restore the original control state if the update request fails (including a rejected/network-failed request).
+- If the status update succeeds but refreshing the review list fails, the UI now reports that the update succeeded and asks the operator to use the existing refresh control, rather than implying the update itself failed.
+- Website Admin source commit: `d48251f844ab91bb87d2c51d4124614ac934868f`.
+- Storefront/Admin JavaScript workflow run `53274885891` completed successfully; its retry regression, shared design-token, and inline-script parsing steps all passed on the same commit.
+- Prompt 6 remains Partial: this is one targeted Admin workflow; the remaining high-value action inventory still needs review. No production records or schema were changed.
