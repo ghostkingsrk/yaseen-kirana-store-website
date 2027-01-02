@@ -293,3 +293,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin source commit: `fea18565fd558768fc34e3b75942d96067d820f8`.
 - Added CI regression assertions for duplicate-submit prevention, button restoration and save-versus-refresh messaging in workflow commit `e6cbf43fbfa73afb7c6f07ac78e9c40e73ea3472`. Workflow run `53289909698` completed successfully on the source commit; all configured syntax and regression checks passed.
 - Prompt 6 remains Partial: this covers banner creation plus previously hardened product reviews and delivery-slot actions; the broader Admin/customer/native action inventory remains. No production records or database schema were changed.
+
+
+### Prompt 6 follow-up — Admin category save duplicate protection (2027-01-02)
+
+- Admin Category Save/Update now blocks repeat submissions while a category image is being processed/uploaded and the database write is active. It shows `Saving...` or `Updating...` and always restores the button after success or failure.
+- Admin source commit: `e86c4e4c6e3c634d04a7159a64028deda528f3f9`.
+- Added a CI regression assertion in workflow commit `2c8b60cb12a92c607d3a180ccfb1102e9ac625ae`; workflow run `53289978383` completed successfully on the source commit, including the complete configured inline-script/module syntax checks and existing regression assertions.
+- Prompt 6 remains Partial: banner, category, product-review and delivery-slot paths now have targeted protections, but the wider Admin/customer/native action inventory is not yet complete. No production records or database schema were changed.
