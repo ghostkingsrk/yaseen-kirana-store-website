@@ -493,3 +493,9 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Customer Account and Customer Khata Edge Functions now use the same streaming 64 KiB JSON reader as the other secured endpoints. This replaces duplicated post-buffering length checks and ensures chunked bodies are capped while being read.
 - Existing mobile/PIN/device/session validation, Origin checks, RPC calls and customer-account/Khata workflows remain unchanged. Oversized requests return 413; malformed JSON, invalid UTF-8 and non-object JSON return 400.
 - Expanded CI assertions to cover eight Edge Functions using the shared bounded reader, then type-check every repository-managed Edge Function.
+
+
+### Step 2 follow-up — bounded request-body unit tests (2027-01-02)
+
+- Added isolated Deno tests for Content-Length fast rejection, streamed-body overflow rejection, valid object JSON acceptance, malformed JSON rejection, array rejection and invalid UTF-8 rejection.
+- Edge Function CI now runs these helper tests before type-checking all deployed entrypoints. This validates the shared request parser without calling Supabase, Firebase, external AI providers or production data.

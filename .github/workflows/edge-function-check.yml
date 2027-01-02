@@ -68,6 +68,8 @@ jobs:
                   assert snippet in source, f"{name} missing bounded-body contract: {snippet}"
           print("Bounded body parsing and 400/413 status propagation verified for four Edge Functions")
           PY
+      - name: Test bounded request body reader
+        run: deno test supabase/functions/_shared/request-body.test.ts
       - name: Type-check every repository-managed Edge Function
         shell: bash
         run: |
