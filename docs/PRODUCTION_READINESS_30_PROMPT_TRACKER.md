@@ -339,3 +339,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Source commit: `1a1a80eee8a839fd6834217f046d675e7471b8e2` (source comment/CI trigger: `21ee72b0d145907a071347ed2655e2e2759e607f`). Regression assertions: `e11eb0fc0b676fdac70278a9550048883443fdd3`.
 - Exact source-head CI run `53297730071` completed successfully; Admin action regression assertions, retry, design-token, service-role guard and all inline-script syntax checks passed.
 - Prompt 6 remains Partial: additional Admin actions are covered; bulk product/order, product/category management, festival/offer creation, counter POS, customer-facing actions and native APK inventory remain. No production customer/order/financial data or schema was modified.
+
+
+### Prompt 6 follow-up — feedback, complaints and festival campaigns (2027-01-02)
+
+- Admin feedback updates now ignore duplicate clicks, show a saving state, preserve the saved result when the optional customer push notification fails, and restore the action after database failure.
+- Admin complaint updates now ignore duplicate clicks, show a saving state, catch Edge Function/network errors, and restore the button in a `finally` path.
+- Festival campaign create/update now blocks duplicate submits, validates before the RPC, catches request failures, and distinguishes a successful save from a failed list refresh. Festival activate/deactivate now has duplicate-click protection and reliable error/button recovery.
+- Source commits: feedback/complaint `1a1a80eee8a839fd6834217f046d675e7471b8e2`; festival `4b774f7fbd490ca35f7159aeb2e84e9f53c81019` (CI trigger `ba4041e9e28360215cebb2f5703b80a3558e0707`).
+- Regression workflow runs: `53297699285` (feedback/complaints) and `53297888105` (festival assertions; run started and script checks completed successfully at time of note).
+- Prompt 6 remains Partial; the broader Admin/native action inventory is not complete. No customer/order/financial records or database schema were changed.
