@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           url='https://ijlakzfwilussjrrkpfr.supabase.co/auth/v1/health'
-          code="$(curl --silent --show-error --fail --location --retry 2 --retry-delay 3 --max-time 20 --output /dev/null --write-out '%{http_code}' "$url")"
+          code="$(curl --silent --show-error --fail --location --retry 2 --retry-delay 3 --max-time 20 --header "apikey: sb_publishable_4I3c2y9_ieT3gzhsextedw_eca-AgP8" --output /dev/null --write-out '%{http_code}' "$url")"
           case "$code" in
             2??) echo "Supabase Auth health endpoint reachable (HTTP $code)." ;;
             *) echo "Supabase Auth health check failed (HTTP $code)." >&2; exit 1 ;;
