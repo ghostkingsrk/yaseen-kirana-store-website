@@ -20,6 +20,21 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Verify Khata request validation guards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("supabase/functions/customer-khata/index.ts").read_text()
+          assert "const validMobile =" in source
+          assert "const validPin =" in source
+          assert 'action === "request-access"' in source and "device_secret_hash" in source
+          assert 'action === "claim-access"' in source and 'Device verification invalid' in source
+          assert 'action === "register"' in source and 'customerName.length > 120' in source
+          assert 'action === "login"' in source and 'validPin(body.pin)' in source
+          assert 'action === "admin-create-name-account"' in source and 'customerName.length < 2' in source
+          assert 'action === "admin-reset-pin"' in source and 'validPin(body.new_pin)' in source
+          print("Khata request validation guards verified")
+          PY
       - name: Type-check every repository-managed Edge Function
         shell: bash
         run: |

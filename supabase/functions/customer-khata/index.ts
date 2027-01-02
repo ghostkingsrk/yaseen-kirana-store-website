@@ -16,6 +16,8 @@ const headersFor = (_origin: string | null) => ({
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...headersFor(origin), "Content-Type": "application/json" } });
 const normalizeMobile = (value: unknown) => String(value ?? "").replace(/\D/g, "");
+const validMobile = (value: unknown) => /^\d{10}$/.test(normalizeMobile(value));
+const validPin = (value: unknown) => /^\d{6}$/.test(String(value ?? ""));
 const validUuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value ?? ""));
 function matchesImageSignature(bytes: Uint8Array, mime: string): boolean {
   if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -100,13 +102,21 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "request-access") {
+      const customerName = String(body.customer_name || "").trim();
+      const customerMobile = normalizeMobile(body.customer_mobile);
       const secretHash = String(body.device_secret_hash || "").toLowerCase();
+      const platform = String(body.platform || "android");
+      const deviceLabel = String(body.device_label || "");
+      if (customerName.length < 2 || customerName.length > 120 || !validMobile(customerMobile) ||
+          !/^[0-9a-f]{64}$/.test(secretHash) || !["android", "web"].includes(platform) || deviceLabel.length > 120) {
+        return reply({ error: "Khata name, 10-digit mobile aur device details check karein." }, 400, origin);
+      }
       const { data, error } = await db.rpc("service_customer_khata_request_access", {
-        p_customer_name: String(body.customer_name || ""),
-        p_customer_mobile: normalizeMobile(body.customer_mobile),
+        p_customer_name: customerName,
+        p_customer_mobile: customerMobile,
         p_device_secret_hash: secretHash,
-        p_platform: String(body.platform || "android"),
-        p_device_label: String(body.device_label || ""),
+        p_platform: platform,
+        p_device_label: deviceLabel,
       });
       if (error) throw error;
       return reply(data, 200, origin);
@@ -115,6 +125,9 @@ Deno.serve(async (req: Request) => {
     if (action === "claim-access") {
       const deviceSecretHash = String(body.device_secret_hash || "").toLowerCase();
       const sessionToken = String(body.session_token || "");
+      if (!/^[0-9a-f]{64}$/.test(deviceSecretHash)) {
+        return reply({ ok: false, status: "invalid", error: "Device verification invalid hai. Dobara request bhejein." }, 400, origin);
+      }
       if (sessionToken.length < 40 || sessionToken.length > 100) {
         return reply({ ok: false, status: "invalid", error: "Device session invalid hai. Dobara request bhejein." }, 400, origin);
       }
@@ -141,21 +154,30 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "register") {
+      const customerName = String(body.customer_name || "").trim();
+      const customerMobile = normalizeMobile(body.customer_mobile);
+      if (customerName.length < 2 || customerName.length > 120 || !validMobile(customerMobile) || !validPin(body.pin)) {
+        return reply({ error: "Customer name, 10-digit mobile aur 6-digit PIN check karein." }, 400, origin);
+      }
       const { data, error } = await db.rpc("service_customer_khata_register", {
-        p_customer_name: String(body.customer_name || ""),
-        p_customer_mobile: normalizeMobile(body.customer_mobile),
-        p_pin: String(body.pin || ""),
+        p_customer_name: customerName,
+        p_customer_mobile: customerMobile,
+        p_pin: String(body.pin),
       });
       if (error) throw error;
       return reply(data, 200, origin);
     }
 
     if (action === "login") {
+      const customerMobile = normalizeMobile(body.customer_mobile);
+      if (!validMobile(customerMobile) || !validPin(body.pin)) {
+        return reply({ error: "10-digit mobile aur 6-digit PIN check karein." }, 400, origin);
+      }
       const sessionToken = randomToken();
       const sessionHash = await sha256Hex(sessionToken);
       const { data, error } = await db.rpc("service_customer_khata_login", {
-        p_customer_mobile: normalizeMobile(body.customer_mobile),
-        p_pin: String(body.pin || ""),
+        p_customer_mobile: customerMobile,
+        p_pin: String(body.pin),
         p_session_hash: sessionHash,
       });
       if (error) throw error;
@@ -247,9 +269,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "admin-create-name-account") {
       await requireAdmin(req);
+      const customerName = String(body.customer_name || "").trim();
+      if (customerName.length < 2 || customerName.length > 120) {
+        return reply({ error: "Customer name 2 se 120 characters ke beech hona chahiye." }, 400, origin);
+      }
       const callerDb = adminUserDb(req);
       const { data, error } = await callerDb.rpc("admin_create_name_only_debtor_account", {
-        p_customer_name: String(body.customer_name || "").trim(),
+        p_customer_name: customerName,
       });
       if (error) throw error;
       return reply(data, 200, origin);
@@ -482,6 +508,7 @@ Deno.serve(async (req: Request) => {
     if (action === "admin-reset-pin") {
       const adminId = await requireAdmin(req);
       if (!validUuid(body.customer_id)) return reply({ error: "Invalid customer." }, 400, origin);
+      if (!validPin(body.new_pin)) return reply({ error: "Naya PIN exactly 6 digits ka hona chahiye." }, 400, origin);
       const { data, error } = await db.rpc("service_customer_khata_reset_pin", {
         p_customer_id: body.customer_id,
         p_new_pin: String(body.new_pin || ""),
