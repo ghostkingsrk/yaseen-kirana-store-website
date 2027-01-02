@@ -33,6 +33,12 @@ jobs:
           assert 'action === "login"' in source and 'validPin(body.pin)' in source
           assert 'action === "admin-create-name-account"' in source and 'customerName.length < 2' in source
           assert 'action === "admin-reset-pin"' in source and 'validPin(body.new_pin)' in source
+          account = Path("supabase/functions/customer-account/index.ts").read_text()
+          assert "const validMobile =" in account and "const validPin =" in account
+          assert "const validResetCode =" in account
+          assert 'action === "register" || action === "login"' in account
+          assert 'action === "request-pin-reset"' in account and 'validMobile(customerMobile)' in account
+          assert 'action === "complete-pin-reset"' in account and 'validResetCode(resetValue)' in account
           print("Khata request validation guards verified")
           PY
       - name: Type-check every repository-managed Edge Function

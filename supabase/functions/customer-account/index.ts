@@ -13,6 +13,9 @@ const cors = (_origin: string | null) => ({
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
 const mobile = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+const validMobile = (v: unknown) => /^\d{10}$/.test(mobile(v));
+const validPin = (v: unknown) => /^\d{6}$/.test(String(v ?? ""));
+const validResetCode = (v: unknown) => /^\d{12}$/.test(String(v ?? ""));
 const uuid = (v: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v ?? ""));
 async function hash(v: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)));
@@ -90,14 +93,21 @@ Deno.serve(async req => {
     const action = String(body.action || "");
 
     if (action === "register" || action === "login") {
+      const customerMobile = mobile(body.customer_mobile);
+      const customerPin = String(body.pin || "");
+      const customerName = String(body.customer_name || "").trim();
+      if (!validMobile(customerMobile) || !validPin(customerPin) ||
+          (action === "register" && (customerName.length < 2 || customerName.length > 120))) {
+        return reply({ error: "Customer name (registration), 10-digit mobile aur 6-digit PIN check karein." }, 400, origin);
+      }
       const sessionToken = token(), clientPlatform = platform(body.platform);
       const args = action === "register" ? {
-        p_customer_name: String(body.customer_name || "").trim(),
-        p_customer_mobile: mobile(body.customer_mobile), p_pin: String(body.pin || ""),
+        p_customer_name: customerName,
+        p_customer_mobile: customerMobile, p_pin: customerPin,
         p_session_hash: await hash(sessionToken), p_platform: clientPlatform,
         p_device_label: String(body.device_label || (clientPlatform === "web" ? "Customer Website" : "Customer Android")).slice(0, 120),
       } : {
-        p_customer_mobile: mobile(body.customer_mobile), p_pin: String(body.pin || ""),
+        p_customer_mobile: customerMobile, p_pin: customerPin,
         p_session_hash: await hash(sessionToken), p_platform: clientPlatform,
         p_device_label: String(body.device_label || (clientPlatform === "web" ? "Customer Website" : "Customer Android")).slice(0, 120),
       };
@@ -107,8 +117,10 @@ Deno.serve(async req => {
     }
 
     if (action === "request-pin-reset") {
+      const customerMobile = mobile(body.customer_mobile);
+      if (!validMobile(customerMobile)) return reply({ error: "10-digit mobile number check karein." }, 400, origin);
       const { data, error } = await db.rpc("service_store_customer_request_pin_reset", {
-        p_customer_mobile: mobile(body.customer_mobile),
+        p_customer_mobile: customerMobile,
         p_request_channel: body.channel === "website" ? "website" : "customer_app",
       });
       if (error) throw error;
@@ -116,10 +128,16 @@ Deno.serve(async req => {
     }
 
     if (action === "complete-pin-reset") {
+      const customerMobile = mobile(body.customer_mobile);
+      const resetValue = String(body.reset_code || "");
+      const newPin = String(body.new_pin || "");
+      if (!validMobile(customerMobile) || !validResetCode(resetValue) || !validPin(newPin)) {
+        return reply({ error: "10-digit mobile, 12-digit reset code aur 6-digit naya PIN check karein." }, 400, origin);
+      }
       const { data, error } = await db.rpc("service_store_customer_complete_pin_reset", {
-        p_customer_mobile: mobile(body.customer_mobile),
-        p_reset_token_hash: await hash(String(body.reset_code || "")),
-        p_new_pin: String(body.new_pin || ""),
+        p_customer_mobile: customerMobile,
+        p_reset_token_hash: await hash(resetValue),
+        p_new_pin: newPin,
       });
       if (error) throw error;
       return reply(data, 200, origin);
