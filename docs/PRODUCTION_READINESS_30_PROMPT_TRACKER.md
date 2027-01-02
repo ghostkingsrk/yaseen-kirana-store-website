@@ -487,3 +487,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Added a keyboard-visible “Skip to main content” link before the Admin header, targeting the existing dashboard `main` landmark.
 - Made the dashboard programmatically focusable with `tabindex="-1"`; the skip link stays visually off-screen until keyboard focus and uses a high-contrast focus treatment.
 - Added a CI regression assertion for the link, target and focus-visible style. This improves one navigation path but does not close Prompt 9: full keyboard order, modal focus trapping, menus, and native accessibility still need review.
+
+
+### Step 2 follow-up — Customer storefront keyboard skip navigation (2027-01-02)
+
+- Added a keyboard-visible “Skip to main content” link on the customer storefront, targeting the existing single primary content wrapper.
+- The wrapper now exposes a `main` landmark and can receive programmatic focus; the skip link remains off-screen until focused and has a clear focus outline.
+- CI now checks both customer and Admin skip-navigation contracts. Full keyboard order, dialog focus management, and screen-reader testing remain outstanding; Prompt 9 remains Partial.
