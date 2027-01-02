@@ -547,3 +547,19 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 
 - Additional Step 3 accessibility pass: labelled the Admin section navigation landmark, synchronized `aria-current="page"` with active tabs in both the normal router and fallback router, and exposed selected category state with `aria-pressed` on the storefront's keyboard-operable category controls. CI now asserts these accessibility states.
+
+
+## Step 3 — UX reliability and accessibility (2027-01-02)
+
+- Completed source-level Step 3 batch: expanded reduced-motion handling for customer storefront and Admin; labelled Admin section navigation; synchronized `aria-current="page"` in normal and fallback tab routers; exposed selected state for keyboard-operable storefront category controls.
+- Existing keyboard skip links, visible focus outlines, muted-text contrast guard, scroll-anchor preservation, and retry/button pending-state foundations were audited and retained.
+- Website CI run `53319984010` passed on commit `1fe662204199b420ba159a7fe1c447c7b7c330f1`.
+- Step 3 source-level scope is complete. Full screen-reader/manual keyboard checks and colour sampling across every dynamic state remain unverified; no WCAG certification is claimed.
+
+## Step 4 — Native parity, session security and regression coverage (started 2027-01-02)
+
+- Re-audited native Customer/Admin session handling: Admin Supabase refresh token is stored in Android EncryptedSharedPreferences and the rotated token is synchronously committed; Customer shopping-account and Khata session tokens are stored in separate EncryptedSharedPreferences stores.
+- Added a pure validation helper requiring a nonblank rotated refresh token, plus unit tests for valid/missing/blank rotation results.
+- Added Android CI source guards for encrypted session storage, refresh-token rotation, bounded Customer/Admin request concurrency, lazy list baselines, and primary Customer toolbar accessibility labels.
+- Native CI for the latest Step 4 commits is running; no success claim until the exact latest main commit completes.
+- Further Step 4 remains: audit session expiry/logout paths and integration boundaries, add regression guards for remaining parity/security gaps, and inspect customer/admin native workflows together. No live customer/session/order mutation performed.
