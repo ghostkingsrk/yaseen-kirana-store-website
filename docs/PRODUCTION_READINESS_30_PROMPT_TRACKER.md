@@ -330,3 +330,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Source commit: `b9a57cf11c42c0b7069103b5cd352dd0a296eeb2` (source comment/CI trigger: `66176088a6802d7a3dbf363219841084ec861aa9`). Regression assertions: `1206084b625bbf1a28636605a560a420174365f3`.
 - Exact workflow run `53297595626` completed successfully, including Admin action assertions, storefront retry regression, design-token checks, service-role-key guard and inline-script parsing.
 - Prompt 6 remains Partial: more Admin settings paths are covered; bulk actions, product/category actions, order/feedback/complaint actions, counter billing and native APK action inventory remain to audit. No financial/order/customer records or schema were changed.
+
+
+### Prompt 6 follow-up — Admin feedback and complaint updates (2027-01-02)
+
+- Customer-feedback save now blocks duplicate clicks, displays `Saving...`, restores the control after failures and preserves the successful `Saved` state. Customer push notification failure remains clearly separate from the saved feedback reply.
+- Complaint status/reply save now blocks duplicate clicks, displays `Saving...`, catches function/network errors and restores the control if it remains mounted.
+- Source commit: `1a1a80eee8a839fd6834217f046d675e7471b8e2` (source comment/CI trigger: `21ee72b0d145907a071347ed2655e2e2759e607f`). Regression assertions: `e11eb0fc0b676fdac70278a9550048883443fdd3`.
+- Exact source-head CI run `53297730071` completed successfully; Admin action regression assertions, retry, design-token, service-role guard and all inline-script syntax checks passed.
+- Prompt 6 remains Partial: additional Admin actions are covered; bulk product/order, product/category management, festival/offer creation, counter POS, customer-facing actions and native APK inventory remain. No production customer/order/financial data or schema was modified.
