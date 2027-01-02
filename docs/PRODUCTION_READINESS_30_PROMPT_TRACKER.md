@@ -563,3 +563,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Added Android CI source guards for encrypted session storage, refresh-token rotation, bounded Customer/Admin request concurrency, lazy list baselines, and primary Customer toolbar accessibility labels.
 - Native CI for the latest Step 4 commits is running; no success claim until the exact latest main commit completes.
 - Further Step 4 remains: audit session expiry/logout paths and integration boundaries, add regression guards for remaining parity/security gaps, and inspect customer/admin native workflows together. No live customer/session/order mutation performed.
+
+
+## Step 4 — Native parity, session security and regression coverage (2027-01-02)
+
+- Audited native Customer/Admin integration against website Edge Function contracts: Customer Account `logout` and Khata `logout` actions are supported server-side and invoked by the corresponding native flows. Account and Khata sessions use separate encrypted preference stores; logout/expiry paths clear local tokens and state.
+- Admin Supabase refresh token is held in `admin_secure_session`, rotated on restore and synchronously persisted; invalid/expired refresh clears the local session. Missing/blank rotated token is rejected and covered by a core unit test.
+- Added native CI checks for encrypted session storage, refresh rotation, expiry/logout cleanup, account-vs-Khata session isolation, Customer/Admin bounded parallel loading, Compose lazy lists, key toolbar accessibility labels, and existing Khata duplicate-submit protection.
+- Native workflow run `53320252791` on `02d894826f8bfb6f9155ad4cb988e3875ad2234a`: core unit tests and session/concurrency/accessibility/Khata source guards passed; release compilation was still in progress at last poll. A final logout-cleanup CI guard was added in commit `13d42633d9e29f0646b50bc7008cf6c6b3c1a276`; its run `53320658898` was queued behind the in-progress native release job.
+- Earlier native run `53320124569` on the same app-source changes completed release compilation, signed Customer/Admin APK builds, APK signature/package/version/Firebase verification, and artifact upload successfully. The separate public GitHub Release publishing step failed with HTTP 403 (`Resource not accessible by integration`); this is a repository Actions-token permission limitation, not an APK build failure. No permissions were weakened or secrets changed to bypass it.
+- Step 4 source implementation and integration audit are complete. Final queued CI guard and public release publication limitation are explicitly retained for Step 5 release-readiness reconciliation; no live customer, order, Khata or financial records were changed.
