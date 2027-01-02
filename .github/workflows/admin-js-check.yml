@@ -65,7 +65,7 @@ jobs:
             const values = [contrastLuminance(foreground), contrastLuminance(background)].sort((a, b) => b - a);
             return (values[0] + 0.05) / (values[1] + 0.05);
           };
-          if (/#777\\b/i.test(customer + admin)) throw new Error('Low-contrast legacy muted text color #777 remains.');
+          if ((customer.includes('#777') || admin.includes('#777'))) throw new Error('Low-contrast legacy muted text color #777 remains.');
           if (contrastRatio('#666666', '#f7f5ef') < 4.5 || contrastRatio('#666666', '#ffffff') < 4.5) throw new Error('Muted text token must meet WCAG AA normal-text contrast on paper and white surfaces.');
           const productSaveStart = admin.indexOf("$('productForm').onsubmit=");
           const productSaveEnd = admin.indexOf("$('generateHindiDescription').onclick=", productSaveStart);
