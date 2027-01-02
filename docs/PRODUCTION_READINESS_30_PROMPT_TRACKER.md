@@ -310,3 +310,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin source commit: `ac5e006fa76cb911fbf53782244a1c9e01e96a4b` (follow-up source comment: `81a051a034ee33da19f864fe3d3988395d6abf45`).
 - Regression assertions added to `.github/workflows/admin-js-check.yml` in workflow commit `017c4cf408c52ffea231cf570fc909abf59c4fe6`; exact source-head workflow run `53297253937` completed successfully. The run passed required feature-control assertions, retry regression, shared design-token checks, service-role-secret guard and all inline-script/module syntax checks.
 - Prompt 6 remains Partial: this adds two more Admin actions to the protected set; the wider Admin/customer/native action inventory remains. No production records or database schema were changed.
+
+
+### Prompt 6 follow-up — Admin delivery and recurring-slot settings (2027-01-02)
+
+- Delivery time-slot scheduling settings now block duplicate submissions, show a saving state, catch auth/network/database failures and restore the submit control. A successful save followed by a failed manager refresh is reported separately.
+- Recurring slot-template creation now blocks repeat submits, shows a saving state, catches failures and restores the button. If the template insert succeeded but materialization failed, the UI explicitly warns that the template is already saved and must not be submitted again; refresh the slot manager instead.
+- General delivery settings now block duplicate submits, show a saving state, catch network/database failures and restore the button.
+- Admin source commit: `7e008494184d3b2424a9bccd5b303dd1749c4021` (source comment/CI trigger: `edc92f9f8440f1169a719ab6995efe005ebe54e2`).
+- Regression assertions added in workflow commit `892dc00fa6702cbc451ac67083d632cf875a98d0`; exact source-head run `53297395258` completed successfully. Required feature checks, retry regression, shared design-token checks, service-role-secret guard and all inline-script/module syntax checks passed.
+- Prompt 6 remains Partial: several more Admin settings actions are now covered, but the wider Admin/customer/native action inventory is not complete. No production records or database schema were changed.
