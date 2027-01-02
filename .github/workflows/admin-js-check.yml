@@ -321,6 +321,10 @@ jobs:
             console.error('Missing required feature controls:', missing.join(', '));
             process.exit(1);
           }
+          if (!source.includes("const updated=[],failed=[];")) throw new Error('Bulk order updates must report per-order partial success.');
+          if (!source.includes("if(btn.disabled)return;")) throw new Error('Bulk order action must block duplicate submissions.');
+          if (!source.includes("Updating '+valid.length+' orders...")) throw new Error('Bulk order action must show an in-flight state.');
+          if (!source.includes("Refresh karke sirf failed orders retry karein.")) throw new Error('Bulk order partial failures must identify safe retry behaviour.');
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
       - name: Verify storefront load retry remains reusable
