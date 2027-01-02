@@ -301,3 +301,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin source commit: `e86c4e4c6e3c634d04a7159a64028deda528f3f9`.
 - Added a CI regression assertion in workflow commit `2c8b60cb12a92c607d3a180ccfb1102e9ac625ae`; workflow run `53289978383` completed successfully on the source commit, including the complete configured inline-script/module syntax checks and existing regression assertions.
 - Prompt 6 remains Partial: banner, category, product-review and delivery-slot paths now have targeted protections, but the wider Admin/customer/native action inventory is not yet complete. No production records or database schema were changed.
+
+
+### Prompt 6 follow-up — Admin banner deletion and offer deactivation (2027-01-02)
+
+- Admin banner deletion now resolves the clicked action through its button, ignores duplicate clicks, shows `Deleting...`, catches request/network failures and restores the control; a later list-refresh failure is reported separately from a successful deletion.
+- Admin offer deactivation now ignores duplicate clicks, shows `Stopping...`, catches request/network failures and restores the control; a later list-refresh failure is reported separately from a successful deactivation.
+- Admin source commit: `ac5e006fa76cb911fbf53782244a1c9e01e96a4b` (follow-up source comment: `81a051a034ee33da19f864fe3d3988395d6abf45`).
+- Regression assertions added to `.github/workflows/admin-js-check.yml` in workflow commit `017c4cf408c52ffea231cf570fc909abf59c4fe6`; exact source-head workflow run `53297253937` completed successfully. The run passed required feature-control assertions, retry regression, shared design-token checks, service-role-secret guard and all inline-script/module syntax checks.
+- Prompt 6 remains Partial: this adds two more Admin actions to the protected set; the wider Admin/customer/native action inventory remains. No production records or database schema were changed.
