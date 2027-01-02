@@ -360,5 +360,5 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 ### Prompt 6 follow-up — Admin notification read/delete actions (2027-01-02)
 
 - Admin notification Mark Read/Delete actions now ignore repeat clicks while active, show `Saving...` or `Deleting...`, catch rejected Edge Function/network requests, and restore the clicked control after failure. The existing Open Order navigation path is unchanged.
-- Source commit: `83687a108b0d94cceb13a2bc74a4a472b6e86d97`; workflow regression assertions are in `fecf3c99142ab841e137917969168948327edd70`. Workflow run `53298573679` had completed the required feature assertions, reusable retry, shared design-token checks and service-role secret scan successfully; inline-script parsing was still running at the time of this tracker update.
+- Source commit: `83687a108b0d94cceb13a2bc74a4a472b6e86d97`; workflow regression assertions are in `fecf3c99142ab841e137917969168948327edd70`. Workflow run `53298573679` completed successfully; required feature assertions, reusable retry, shared design-token checks, service-role secret scan and all inline-script/module syntax checks passed.
 - Prompt 6 remains Partial; this is another targeted Admin path, not full action-inventory closure. No notification records or other production data were changed during implementation.
