@@ -5,3 +5,24 @@
   Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
   Permissions-Policy: camera=(self), geolocation=(self), microphone=(self)
   Strict-Transport-Security: max-age=31536000
+
+/*
+  Cache-Control: no-cache, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*.css
+  Cache-Control: public, max-age=300, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/admin/*
+  Cache-Control: no-store
+
+/bill.html
+  Cache-Control: no-store
+
+/index.html
+  Cache-Control: no-cache, must-revalidate
