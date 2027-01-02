@@ -446,3 +446,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - The Admin name-only ledger endpoint now accepts only the explicit `debit` (Udhaar) or `payment` (Jama) entry types before calling the RPC. Amount bounds, account/request UUID checks and description limits remain in place.
 - Source and regression assertion commit: `6488a1b7121f6a5c61463de33d5abb368b2c1ab2`. Exact-source Admin JavaScript regression and Deno type-check workflows are running/queued; do not count this slice as verified until both complete.
 - No ledger data or database schema was changed. Prompt 14 remains Partial pending broader mutation and database business-rule audit.
+
+
+### Prompt 6 CI reconciliation — Native Admin Khata action safeguards (2027-01-02)
+
+- Native Admin device-access Approve/Reject and name-only Khata creation guards (`980ffc308833a780f924fe66a2de34240909f69f`) passed core tests, the Khata regression assertion step, Customer/Admin compilation, signed APK build, package/signature/Firebase verification and artifact upload in workflow `53305330661`. The final public GitHub Release publication step failed with HTTP 403 `Resource not accessible by integration`; the APK build/artifact itself succeeded.
+- Native Admin receipt-photo deletion guard (`2c9438e9bc0327dc909546c873483743a16d01d4`) passed the same core tests, Khata regression assertions, Customer/Admin compilation, signing, package verification and artifact upload in workflow `53305437666`. Its public Release publication step encountered the same GitHub token permission 403.
+- These are client-side safeguards; no live device approval, name-only account, receipt, customer or ledger records were changed. Prompt 6 remains Partial.
