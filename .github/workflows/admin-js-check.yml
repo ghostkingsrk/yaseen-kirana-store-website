@@ -137,6 +137,7 @@ jobs:
           const catalogueScrollPreservation = customer.includes("const anchor=[...$('products').querySelectorAll('[data-product-card]')].find(card=>card.getBoundingClientRect().bottom>0)") && customer.includes("const scrollY=window.scrollY") && customer.includes("window.scrollTo({top:scrollY,behavior:'instant'})");
           if (!orderScrollPreservation || !catalogueScrollPreservation) throw new Error('Silent order refresh and live catalogue refresh must preserve the visible scroll anchor.');
           if (!customer.includes('prefers-reduced-motion:reduce') || !admin.includes('prefers-reduced-motion:reduce')) throw new Error('Storefront and Admin must respect reduced-motion preferences.');
+          if (!customer.includes('content-visibility:auto') || !customer.includes('contain-intrinsic-size:auto 360px')) throw new Error('Storefront product cards must defer off-screen rendering with a stable intrinsic size.');
           const productSaveStart = admin.indexOf("$('productForm').onsubmit=");
           const productSaveEnd = admin.indexOf("$('generateHindiDescription').onclick=", productSaveStart);
           if (productSaveStart < 0 || productSaveEnd < 0) throw new Error('Admin product save flow boundaries not found; review the CI assertion before changing the save handler.');

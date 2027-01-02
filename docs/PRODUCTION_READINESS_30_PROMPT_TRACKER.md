@@ -506,3 +506,14 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Audit found that the shared 64 KiB JSON limit would also reject the existing Admin Khata receipt-photo JSON payload, even though the established endpoint supports up to 4 MiB decoded images in a private bucket.
 - Corrected `customer-khata` to stream-limit the full request to 6 MiB, then enforce the original 64 KiB envelope for every action except `admin-upload-receipt`. The receipt action retains its stricter 5.6 MB Base64-character and 4 MiB decoded-byte checks, MIME allowlist, image-signature verification, private bucket upload and 30-day expiry.
 - This avoids breaking the existing receipt workflow while retaining bounded reads for every action. CI assertion updated. No receipt was uploaded and no production data was changed.
+
+
+## Step 2 — Performance follow-up (2027-01-02)
+
+- Re-inspected the current website `main` source. Storefront catalogue boot already loads independent categories/products/banners/offers/pricing/festival data in parallel; delivery settings and shop control also load in parallel.
+- Existing storefront single-flight protection covers store load, stock refresh, order refresh and notification refresh; background polling pauses while the tab is hidden. Stock refresh uses a narrow projection and only fetches the full catalogue if product IDs change.
+- Existing `_headers` provides one-hour cache with stale-while-revalidate for `/assets/*`, short revalidated CSS/JS caching, and no-store for Admin/bill routes. Live Worker response verification remains pending; no deployment routing config was found at repository root under the usual Wrangler filenames.
+- Added progressive browser-native off-screen rendering deferral for storefront product cards using `content-visibility:auto` with an intrinsic-size estimate. This keeps all cards in the DOM and preserves existing search, filtering, cart and accessibility event paths; it is a rendering optimization, not true DOM-windowing virtualization.
+- Added a CI regression assertion for the product-card rendering rule. Native apps already use Compose lazy lists; no duplicate virtualization layer was introduced.
+- Remaining Step 2 evidence: run CI on the new commit, verify current Admin request-flight coverage, and confirm live Worker cache headers. Do not mark browser/runtime performance as fully verified from source alone.
+- No production deploy, customer/order/financial data changes, or paid infrastructure added.
