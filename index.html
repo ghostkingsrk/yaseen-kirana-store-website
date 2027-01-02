@@ -1525,16 +1525,10 @@ html:not(.store-theme-ready) header .brand,html:not(.store-theme-ready) header .
 /* Reduce layout/paint work for offscreen catalogue cards on long product lists. */
 #products .product,#searchResults .product{content-visibility:auto;contain-intrinsic-size:auto 390px}
 </style>
-<style id="ystore-customer-skip-navigation">
-.ystore-skip-link{position:fixed;z-index:10000;top:8px;left:8px;transform:translateY(-160%);padding:11px 15px;border:2px solid #c9a96e;border-radius:10px;background:#fff;color:#173d32;font-weight:700;text-decoration:none;box-shadow:0 5px 18px rgba(0,0,0,.18)}
-.ystore-skip-link:focus{transform:translateY(0);outline:3px solid #173d32;outline-offset:3px}
-#storeMain:focus{outline:none}
-</style>
 </head>
 <body>
-<a class="ystore-skip-link" href="#storeMain">Skip to main content</a>
 <header><div class="brand"><strong class="brand-wordmark" id="customerBrandName">Yaseen Kirana Store</strong><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div class="header-actions" style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
-<div class="wrap" id="storeMain" role="main" tabindex="-1">
+<div class="wrap">
 <div class="search-wrap"><div class="search"><input id="search" type="search" placeholder="Atta, dal, oil ya product search karein..."><button id="voiceBtn" aria-label="Voice search">🎙️</button><button type="button" id="clearSearchBtn" class="search-clear-btn hidden" aria-label="Clear search" title="Clear search">×</button></div><div class="photo-search-row"><button type="button" id="photoSearchBtn">📷 Search by Photo</button><input id="photoSearchInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><span id="photoSearchStatus" role="status"></span></div></div>
 <div id="searchResults" class="search-results hidden" aria-live="polite"></div>
 <div class="shopping-filters" id="shoppingFilters"><label>Brand <select id="brandFilter"><option value="">All brands</option></select></label><label>Budget <select id="budgetFilter"><option value="">Any price</option><option value="100">Up to ₹100</option><option value="250">Up to ₹250</option><option value="500">Up to ₹500</option><option value="1000">Up to ₹1,000</option></select></label><label>Custom ₹ <input id="customBudgetInput" type="number" min="1" max="100000" step="1" placeholder="e.g. 350" style="width:86px;padding:9px;border:1px solid var(--line);border-radius:9px"></label><button type="button" class="filter-clear" id="applyCustomBudget">Apply</button><button type="button" class="filter-clear" id="clearShoppingFilters">Clear filters</button></div>

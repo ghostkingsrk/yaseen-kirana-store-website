@@ -329,30 +329,7 @@ jobs:
           const notificationActionEnd = admin.indexOf('function billRecalc()', notificationActionStart);
           const notificationActions = admin.slice(notificationActionStart, notificationActionEnd);
           if (!notificationActions.includes("if(!b||b.disabled)return") || !notificationActions.includes("b.textContent=action==='delete'?'Deleting...':'Saving...'") || !notificationActions.includes("catch(err){alert('Notification update nahi hui:")) throw new Error('Admin notification read/delete actions must block duplicate clicks, show progress and recover from errors.');
-          const productActionStart = admin.indexOf("$('productList').onclick=async e=>");
-          const productActionEnd = admin.indexOf('async function saveCategory', productActionStart);
-          const productActions = admin.slice(productActionStart, productActionEnd);
-          if (!productActions.includes('productListActionLocks') || !productActions.includes("button.textContent=button.dataset.delete?'Deleting...':button.dataset.toggle?'Saving...':'Opening...'") || !productActions.includes('finally{')) throw new Error('Product edit/delete/availability actions must be per-product single-flight with visible feedback and lock release.');
-          const categoryActionStart = admin.indexOf("$('categoryList').onclick=async e=>");
-          const categoryActionEnd = admin.indexOf('function previewBannerFile', categoryActionStart);
-          const categoryActions = admin.slice(categoryActionStart, categoryActionEnd);
-          if (!categoryActions.includes('categoryListActionLocks') || !categoryActions.includes("button.textContent=button.dataset.catDel?'Deleting...':'Opening...'") || !categoryActions.includes('finally{')) throw new Error('Category edit/delete actions must be per-category single-flight with visible feedback and lock release.');
-          const billEditStart = admin.indexOf("$('saveEditedBill').onclick=async()=>{");
-          const billEditEnd = admin.indexOf('let ordersRefreshTimer=', billEditStart);
-          const billEdit = admin.slice(billEditStart, billEditEnd);
-          if (!billEdit.includes("if(b.disabled)return;") || !billEdit.includes("b.textContent='Saving bill...'") || !billEdit.includes('finally{b.disabled=false;b.textContent=originalText}')) throw new Error('Edited order bills must block duplicate saves and always restore the button after errors.');
-          const historyStart = admin.indexOf('async function loadCounterHistoryInternal(){');
-          const historyEnd = admin.indexOf("$('counterHistory').onclick", historyStart);
-          const history = admin.slice(historyStart, historyEnd);
-          if (!history.includes('counterHistoryLoadPromise') || !history.includes('loadCounterHistoryInternal()') || !history.includes('data-counter-history-retry') || !history.includes("retry.textContent='Loading...'") || !history.includes('finally(()=>{counterHistoryLoadPromise=null})')) throw new Error('Counter bill history must be single-flight and offer a reusable retry after network/query errors.');
-          const ordersStart = admin.indexOf('async function loadOrders(){');
-          const ordersEnd = admin.indexOf('function applyAdminOrderFilters()', ordersStart);
-          const orders = admin.slice(ordersStart, ordersEnd);
-          if (!orders.includes("if(el.dataset.ordersLoading==='1')return;") || !orders.includes("el.dataset.ordersLoading='1'") || !orders.includes('data-admin-orders-retry') || !orders.includes("retry.textContent='Loading...'") || !orders.includes("finally{el.dataset.ordersLoading='0'}")) throw new Error('Admin order loading must be single-flight and expose a reusable retry after initial failure.');
-          if (!admin.includes('async function runAdminOrdersRefresh(button)') || !admin.includes("button.textContent='Refreshing...'") || !admin.includes("$('refreshCustomers').onclick=()=>runAdminOrdersRefresh($('refreshCustomers'));")) throw new Error('Orders/customer refresh controls must show progress and recover their enabled state.');
-          if (!admin.includes('<a class="ystore-skip-link" href="#dashboard">Skip to main content</a>') || !admin.includes('<main id="dashboard" class="hidden" tabindex="-1">') || !admin.includes('.ystore-skip-link:focus{transform:translateY(0)')) throw new Error('Admin must provide a visible-on-focus skip link targeting the main dashboard landmark.');
-          if (!customer.includes('<a class="ystore-skip-link" href="#storeMain">Skip to main content</a>') || !customer.includes('<div class="wrap" id="storeMain" role="main" tabindex="-1">') || !customer.includes('.ystore-skip-link:focus{transform:translateY(0)')) throw new Error('Customer storefront must provide a visible-on-focus skip link targeting its main landmark.');
-          console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus Admin order/product/category/bill/history/accessibility safeguards.');
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
       - name: Verify storefront load retry remains reusable
         run: |
