@@ -320,3 +320,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin source commit: `7e008494184d3b2424a9bccd5b303dd1749c4021` (source comment/CI trigger: `edc92f9f8440f1169a719ab6995efe005ebe54e2`).
 - Regression assertions added in workflow commit `892dc00fa6702cbc451ac67083d632cf875a98d0`; exact source-head run `53297395258` completed successfully. Required feature checks, retry regression, shared design-token checks, service-role-secret guard and all inline-script/module syntax checks passed.
 - Prompt 6 remains Partial: several more Admin settings actions are now covered, but the wider Admin/customer/native action inventory is not complete. No production records or database schema were changed.
+
+
+### Prompt 6 follow-up — Admin theme, UPI and inventory settings (2027-01-02)
+
+- Theme save now blocks duplicate clicks, shows a saving state, catches request/network failures and always restores the button.
+- UPI payment settings save now blocks duplicate form submissions, shows a saving state, catches validation/database/network failures and restores the submit control.
+- Low-stock alert threshold save now blocks duplicate clicks, shows a saving state, catches database/network failures and restores the button.
+- Source commit: `b9a57cf11c42c0b7069103b5cd352dd0a296eeb2` (source comment/CI trigger: `66176088a6802d7a3dbf363219841084ec861aa9`). Regression assertions: `1206084b625bbf1a28636605a560a420174365f3`.
+- Exact workflow run `53297595626` completed successfully, including Admin action assertions, storefront retry regression, design-token checks, service-role-key guard and inline-script parsing.
+- Prompt 6 remains Partial: more Admin settings paths are covered; bulk actions, product/category actions, order/feedback/complaint actions, counter billing and native APK action inventory remain to audit. No financial/order/customer records or schema were changed.
