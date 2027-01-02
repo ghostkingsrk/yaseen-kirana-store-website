@@ -14,19 +14,19 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 
 | # | Prompt | Current status | Evidence / next action |
 |---:|---|---|---|
-| 1 | Browser caching | Partial | No repository-level Cloudflare \`_headers\` or Worker config found. Define safe static-asset caching without caching personalized/order data. |
+| 1 | Browser caching | Partial | `_headers` now applies short-lived static asset caching and no-store/no-cache rules to Admin, bills and HTML; CI asserts these rules. Verify live Worker responses separately. |
 | 2 | Parallel API calls | Verified | Storefront \`loadStore()\` and Admin \`loadAll()\` use parallel requests. |
 | 3 | Virtual scrolling | Partial | Native customer/Admin use Compose \`LazyColumn\`/keyed lazy items; storefront renders product cards into DOM. Evaluate a safe web strategy for large catalogs. |
 | 4 | Duplicate-request prevention | Partial — improved | Commit \`55a760998ebf98fc4935bce1becb72fab8409aeb\` adds shared in-flight request guards to six storefront refresh paths. Commit \`b90f8e0a107eace0ea6029377fce968fe97bdf90\` pauses periodic polling while the page is hidden. Browser runtime/load verification remains. |
 | 5 | Error states with retry | Partial | Retry/error states exist in storefront and native screens; audit all high-value flows for consistency. |
 | 6 | Button-click feedback | Partial | Loading labels/disabled states and Admin feedback exist; audit remaining actions and duplicate-submit paths. |
 | 7 | Shared design tokens | Partial | Existing design variables/theme system exists; measure coverage across website and APKs. |
-| 8 | Colour contrast | Needs audit | Run contrast checks on customer/Admin light and dark/disabled states. |
-| 9 | Keyboard navigation | Needs audit | Check dialogs, menus, filters, focus order and visible focus on web. |
-| 10 | Reduced-motion support | Partial | Existing motion support needs a full prefers-reduced-motion audit across CSS and native animations. |
+| 8 | Colour contrast | Partial | Replaced legacy `#777` muted text with `#666` and added WCAG AA ratio regression checks for common paper/white surfaces; full component/state audit remains. |
+| 9 | Keyboard navigation | Partial | Customer and Admin web CSS include `:focus-visible`; CI checks presence. Full tab order, dialogs/menus and native accessibility still need review. |
+| 10 | Reduced-motion support | Partial | Customer and Admin web CSS include `prefers-reduced-motion:reduce` and CI asserts it; audit all animation paths and native Compose motion remains. |
 | 11 | Scroll-position preservation | Partial | Storefront stock/order refresh code preserves anchors in key views; verify other rerender paths. |
 | 12 | CSRF protection | Verified — token-based/no ambient-cookie mutations | Reviewed all 8 deployed Edge Function entrypoints. Browser state-changing Edge Functions enforce the fixed production Origin; notifications and complaints also check Origin on POST. Photo-search endpoints are intentionally public, use no ambient browser credentials, validate payloads and apply shared database-backed rate limits. Website direct PostgREST calls use explicit bearer headers rather than ambient cookies. Native Origin-less requests remain supported where required. This addresses classic CSRF exposure; CORS is not treated as authentication. |
-| 13 | Content Security Policy | Needs audit | No repository-level response-header config found. Determine Cloudflare Worker deployment mechanism before setting policy. |
+| 13 | Content Security Policy | Partial | `_headers` sets `frame-ancestors 'none'`, `object-src 'none'`, and `base-uri 'self'`; this is a deliberately limited CSP, not a complete script/style/connect policy. Verify live Worker headers and expand safely. |
 | 14 | Server validation | Partial — additional Khata amount bounds enforced | Migration `20261227081939_harden_customer_review_feedback_order_ownership` is applied in production. Live function inspection confirms 8-argument review/feedback RPCs require account session hash or 64-hex guest access key; legacy 5-/6-argument identifier-only overloads have anon/authenticated execution revoked. Website `index.html` calls the proof-aware overloads. Remaining financial, order, stock and Khata mutations still need audit. |
 | 15 | Refresh-token rotation | Partial | Native secure session restore exists; verify actual refresh rotation/revocation semantics and web account handling. |
 | 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB), customer complaint photos (5 MB), supplier bill scan images (9 MB decoded), and active/legacy customer photo-search inputs validate actual JPEG/PNG/WEBP signatures against declared MIME types before storage/AI processing. Other upload endpoints remain to audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`, `dfa8460`, `ba18086`, `dae0eb7`, `60e81c4`, `b277095`, `df78aae`. |
@@ -34,14 +34,14 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
 | 19 | Autoscaling | Deferred | Depends on hosting plan/platform capabilities; no paid upgrade without approval. |
 | 20 | Database read replicas | Deferred | Scale-dependent and likely paid; not appropriate without measured need. |
-| 21 | Exponential backoff | Needs audit | OkHttp connection retry is enabled; explicit bounded backoff for transient application/API failures is not verified. |
+| 21 | Exponential backoff | Partial | Native StoreApi applies bounded 250/500 ms retry delays (capped at 2 s) to transient GET I/O/408/429/5xx failures; unit tests and Android CI passed. Other clients remain unaudited. |
 | 22 | Object storage | Verified | Supabase Storage is used for product/receipt/bill media. |
 | 23 | Table partitioning | Deferred | Only consider after table size/query measurements justify it. |
 | 24 | Backpressure | Partial | Loading guards and bounded UI lists exist in places; audit queues, polling and bulk actions. |
-| 25 | Graceful shutdown | Not applicable / Needs audit | No long-running server process owned by the app repo identified; inspect any Worker/Edge lifecycle needs separately. |
+| 25 | Graceful shutdown | Not applicable | Current repos use mobile apps, static/Worker delivery and serverless Edge Functions; no long-running owned process/worker loop to gracefully shut down was identified. Revisit if architecture changes. |
 | 26 | React error boundaries | Not applicable | Website and native apps are not React applications; use equivalent JS/Compose error containment where needed. |
-| 27 | Dead-letter queue | Needs audit | No verified queue/DLQ implementation; determine whether asynchronous jobs need one before adding infrastructure. |
-| 28 | Uptime alerts | Needs audit | Verify free existing monitoring/alerting before considering any new service. |
+| 27 | Dead-letter queue | Not applicable | No queue consumer or asynchronous job queue exists in the current repo architecture; do not add queue infrastructure without a demonstrated job pipeline. |
+| 28 | Uptime alerts | Partial | Free GitHub Actions scheduled checks verify storefront and Supabase Auth health every six hours; failure notification depends on GitHub notification settings and coverage is limited. |
 | 29 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
 | 30 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
 
@@ -130,7 +130,7 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 | 18 | N+1 query optimization | Needs audit | Requires tracing actual high-volume queries and request patterns before changing them. |
 | 19 | Search debounce | Partial | Storefront website search applies a 160 ms delayed render; Native Admin quick/product searches filter immediately. Customer/native search parity and large-catalog performance still need review. |
 | 20 | Browser caching | Partial | Some asset/image loading optimizations exist; safe static-vs-personalized cache policy is not fully verified. |
-| 21 | Exponential backoff | Partial | Transport-level OkHttp retry exists; bounded application-level transient API retry/backoff not proven. |
+| 21 | Exponential backoff | Partial | Native StoreApi applies bounded 250/500 ms retry delays (capped at 2 s) to transient GET I/O/408/429/5xx failures; unit tests and Android CI passed. Other clients remain unaudited. |
 | 22 | Circuit breaker | Pending | No verified circuit-breaker implementation. |
 | 23 | Duplicate API/idempotency | Partial | Single-flight guards and selected financial client_request_id protections exist; endpoint coverage is incomplete. |
 | 24 | Selective Undo | Needs audit | No verified complete user-safe undo flow across supported Admin operations. |
