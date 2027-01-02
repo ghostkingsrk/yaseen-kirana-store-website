@@ -286,6 +286,10 @@ Deno.serve(async (req: Request) => {
       if (!validUuid(body.account_id) || !validUuid(body.client_request_id)) {
         return reply({ error: "Name-only Khata account ya request ID invalid hai." }, 400, origin);
       }
+      const entryType = String(body.entry_type || "");
+      if (!["debit", "payment"].includes(entryType)) {
+        return reply({ error: "Khata entry type Udhaar ya Jama hona chahiye." }, 400, origin);
+      }
       const amount = Number(body.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
         return reply({ error: "Amount ₹0 se zyada aur ₹10,00,000 se kam ya barabar hona chahiye." }, 400, origin);
@@ -294,7 +298,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await callerDb.rpc("admin_add_name_only_debtor_ledger_entry", {
         p_client_request_id: body.client_request_id,
         p_account_id: body.account_id,
-        p_entry_type: String(body.entry_type || ""),
+        p_entry_type: entryType,
         p_amount: amount,
         p_description: String(body.description || "Shopkeeper entry").slice(0, 240),
       });

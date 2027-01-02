@@ -33,6 +33,8 @@ jobs:
           assert 'action === "login"' in source and 'validPin(body.pin)' in source
           assert 'action === "admin-create-name-account"' in source and 'customerName.length < 2' in source
           assert 'action === "admin-reset-pin"' in source and 'validPin(body.new_pin)' in source
+          assert 'const entryType = String(body.entry_type || "")' in source
+          assert '["debit", "payment"].includes(entryType)' in source
           account = Path("supabase/functions/customer-account/index.ts").read_text()
           assert "const validMobile =" in account and "const validPin =" in account
           assert "const validResetCode =" in account
