@@ -1,7 +1,7 @@
 # Production Readiness — 30 Prompt Tracker
 
 Last updated: 2026-12-31  
-Scope: the previously selected 30-item Part 3 shortlist only. This is not a restart of the 78-prompt audit.
+Scope: the active 27-item Part 3 shortlist only. Paid/scale-dependent autoscaling, database read replicas and table partitioning were removed from the active scope at the user's direction. This is not a restart of the 78-prompt audit.
 
 ## Status key
 - **Verified** — implementation evidence found in current source; still subject to production/device behaviour where applicable.
@@ -10,7 +10,7 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 - **Deferred** — infrastructure/cost/scale dependent; do not add paid services without explicit approval.
 - **Not applicable** — the named technology/architecture is not used in that surface.
 
-## Current progress
+## Current progress — active 27-prompt scope
 
 | # | Prompt | Current status | Evidence / next action |
 |---:|---|---|---|
@@ -32,18 +32,15 @@ Scope: the previously selected 30-item Part 3 shortlist only. This is not a rest
 | 16 | Upload type/size checks | Partial — hardened | Khata receipts (4 MB), customer complaint photos (5 MB), supplier bill scan images (9 MB decoded), and active/legacy customer photo-search inputs validate actual JPEG/PNG/WEBP signatures against declared MIME types before storage/AI processing. Other upload endpoints remain to audit. Commits: `498de63`, `b1bfc67`, `8b6ccf5`, `bba855c`, `dfa8460`, `ba18086`, `dae0eb7`, `60e81c4`, `b277095`, `df78aae`. |
 | 17 | One-time reset links | Verified | Existing reset flow uses one-time/expiring tokens; re-check backend invalidation semantics during security pass. |
 | 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
-| 19 | Autoscaling | Deferred | Depends on hosting plan/platform capabilities; no paid upgrade without approval. |
-| 20 | Database read replicas | Deferred | Scale-dependent and likely paid; not appropriate without measured need. |
-| 21 | Exponential backoff | Partial | Native StoreApi applies bounded 250/500 ms retry delays (capped at 2 s) to transient GET I/O/408/429/5xx failures; unit tests and Android CI passed. Other clients remain unaudited. |
-| 22 | Object storage | Verified | Supabase Storage is used for product/receipt/bill media. |
-| 23 | Table partitioning | Deferred | Only consider after table size/query measurements justify it. |
-| 24 | Backpressure | Partial | Loading guards and bounded UI lists exist in places; audit queues, polling and bulk actions. |
-| 25 | Graceful shutdown | Not applicable | Current repos use mobile apps, static/Worker delivery and serverless Edge Functions; no long-running owned process/worker loop to gracefully shut down was identified. Revisit if architecture changes. |
-| 26 | React error boundaries | Not applicable | Website and native apps are not React applications; use equivalent JS/Compose error containment where needed. |
-| 27 | Dead-letter queue | Not applicable | No queue consumer or asynchronous job queue exists in the current repo architecture; do not add queue infrastructure without a demonstrated job pipeline. |
-| 28 | Uptime alerts | Partial | Free GitHub Actions scheduled checks verify storefront and Supabase Auth health every six hours; failure notification depends on GitHub notification settings and coverage is limited. |
-| 29 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
-| 30 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
+| 19 | Exponential backoff | Partial | Native StoreApi applies bounded 250/500 ms retry delays (capped at 2 s) to transient GET I/O/408/429/5xx failures; unit tests and Android CI passed. Other clients remain unaudited. |
+| 20 | Object storage | Verified | Supabase Storage is used for product/receipt/bill media. |
+| 21 | Backpressure | Partial | Loading guards and bounded UI lists exist in places; audit queues, polling and bulk actions. |
+| 22 | Graceful shutdown | Not applicable | Current repos use mobile apps, static/Worker delivery and serverless Edge Functions; no long-running owned process/worker loop to gracefully shut down was identified. Revisit if architecture changes. |
+| 23 | React error boundaries | Not applicable | Website and native apps are not React applications; use equivalent JS/Compose error containment where needed. |
+| 24 | Dead-letter queue | Not applicable | No queue consumer or asynchronous job queue exists in the current repo architecture; do not add queue infrastructure without a demonstrated job pipeline. |
+| 25 | Uptime alerts | Partial | Free GitHub Actions scheduled checks verify storefront and Supabase Auth health every six hours; failure notification depends on GitHub notification settings and coverage is limited. |
+| 26 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
+| 27 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
 
 ## 10-step challenge — execution notes
 
@@ -349,3 +346,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Source commits: feedback/complaint `1a1a80eee8a839fd6834217f046d675e7471b8e2`; festival `4b774f7fbd490ca35f7159aeb2e84e9f53c81019` (CI trigger `ba4041e9e28360215cebb2f5703b80a3558e0707`).
 - Regression workflow runs: `53297699285` (feedback/complaints) and `53297888105` (festival assertions; run started and script checks completed successfully at time of note).
 - Prompt 6 remains Partial; the broader Admin/native action inventory is not complete. No customer/order/financial records or database schema were changed.
+
+
+### Prompt 6 follow-up — Admin bulk order status action (2027-01-02)
+
+- Bulk order status update now blocks repeat taps while processing, shows an in-flight count, and records each order's success/failure separately instead of stopping at the first failed row and hiding earlier successful updates.
+- After processing, the UI refreshes the order list and reports updated, failed and invalid-transition-skipped counts. If some rows fail, it identifies failed order numbers and instructs the operator to refresh and retry only those rows, avoiding accidental duplicate processing of already-updated orders.
+- Existing lifecycle transition rules, packing verification requirements and delivery completion safeguards are preserved. This is sequential client-side processing, not an atomic multi-order database transaction; no customer/order/financial records were changed during implementation.
+- Source commit: `509e515a4bd64013e1bb1e36d8324e728e17393b`; follow-up comment-only source commit: `d78f1b636259ab9480d8b1d32f3cd3428b5c360b`. Regression assertions added in workflow commit `8511bd39dcecbb4f3307e5fc4319c64add294ebd`; run `53298502542` completed successfully. Source-head syntax/regression run `53298460511` also passed; the first assertion workflow attempt failed due to referencing an undefined test variable and was corrected in `8511bd39`.
+- Prompt 6 remains Partial; this adds bulk Admin order handling but does not close the remaining Admin/customer/native action inventory.
