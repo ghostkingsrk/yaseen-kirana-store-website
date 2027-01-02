@@ -284,3 +284,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing slot Activate/Deactivate controls now also ignore duplicate clicks, show `Saving...`, catch rejected requests, restore the control in `finally`, and distinguish a successful status update from a failed list refresh. Source commit: `65a476bdfb30deae795a69a21f988a179342aa7c`.
 - CI regression assertions added in workflow commit `cb874d130aa9cfee50a2622212dcfd85e05dd6d9`; check run `164985910725` completed successfully, including required feature assertions and parsing all storefront/Admin inline scripts.
 - Prompt 6 remains Partial: this closes two related delivery-slot actions, not the complete Admin/customer/native action inventory. No production records or schema were changed.
+
+
+### Prompt 6 follow-up — Admin banner submission feedback and duplicate protection (2027-01-02)
+
+- Admin banner creation now blocks repeat submits while image processing/upload and database save are active, shows `Uploading & saving...`, and restores the original button state in `finally` after success or failure.
+- The UI distinguishes a successfully saved banner from a later list-refresh failure, so an operator is not prompted to submit the same banner again when only refresh failed.
+- Admin source commit: `fea18565fd558768fc34e3b75942d96067d820f8`.
+- Added CI regression assertions for duplicate-submit prevention, button restoration and save-versus-refresh messaging in workflow commit `e6cbf43fbfa73afb7c6f07ac78e9c40e73ea3472`. Workflow run `53289909698` completed successfully on the source commit; all configured syntax and regression checks passed.
+- Prompt 6 remains Partial: this covers banner creation plus previously hardened product reviews and delivery-slot actions; the broader Admin/customer/native action inventory remains. No production records or database schema were changed.
