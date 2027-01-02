@@ -499,3 +499,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 - Added isolated Deno tests for Content-Length fast rejection, streamed-body overflow rejection, valid object JSON acceptance, malformed JSON rejection, array rejection and invalid UTF-8 rejection.
 - Edge Function CI now runs these helper tests before type-checking all deployed entrypoints. This validates the shared request parser without calling Supabase, Firebase, external AI providers or production data.
+
+
+### Step 1 security regression fix — preserve Khata receipt uploads (2027-01-02)
+
+- Audit found that the shared 64 KiB JSON limit would also reject the existing Admin Khata receipt-photo JSON payload, even though the established endpoint supports up to 4 MiB decoded images in a private bucket.
+- Corrected `customer-khata` to stream-limit the full request to 6 MiB, then enforce the original 64 KiB envelope for every action except `admin-upload-receipt`. The receipt action retains its stricter 5.6 MB Base64-character and 4 MiB decoded-byte checks, MIME allowlist, image-signature verification, private bucket upload and 30-day expiry.
+- This avoids breaking the existing receipt workflow while retaining bounded reads for every action. CI assertion updated. No receipt was uploaded and no production data was changed.

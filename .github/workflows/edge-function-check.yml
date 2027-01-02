@@ -60,7 +60,7 @@ jobs:
               "store-photo-search": ["readLimitedText(req, MAX_REQUEST_BYTES)", "error instanceof RequestBodyError", "error.status === 413"],
               "store-photo-search-v2": ["readLimitedText(req, MAX_REQUEST_BYTES)", "error instanceof RequestBodyError", "error.status === 413"],
               "customer-account": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
-              "customer-khata": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
+              "customer-khata": ["readLimitedText(req, 6 * 1024 * 1024)", "action !== \"admin-upload-receipt\"", "64 * 1024", "RequestBodyError ? error.status"],
           }
           for name, snippets in expected.items():
               source = Path(f"supabase/functions/{name}/index.ts").read_text()

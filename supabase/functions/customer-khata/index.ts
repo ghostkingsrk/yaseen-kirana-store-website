@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
+import { readLimitedText, RequestBodyError } from "../_shared/request-body.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
 const db = createClient(
@@ -84,8 +84,20 @@ Deno.serve(async (req: Request) => {
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
 
   try {
-    const body = await readLimitedJson(req);
+    // Receipt photos are Base64 JSON (up to 4 MiB decoded); all other Khata
+    // actions retain the smaller 64 KiB request envelope.
+    const rawBody = await readLimitedText(req, 6 * 1024 * 1024);
+    let parsedBody: unknown;
+    try { parsedBody = JSON.parse(rawBody); }
+    catch { throw new RequestBodyError("Request JSON is invalid.", 400); }
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      throw new RequestBodyError("Request JSON must be an object.", 400);
+    }
+    const body = parsedBody as Record<string, unknown>;
     const action = String(body.action || "");
+    if (action !== "admin-upload-receipt" && new TextEncoder().encode(rawBody).byteLength > 64 * 1024) {
+      throw new RequestBodyError("Khata request body is too large.", 413);
+    }
 
 
     if (action === "request-access") {
