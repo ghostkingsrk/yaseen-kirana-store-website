@@ -453,3 +453,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Native Admin device-access Approve/Reject and name-only Khata creation guards (`980ffc308833a780f924fe66a2de34240909f69f`) passed core tests, the Khata regression assertion step, Customer/Admin compilation, signed APK build, package/signature/Firebase verification and artifact upload in workflow `53305330661`. The final public GitHub Release publication step failed with HTTP 403 `Resource not accessible by integration`; the APK build/artifact itself succeeded.
 - Native Admin receipt-photo deletion guard (`2c9438e9bc0327dc909546c873483743a16d01d4`) passed the same core tests, Khata regression assertions, Customer/Admin compilation, signing, package verification and artifact upload in workflow `53305437666`. Its public Release publication step encountered the same GitHub token permission 403.
 - These are client-side safeguards; no live device approval, name-only account, receipt, customer or ledger records were changed. Prompt 6 remains Partial.
+
+
+### Verification reconciliation — website Admin hardening batch (2027-01-02)
+
+- Final source HEAD: `b6247e6e48f0a6fc07ae955229c030ecaa577e61`.
+- Final website JavaScript regression + inline-script parsing workflow: `53308139863` — Success.
+- Earlier source-head runs also passed for counter bill history recovery (`53307665795`) and Admin order refresh recovery (`53307807479`). The intermediate customer skip-navigation commit run (`53308024977`) correctly failed because the product-list guard was not present yet; the guard was then added and the complete latest workflow passed.
+- This is source/CI verification only, not manual browser/device/end-to-end acceptance. No user testing has been requested.
