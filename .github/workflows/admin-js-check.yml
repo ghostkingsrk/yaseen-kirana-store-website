@@ -329,7 +329,15 @@ jobs:
           const notificationActionEnd = admin.indexOf('function billRecalc()', notificationActionStart);
           const notificationActions = admin.slice(notificationActionStart, notificationActionEnd);
           if (!notificationActions.includes("if(!b||b.disabled)return") || !notificationActions.includes("b.textContent=action==='delete'?'Deleting...':'Saving...'") || !notificationActions.includes("catch(err){alert('Notification update nahi hui:")) throw new Error('Admin notification read/delete actions must block duplicate clicks, show progress and recover from errors.');
-          console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
+          const customerOrdersStart = customer.indexOf('async function showMyOrdersInternal(silent=false)');
+          const customerOrdersEnd = customer.indexOf('function showMyOrders(silent=false)', customerOrdersStart);
+          const customerOrders = customer.slice(customerOrdersStart, customerOrdersEnd);
+          if (!customerOrders.includes('data-my-orders-retry') || !customerOrders.includes("retry.textContent='Loading...'") || !customerOrders.includes('showMyOrders(false).finally')) throw new Error('Customer My Orders initial load must expose a reusable retry action.');
+          const complaintStart = customer.indexOf('async function loadCustomerComplaintHistoryInternal()');
+          const complaintEnd = customer.indexOf("$('complaintMobile').onchange", complaintStart);
+          const complaintHistory = customer.slice(complaintStart, complaintEnd);
+          if (!complaintHistory.includes('data-complaint-history-retry') || !complaintHistory.includes("singleFlight('customer-complaint-history'") || !complaintHistory.includes('loadCustomerComplaintHistory().finally')) throw new Error('Customer complaint history must be single-flight and retryable after errors.');
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus customer/Admin order/product/category/bill/history/accessibility safeguards.');
           NODE
       - name: Verify storefront load retry remains reusable
         run: |

@@ -461,3 +461,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Final website JavaScript regression + inline-script parsing workflow: `53308139863` — Success.
 - Earlier source-head runs also passed for counter bill history recovery (`53307665795`) and Admin order refresh recovery (`53307807479`). The intermediate customer skip-navigation commit run (`53308024977`) correctly failed because the product-list guard was not present yet; the guard was then added and the complete latest workflow passed.
 - This is source/CI verification only, not manual browser/device/end-to-end acceptance. No user testing has been requested.
+
+
+### Step 2 follow-up — Customer My Orders and complaint history recovery (2027-01-02)
+
+- Customer My Orders initial load failures now show a reusable “Dobara try karein” control; retry disables itself while loading and restores if the attempt fails again. Silent background refresh errors do not replace the existing order view.
+- Complaint history now runs through the shared single-flight helper, preventing duplicate simultaneous history requests. Network/query failures render an inline reusable retry action with a loading state.
+- Existing order access checks, device-saved order filtering, complaint lookup payload and complaint submission path remain unchanged. No customer/order/complaint records were changed.
+- Added CI regression assertions for both retry paths and complaint-history single-flight behaviour. Prompt 4 and 5 remain Partial pending the remaining API inventory and runtime coverage.
