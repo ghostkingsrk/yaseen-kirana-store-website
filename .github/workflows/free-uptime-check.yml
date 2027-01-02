@@ -1,0 +1,33 @@
+name: Free Storefront Uptime Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/free-uptime-check.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: free-storefront-uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production storefront
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://yaseen-kirana-store-website.shahrukhkhan16805.workers.dev/'
+          code="$(curl --silent --show-error --fail --location --retry 2 --retry-delay 3 --max-time 20 --output /dev/null --write-out '%{http_code}' "$url")"
+          case "$code" in
+            2??) echo "Storefront reachable (HTTP $code)." ;;
+            *) echo "Storefront health check failed (HTTP $code)." >&2; exit 1 ;;
+          esac
