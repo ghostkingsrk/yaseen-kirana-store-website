@@ -1,0 +1,45 @@
+name: Safe Read-only Storefront Concurrency Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/safe-readonly-concurrency.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safe-readonly-storefront-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Run low-volume parallel GET checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://yaseen-kirana-store-website.shahrukhkhan16805.workers.dev/'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for batch in 1 2 3; do
+            for request in 1 2 3 4 5; do
+              (
+                code="$(curl --silent --show-error --fail --location --max-time 20 --output /dev/null --write-out '%{http_code}' "$url")"
+                case "$code" in
+                  2??) printf 'batch=%s request=%s status=%s\n' "$batch" "$request" "$code" > "$tmp/$batch-$request" ;;
+                  *) printf 'batch=%s request=%s status=%s\n' "$batch" "$request" "$code" > "$tmp/$batch-$request"; exit 1 ;;
+                esac
+              ) &
+            done
+            wait
+          done
+          count="$(find "$tmp" -type f | wc -l)"
+          cat "$tmp"/*
+          test "$count" -eq 15
+          echo "15 read-only storefront GET requests passed in 3 batches of 5."
+          echo "This is a low-volume smoke check, not a capacity or stress test."
