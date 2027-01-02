@@ -444,7 +444,7 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 ### Prompt 14 follow-up — Name-only Khata ledger entry type validation (2027-01-02)
 
 - The Admin name-only ledger endpoint now accepts only the explicit `debit` (Udhaar) or `payment` (Jama) entry types before calling the RPC. Amount bounds, account/request UUID checks and description limits remain in place.
-- Source and regression assertion commit: `6488a1b7121f6a5c61463de33d5abb368b2c1ab2`. Exact-source Admin JavaScript regression and Deno type-check workflows are running/queued; do not count this slice as verified until both complete.
+- Source and regression assertion commit: `6488a1b7121f6a5c61463de33d5abb368b2c1ab2`. Exact-source Admin JavaScript regression workflow `53305932303` and Deno type-check workflow `53305932305` both completed successfully.
 - No ledger data or database schema was changed. Prompt 14 remains Partial pending broader mutation and database business-rule audit.
 
 
