@@ -231,3 +231,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 ## Execution update — 2027-01-02 (Khata request boundary)
 
 - Prompt 14: Added a 64 KiB request-body cap plus malformed-JSON and non-object-body rejection to the `customer-khata` Edge Function before action dispatch (commit `c5ad5e3`). Storefront/Admin JavaScript syntax workflow `53269711942` passed. Supabase Edge Function type-check workflow `53269711948` is still running; do not count this addition as verified until that run passes. This is a request-envelope guard only; individual RPC input and database constraints remain under audit.
+
+## Execution update — 2027-01-02 (latest CI reconciliation)
+
+- Prompt 14: The Khata request-envelope hardening commit `c5ad5e3b30f750bd6ce75bdef6ab9fc83e92751e` is now verified by website syntax workflow `53269711942` and Supabase Edge Function type-check workflow `53269711948`; both passed. This confirms the 64 KiB body cap, malformed JSON rejection and non-object JSON rejection compile/type-check. It does not close action-by-action validation or database business-rule coverage; Prompt 14 remains Partial.
+- Prompt 16: Native supplier-bill validation + regression tests are verified by Android release workflow `53266403748` (Build 1432, success). Both signed APKs were published as release assets. Read-only Storage policy review confirmed server-side bucket size/MIME/admin-access restrictions for the four current buckets; native supplier-bill upload now additionally checks actual JPEG/PNG/WEBP signatures. Existing supplier-bill PDF allowance was intentionally preserved. Remaining browser/legacy upload routes and byte-signature coverage still need inventory, so Prompt 16 remains Partial.
+- Prompt 30: The read-only 15-request storefront smoke run `53266801271` passed, but it is not a measured load/capacity test. Keep Partial; do not stress production order/customer/financial paths.
+- No production schema, Storage policy/bucket/object, Auth configuration, customer/order/Khata or financial data was changed.
