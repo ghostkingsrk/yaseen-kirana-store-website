@@ -355,3 +355,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing lifecycle transition rules, packing verification requirements and delivery completion safeguards are preserved. This is sequential client-side processing, not an atomic multi-order database transaction; no customer/order/financial records were changed during implementation.
 - Source commit: `509e515a4bd64013e1bb1e36d8324e728e17393b`; follow-up comment-only source commit: `d78f1b636259ab9480d8b1d32f3cd3428b5c360b`. Regression assertions added in workflow commit `8511bd39dcecbb4f3307e5fc4319c64add294ebd`; run `53298502542` completed successfully. Source-head syntax/regression run `53298460511` also passed; the first assertion workflow attempt failed due to referencing an undefined test variable and was corrected in `8511bd39`.
 - Prompt 6 remains Partial; this adds bulk Admin order handling but does not close the remaining Admin/customer/native action inventory.
+
+
+### Prompt 6 follow-up — Admin notification read/delete actions (2027-01-02)
+
+- Admin notification Mark Read/Delete actions now ignore repeat clicks while active, show `Saving...` or `Deleting...`, catch rejected Edge Function/network requests, and restore the clicked control after failure. The existing Open Order navigation path is unchanged.
+- Source commit: `83687a108b0d94cceb13a2bc74a4a472b6e86d97`; workflow regression assertions are in `fecf3c99142ab841e137917969168948327edd70`. Workflow run `53298573679` had completed the required feature assertions, reusable retry, shared design-token checks and service-role secret scan successfully; inline-script parsing was still running at the time of this tracker update.
+- Prompt 6 remains Partial; this is another targeted Admin path, not full action-inventory closure. No notification records or other production data were changed during implementation.
