@@ -544,3 +544,6 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Expanded reduced-motion behavior on both customer storefront and Admin: all CSS animations/transitions now collapse to a near-zero duration, animation iteration is capped, transition delays are removed, and smooth scrolling is disabled. Existing interaction transforms are still suppressed.
 - Added CI assertions that both web experiences include the expanded animation and transition suppression.
 - Further Step 3 work remains: audit focus order/keyboard operation of interactive overlays and complex forms, verify contrast of key status/button combinations, review native accessibility labels and reduced-motion behavior, and broaden retry/feedback coverage. No claim of full accessibility certification.
+
+
+- Additional Step 3 accessibility pass: labelled the Admin section navigation landmark, synchronized `aria-current="page"` with active tabs in both the normal router and fallback router, and exposed selected category state with `aria-pressed` on the storefront's keyboard-operable category controls. CI now asserts these accessibility states.
