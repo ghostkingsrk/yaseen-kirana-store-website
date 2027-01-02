@@ -45,14 +45,14 @@ jobs:
             "Strict-Transport-Security: max-age=31536000"
           ]) if (!securityHeaders.includes(header)) throw new Error('Missing storefront security header: ' + header);
           for (const rule of [
-            '/*\\n  Cache-Control: no-cache, must-revalidate',
-            '/assets/*\\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
-            '/*.css\\n  Cache-Control: public, max-age=300, must-revalidate',
-            '/*.js\\n  Cache-Control: public, max-age=300, must-revalidate',
-            '/admin/*\\n  Cache-Control: no-store',
-            '/bill.html\\n  Cache-Control: no-store',
-            '/index.html\\n  Cache-Control: no-cache, must-revalidate'
-          ]) if (!securityHeaders.includes(rule)) throw new Error('Missing safe cache policy: ' + rule.split('\\n')[0]);
+            '/*\n  Cache-Control: no-cache, must-revalidate',
+            '/assets/*\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+            '/*.css\n  Cache-Control: public, max-age=300, must-revalidate',
+            '/*.js\n  Cache-Control: public, max-age=300, must-revalidate',
+            '/admin/*\n  Cache-Control: no-store',
+            '/bill.html\n  Cache-Control: no-store',
+            '/index.html\n  Cache-Control: no-cache, must-revalidate'
+          ]) if (!securityHeaders.includes(rule)) throw new Error('Missing safe cache policy: ' + rule.split('\n')[0]);
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
