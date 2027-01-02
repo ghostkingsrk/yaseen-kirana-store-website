@@ -77,6 +77,10 @@ input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.72;
 <title>Yaseen Kirana Store | Online Grocery</title>
 <style>
 :root{--green:#173d32;--green2:#285a45;--gold:#c9a96e;--paper:#f7f5ef;--ink:#20251f;--muted:#666;--line:#e9e2d6}
+
+/* Shared customer/Admin design-token contract (legacy aliases stay compatible). */
+:root{--ystore-color-primary:var(--green);--ystore-color-primary-strong:var(--green2);--ystore-color-accent:var(--gold);--ystore-color-surface:var(--paper);--ystore-color-text:var(--ink);--ystore-color-muted:var(--muted);--ystore-color-border:var(--line);--ystore-radius-control:11px;--ystore-radius-card:15px;--ystore-space-control:12px;--ystore-shadow-card:0 5px 20px rgba(23,61,50,.08);--ystore-focus-ring:0 0 0 3px rgba(201,169,110,.24)}
+:focus-visible{outline:3px solid var(--ystore-color-accent);outline-offset:3px}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,sans-serif}
 header{background:var(--green);color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 3px 14px #10281e22}
 .brand{font:25px Georgia,serif;letter-spacing:.2px}.brand small{display:block;color:var(--gold);font:9px Arial;letter-spacing:2px;margin-top:5px}
