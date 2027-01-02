@@ -200,3 +200,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 - Prompt 16 CI follow-up: website Admin upload hardening commit `593cc97` passed syntax and regression workflow `53229490251` (run 617). Native product-upload validation and unit-test workflows `53226330071` / `53226336137` also passed. Prompt 16 remains Partial because the full set of Storage bucket/server-side upload entrypoints is not yet verified.
 - Prompt 15 CI follow-up: native run `53229457276` passed core unit regression tests and Firebase config preparation; release compilation was still running at the latest check. A stricter follow-up commit `e1c6c39` is queued as run `53229535734`; its result is not yet known.
+
+## Execution update — 2027-01-02 (supplier upload follow-up)
+
+- Prompt 15: Native Admin refresh-token rotation persistence and the missing-rotated-token guard are committed (`3c290be`, `e1c6c39`). Both Android release workflows passed (`53229457276`, `53229535734`), including the workflow's test/build/signature checks. Customer-side custom sessions remain a separate audit item; this does not prove every session type rotates tokens.
+- Prompt 16: Website Admin image uploads (`593cc97`, workflow `53229490251`), Native product-image validation (`772406d`, tests `1eddfbe`, workflows `53226330071` and `53226336137`) are passing. Native supplier-bill original upload now also validates JPEG/PNG/WEBP signatures, a 9 MB cap, and a constrained storage path before upload (`be32071`); unit tests cover accepted formats, unsupported types, mismatches and oversize (`2be32a6`). Android release workflows `53266397775` and `53266403748` are running/queued at the time of this update. Keep prompt 16 Partial until both pass and Storage bucket-side enforcement / remaining upload routes are confirmed.
+- Prompt 14 remains Partial: the Khata amount-bound server validation is verified by Deno CI; broader action-by-action input and DB business constraints still require audit.
+- Prompt 30 remains open: no stress test will be run against production customer/order/financial paths. A safe read-only static/API smoke baseline is not equivalent to a full load test.
+- No production schema, Auth configuration, customer/order/Khata/financial data, or Storage objects were changed.
