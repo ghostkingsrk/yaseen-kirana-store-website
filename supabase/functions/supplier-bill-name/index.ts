@@ -1,4 +1,3 @@
-import { readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
@@ -38,7 +37,9 @@ Deno.serve(async (req: Request) => {
       .select("user_id").eq("user_id", authData.user.id).maybeSingle();
     if (adminError || !admin) return reply({ error: "Admin access required." }, 403, origin);
 
-    const body = await readLimitedJson(req, 12_500_000);
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).byteLength > 12_500_000) return reply({ error: "Bill photo 9 MB se chhoti rakhein." }, 413, origin);
+    const body = JSON.parse(raw);
     const imageBase64 = String(body.image_base64 || "");
     const mimeType = String(body.mime_type || "").toLowerCase();
     if (!imageBase64 || imageBase64.length > 12_000_000 || !["image/jpeg","image/png","image/webp"].includes(mimeType)) {
@@ -84,9 +85,6 @@ Deno.serve(async (req: Request) => {
     const confidence = Math.max(0, Math.min(1, Number(parsed?.confidence) || 0));
     return reply({ ok: true, supplier_name: supplierName, confidence }, 200, origin);
   } catch (error) {
-    if (error instanceof RequestBodyError) {
-      return reply({ error: error.message }, error.status, origin);
-    }
     console.error("Supplier bill name extraction failed:", error);
     return reply({ error: "Supplier name scan abhi fail hua. Dobara try karein." }, 503, origin);
   }

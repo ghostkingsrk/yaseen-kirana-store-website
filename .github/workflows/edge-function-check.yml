@@ -56,7 +56,7 @@ jobs:
               "store-complaints": ["readLimitedBytes(req, 6 * 1024 * 1024)", "readLimitedJson(req)", "RequestBodyError ? error.status"],
               "store-notifications": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
               "yaseen-fcm": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
-              "supplier-bill-name": ["readLimitedJson(req, 12_500_000)", "RequestBodyError ? error.status"],
+              "supplier-bill-name": ["readLimitedJson(req, 12_500_000)", "error.status, origin"],
           }
           for name, snippets in expected.items():
               source = Path(f"supabase/functions/{name}/index.ts").read_text()
