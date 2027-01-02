@@ -1,6 +1,6 @@
 # Production Readiness — 30 Prompt Tracker
 
-Last updated: 2026-12-31  
+Last updated: 2027-01-02  
 Scope: the active 27-item Part 3 shortlist only. Paid/scale-dependent autoscaling, database read replicas and table partitioning were removed from the active scope at the user's direction. This is not a restart of the 78-prompt audit.
 
 ## Status key
@@ -40,7 +40,7 @@ Scope: the active 27-item Part 3 shortlist only. Paid/scale-dependent autoscalin
 | 24 | Dead-letter queue | Not applicable | No queue consumer or asynchronous job queue exists in the current repo architecture; do not add queue infrastructure without a demonstrated job pipeline. |
 | 25 | Uptime alerts | Partial | Free GitHub Actions scheduled checks verify storefront and Supabase Auth health every six hours; failure notification depends on GitHub notification settings and coverage is limited. |
 | 26 | Versioned migrations | Verified | Supabase migrations are versioned in the repository. |
-| 27 | Load testing | Needs audit | No recent measured baseline/load test report verified; plan safe non-production-data load tests only if available without creating another project. |
+| 27 | Load testing | Partial — low-volume smoke test passed | Read-only GitHub Actions concurrency smoke test `53266801271` passed (15 storefront GETs in three batches of five). This is a low-volume availability/concurrency check, not a stress/load test or measured capacity baseline; no separate test project or paid service was introduced. |
 
 ## 10-step challenge — execution notes
 
@@ -573,3 +573,16 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Native workflow run `53320252791` on `02d894826f8bfb6f9155ad4cb988e3875ad2234a`: core unit tests and session/concurrency/accessibility/Khata source guards passed; release compilation was still in progress at last poll. A final logout-cleanup CI guard was added in commit `13d42633d9e29f0646b50bc7008cf6c6b3c1a276`; its run `53320658898` was queued behind the in-progress native release job.
 - Earlier native run `53320124569` on the same app-source changes completed release compilation, signed Customer/Admin APK builds, APK signature/package/version/Firebase verification, and artifact upload successfully. The separate public GitHub Release publishing step failed with HTTP 403 (`Resource not accessible by integration`); this is a repository Actions-token permission limitation, not an APK build failure. No permissions were weakened or secrets changed to bypass it.
 - Step 4 source implementation and integration audit are complete. Final queued CI guard and public release publication limitation are explicitly retained for Step 5 release-readiness reconciliation; no live customer, order, Khata or financial records were changed.
+
+
+## Step 5 — Final 27-prompt audit and release-readiness reconciliation (2027-01-02)
+
+- Re-fetched both repository heads and confirmed work remains on the existing `main` branches: Website `0431079f119f047e5648a7593d6df3c8fb49b497`; Native `13d42633d9e29f0646b50bc7008cf6c6b3c1a276`. No branch was created or switched.
+- Reconciled the active shortlist against the 27 numbered rows above. The three paid/scale-dependent items (autoscaling, database read replicas and table partitioning) remain excluded and are not counted as unfinished active prompts.
+- Latest Native Step 4 workflow `53320658898` on exact Native main HEAD `13d42633d9e29f0646b50bc7008cf6c6b3c1a276` completed successfully. Core unit regression tests, encrypted-session/refresh-token checks, bounded-loading/accessibility checks, session-expiry/logout cleanup, Admin Khata duplicate-submit checks, Customer/Admin release compilation, signed APK builds, APK signature/package/version/Firebase verification, artifact upload and public APK release all passed. The run produced the unexpired `yaseen-kirana-store-signed-apks` artifact (54,473,279 bytes). Earlier run `53320252791` failed only at public-release publication; it is superseded by the successful exact-HEAD run and is not the current release status.
+- Reconciled prompt 27 to Partial: read-only concurrency smoke test `53266801271` passed with 15 storefront GET requests in three batches of five. This is not a stress test, capacity benchmark or measured load baseline.
+- Active 27-item status after reconciliation: 6 Verified, 18 Partial, 3 Not applicable, 0 Needs audit, 0 Deferred. Strict Verified coverage is 6/27 (22.2%). A simple half-credit estimate for Partial items is (6 + 18×0.5)/27 = 55.6%; this is a progress estimate, not a claim that 55.6% of prompts are fully verified.
+- Step 1–4 source-level implementation batches are complete. Step 5 audit/tracker reconciliation is complete. The 27-prompt implementation roadmap is therefore closed at the current source/CI evidence level, with the 18 explicitly Partial items still carrying their listed coverage/runtime limitations.
+- Outstanding evidence/acceptance limits are not hidden: live Cloudflare Worker cache-header confirmation; remaining server-side business-rule and upload-route coverage; full browser/native retry and button-feedback coverage; true web DOM virtualization; complete design-token adoption; full dynamic-state contrast, keyboard and screen-reader checks; browser/device performance measurements; live refresh/revocation behaviour; full backoff coverage outside native; uptime notification delivery; and stress/load testing. No WCAG certification or production runtime guarantee is claimed.
+- Manual customer/admin device and browser acceptance testing remains 0% and has not been requested during this roadmap. User testing should happen after this source/CI audit, before treating the changes as accepted in daily production use.
+- No production deployment, schema migration, customer/order/Khata/receipt/financial record mutation, secret change, paid infrastructure, or new test project was performed in Step 5.
