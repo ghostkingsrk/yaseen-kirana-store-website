@@ -480,3 +480,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Orders and customer-directory refresh buttons now show “Refreshing…” and are restored after completion. Both continue using the existing `loadOrders()` data path and existing filters/customer grouping.
 - Added CI regression assertions for single-flight loading, retry, and refresh-button recovery. No order/customer records or financial data were changed.
 - Prompt 4, 5 and 6 remain Partial pending broader flow audit and manual runtime validation.
+
+
+### Step 2 follow-up — Admin keyboard skip navigation (2027-01-02)
+
+- Added a keyboard-visible “Skip to main content” link before the Admin header, targeting the existing dashboard `main` landmark.
+- Made the dashboard programmatically focusable with `tabindex="-1"`; the skip link stays visually off-screen until keyboard focus and uses a high-contrast focus treatment.
+- Added a CI regression assertion for the link, target and focus-visible style. This improves one navigation path but does not close Prompt 9: full keyboard order, modal focus trapping, menus, and native accessibility still need review.
