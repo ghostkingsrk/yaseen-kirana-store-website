@@ -259,3 +259,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Website Admin source commit: `d48251f844ab91bb87d2c51d4124614ac934868f`.
 - Storefront/Admin JavaScript workflow run `53274885891` completed successfully; its retry regression, shared design-token, and inline-script parsing steps all passed on the same commit.
 - Prompt 6 remains Partial: this is one targeted Admin workflow; the remaining high-value action inventory still needs review. No production records or schema were changed.
+
+
+### Prompt 11 follow-up — Scroll-anchor regression coverage (2027-01-02)
+
+- Added CI regression assertions for the existing scroll-anchor restoration used by silent My Orders refresh and live catalogue/stock refresh. The checks require the visible order/product card anchor and its prior viewport position to be restored after refreshed content is rendered.
+- Workflow file commit: `3dbf6152aeb7c31da3f3ddcd5da91ab451f9682b`; Storefront/Admin JavaScript workflow run `53274950956` completed successfully, including the new assertions and inline-script parsing.
+- Prompt 11 remains Partial: this proves the two asynchronous refresh paths only; navigation, filters, dialogs and all native screen transitions have not been exhaustively audited.
+- No customer/order/financial data or production schema was changed.
