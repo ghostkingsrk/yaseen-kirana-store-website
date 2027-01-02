@@ -439,3 +439,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing API write payloads and ordering logic are unchanged; no product availability or category data was modified.
 - Native source and regression assertions are committed together as `d06fdb990b4137b2696c9692d7d19797406d624c`; exact-source Android release workflow is pending.
 - Prompt 6 remains Partial; broader native action inventory still needs audit.
+
+
+### Prompt 14 follow-up — Name-only Khata ledger entry type validation (2027-01-02)
+
+- The Admin name-only ledger endpoint now accepts only the explicit `debit` (Udhaar) or `payment` (Jama) entry types before calling the RPC. Amount bounds, account/request UUID checks and description limits remain in place.
+- Source and regression assertion commit: `6488a1b7121f6a5c61463de33d5abb368b2c1ab2`. Exact-source Admin JavaScript regression and Deno type-check workflows are running/queued; do not count this slice as verified until both complete.
+- No ledger data or database schema was changed. Prompt 14 remains Partial pending broader mutation and database business-rule audit.
