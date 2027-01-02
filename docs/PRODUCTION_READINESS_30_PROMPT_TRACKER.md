@@ -212,3 +212,8 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 - Prompt 14: `customer-account` Edge Function now rejects request bodies over 64 KiB, malformed JSON and non-object JSON before action dispatch (`7893a63`). Website JavaScript syntax workflow `53266472384` passed; Supabase Edge Function Deno type-check `53266472381` was still running at the time of this note. This is an additional boundary guard, not proof that every RPC/database constraint is complete.
 - Prompt 16: Native supplier-bill upload validation commits `be32071` and `2be32a6` are awaiting Android release/test workflow results (`53266397775`, `53266403748`).
+
+## Execution update — 2027-01-02 (safe concurrency check)
+
+- Prompt 30: Added a free GitHub Actions read-only storefront concurrency smoke workflow (`337109d`). It issues 15 GET requests in three small batches of five against the public storefront only; it does not submit orders, touch customer records, or exercise financial mutations. Workflow `53266801271` passed. This is a low-volume smoke check, not a capacity/stress test, so Prompt 30 remains Partial pending a separately approved non-production load-test target or a production-safe capacity test plan.
+- Prompt 16: Native supplier-bill upload implementation build `53266397775` passed. Its unit-test/release workflow `53266403748` was still running at this update; do not mark the test commit verified until that workflow completes successfully.
