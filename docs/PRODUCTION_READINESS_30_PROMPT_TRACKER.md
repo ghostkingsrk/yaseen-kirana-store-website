@@ -476,3 +476,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Customer order cancellation now ignores duplicate taps, displays “Cancelling…”, catches rejected/network/RPC errors, and always restores the original button state if the order card remains mounted.
 - A successful cancellation followed by a failed list refresh is reported as a refresh problem, not as a failed cancellation. Existing secure cancellation RPC, order ID, mobile and device access-key arguments are unchanged; server-side cancellation eligibility remains authoritative.
 - Added CI regression assertion for cancellation progress and guaranteed control recovery. No order status was changed during implementation.
+
+
+### Verification reconciliation — Customer recovery batch (2027-01-02)
+
+- Customer order/complaint recovery source commit: `6bcc825bb5fc73ffabbc2e24460638628c27f9c1`; website syntax/regression workflow `53310465264` — Success.
+- Customer order cancellation recovery source commit: `b8ac406625660279289bde3414800e09bf207181`; website syntax/regression workflow `53310667308` — Success.
+- Both changes are limited to client-side recovery and duplicate-request controls. No live order cancellation, complaint submission, or feedback submission was performed.
