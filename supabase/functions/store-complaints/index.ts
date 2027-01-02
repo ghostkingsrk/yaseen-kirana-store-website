@@ -1,3 +1,4 @@
+import { readLimitedBytes, readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
@@ -67,7 +68,9 @@ Deno.serve(async (req: Request) => {
   try {
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
-      const form = await req.formData();
+      const formBytes = await readLimitedBytes(req, 6 * 1024 * 1024);
+      const boundedRequest = new Request(req.url, { method: req.method, headers: req.headers, body: formBytes });
+      const form = await boundedRequest.formData();
       const orderId = String(form.get("order_id") || "");
       const orderNumberText = String(form.get("order_number") || "");
       const itemName = String(form.get("item_name") || "").trim().slice(0, 160);
@@ -129,7 +132,7 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, complaint });
     }
 
-    const body = await req.json();
+    const body = await readLimitedJson(req);
     if (body.action === "admin-list") {
       await requireAdmin(req);
       const { data, error } = await adminClient.from("store_complaints").select("*")
@@ -176,6 +179,6 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Request failed." }, 401);
+    return json({ error: error instanceof Error ? error.message : "Request failed." }, error instanceof RequestBodyError ? error.status : 401);
   }
 });

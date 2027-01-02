@@ -461,3 +461,14 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Final website JavaScript regression + inline-script parsing workflow: `53308139863` — Success.
 - Earlier source-head runs also passed for counter bill history recovery (`53307665795`) and Admin order refresh recovery (`53307807479`). The intermediate customer skip-navigation commit run (`53308024977`) correctly failed because the product-list guard was not present yet; the guard was then added and the complete latest workflow passed.
 - This is source/CI verification only, not manual browser/device/end-to-end acceptance. No user testing has been requested.
+
+
+### Step 2 bulk security batch — bounded Edge Function request bodies (2027-01-02)
+
+- Added shared `supabase/functions/_shared/request-body.ts` with streaming byte limits, Content-Length pre-check, UTF-8 validation, JSON parse validation and object-only JSON bodies. The reader cancels immediately when the actual streamed byte count exceeds the configured maximum.
+- Applied a 64 KiB JSON body limit to `store-notifications` and `yaseen-fcm`.
+- Applied a 64 KiB JSON limit plus a 6 MiB bounded multipart read to `store-complaints`; the existing 5 MiB image validation and actual JPEG/PNG/WEBP signature check remain intact.
+- Replaced the supplier bill-name endpoint's post-allocation text-length check with a streaming 12.5 MB limit, retaining the existing 9 MiB decoded image limit, MIME allowlist and file-signature validation.
+- Oversized requests return HTTP 413; malformed/non-object JSON and invalid UTF-8 return HTTP 400. Existing auth, Origin checks, service-role operations, database writes and customer/order/financial logic are unchanged.
+- Added CI source assertions and full Deno type-check of all repository-managed Edge Function entrypoints. No function was deployed and no production data or secrets were touched.
+- Prompt 14 remains Partial pending remaining endpoint/business-rule/DB constraint audit and deployment/runtime verification. Prompt 16 remains Partial pending full browser/native upload-route inventory.
