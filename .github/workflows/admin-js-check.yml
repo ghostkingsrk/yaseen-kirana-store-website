@@ -325,6 +325,10 @@ jobs:
           if (!admin.includes("if(btn.disabled)return;")) throw new Error('Bulk order action must block duplicate submissions.');
           if (!admin.includes("Updating '+valid.length+' orders...")) throw new Error('Bulk order action must show an in-flight state.');
           if (!admin.includes("Refresh karke sirf failed orders retry karein.")) throw new Error('Bulk order partial failures must identify safe retry behaviour.');
+          const notificationActionStart = admin.indexOf("$('adminNotificationsList').onclick=async e=>");
+          const notificationActionEnd = admin.indexOf('function billRecalc()', notificationActionStart);
+          const notificationActions = admin.slice(notificationActionStart, notificationActionEnd);
+          if (!notificationActions.includes("if(!b||b.disabled)return") || !notificationActions.includes("b.textContent=action==='delete'?'Deleting...':'Saving...'") || !notificationActions.includes("catch(err){alert('Notification update nahi hui:")) throw new Error('Admin notification read/delete actions must block duplicate clicks, show progress and recover from errors.');
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
       - name: Verify storefront load retry remains reusable
