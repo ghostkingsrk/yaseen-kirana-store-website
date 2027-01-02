@@ -368,5 +368,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 - Customer Android startup still launches product, category, banner, offer and public-settings requests concurrently, preserving parallel loading but now gates actual simultaneous Supabase calls to three using a coroutine Semaphore. This avoids a five-request startup burst on slower/shared mobile connections without serializing the whole load.
 - Existing Admin native `loadAll` already uses a four-request gate; storefront refresh paths already have single-flight guards and pause recurring polling while hidden.
-- Native Customer source commit: `1350525fc8e26be9f2486bb2f756f9cec799214f`. Native release workflow is expected to compile both apps and run core regression tests on this source commit; no successful run for this exact HEAD has been observed yet, so this change is not counted as CI-verified.
+- Native Customer source commit: `1350525fc8e26be9f2486bb2f756f9cec799214f`. Native release workflow run `53303709736` completed successfully for this exact source HEAD, including core unit tests and signed Customer/Admin release builds. This confirms compilation and regression checks, not device runtime behavior.
 - Prompt 21 remains Partial; this bounds one key burst but does not prove full backpressure across every background task or API consumer.
+
+
+### Prompt 6 follow-up — Native Admin Khata creation duplicate-submit guard (2027-01-02)
+
+- Native Admin's Create Approved Khata action now has a dedicated in-flight state. A rapid second tap is ignored, the button is disabled while the request runs and displays `Creating Khata…`; the state is released in `finally` on success, failure or missing session.
+- Existing account-creation validation, API payload, success message and failure message are preserved. No Khata/customer records were created or modified during implementation.
+- Native source commit: `b40adba5b3f18d1fcdfe8400cac80e156e7cde3b`. Regression assertion added to `.github/workflows/android-release.yml` in commit `a45661feb8f10bfc3a27210f89b4a00b958018a3`; exact-source native release workflow run `53304186019` is in progress at tracker update time.
+- Prompt 6 remains Partial: this hardens one high-impact Khata action; the remaining native Admin/customer action inventory still needs review.
