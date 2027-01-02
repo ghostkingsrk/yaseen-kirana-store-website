@@ -486,3 +486,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Retained the existing 7,000,000-character Base64 cap, JPEG/PNG/WEBP MIME/signature validation, catalogue item cap, Origin/rate-limit behaviour and provider calls.
 - Oversized streaming bodies return HTTP 413; malformed UTF-8 returns HTTP 400. The previous declared Content-Length fast-reject is now handled by the shared bounded reader, including malformed Content-Length rejection.
 - CI source assertions now cover six Edge Functions using bounded reads; full Deno type-check covers all entrypoints. No image-search provider was called and no production data was changed.
+
+
+### Step 2 follow-up — unify customer account and Khata bounded JSON parsing (2027-01-02)
+
+- Customer Account and Customer Khata Edge Functions now use the same streaming 64 KiB JSON reader as the other secured endpoints. This replaces duplicated post-buffering length checks and ensures chunked bodies are capped while being read.
+- Existing mobile/PIN/device/session validation, Origin checks, RPC calls and customer-account/Khata workflows remain unchanged. Oversized requests return 413; malformed JSON, invalid UTF-8 and non-object JSON return 400.
+- Expanded CI assertions to cover eight Edge Functions using the shared bounded reader, then type-check every repository-managed Edge Function.

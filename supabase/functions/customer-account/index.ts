@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
 const SITE_ORIGIN = "https://yaseen-kirana-store-website.shahrukhkhan16805.workers.dev";
@@ -75,21 +76,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
-    const declaredLength = Number(req.headers.get("content-length") || 0);
-    if (Number.isFinite(declaredLength) && declaredLength > 64 * 1024) {
-      return reply({ error: "Customer account request body is too large." }, 413, origin);
-    }
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) {
-      return reply({ error: "Customer account request body is too large." }, 413, origin);
-    }
-    let parsedBody: unknown;
-    try { parsedBody = JSON.parse(rawBody); }
-    catch { return reply({ error: "Invalid JSON request body." }, 400, origin); }
-    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
-      return reply({ error: "Invalid customer account request." }, 400, origin);
-    }
-    const body = parsedBody as Record<string, unknown>;
+    const body = await readLimitedJson(req);
     const action = String(body.action || "");
 
     if (action === "register" || action === "login") {
@@ -282,6 +269,6 @@ Deno.serve(async req => {
 
     return reply({ error: "Unknown customer account action." }, 400, origin);
   } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Customer account request failed." }, 400, origin);
+    return reply({ error: error instanceof Error ? error.message : "Customer account request failed." }, error instanceof RequestBodyError ? error.status : 400, origin);
   }
 });

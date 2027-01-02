@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
 const db = createClient(
@@ -83,21 +84,7 @@ Deno.serve(async (req: Request) => {
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
 
   try {
-    const declaredLength = Number(req.headers.get("content-length") || 0);
-    if (Number.isFinite(declaredLength) && declaredLength > 64 * 1024) {
-      return reply({ error: "Khata request body is too large." }, 413, origin);
-    }
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) {
-      return reply({ error: "Khata request body is too large." }, 413, origin);
-    }
-    let parsedBody: unknown;
-    try { parsedBody = JSON.parse(rawBody); }
-    catch { return reply({ error: "Invalid JSON request body." }, 400, origin); }
-    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
-      return reply({ error: "Invalid Khata request." }, 400, origin);
-    }
-    const body = parsedBody as Record<string, unknown>;
+    const body = await readLimitedJson(req);
     const action = String(body.action || "");
 
 
@@ -525,6 +512,6 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Unknown Khata action." }, 400, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Khata request failed.";
-    return reply({ error: message }, 400, origin);
+    return reply({ error: message }, error instanceof RequestBodyError ? error.status : 400, origin);
   }
 });
