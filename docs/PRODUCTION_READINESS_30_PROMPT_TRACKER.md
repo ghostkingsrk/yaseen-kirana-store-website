@@ -516,5 +516,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Added progressive browser-native off-screen rendering deferral for storefront product cards using `content-visibility:auto` with an intrinsic-size estimate. This keeps all cards in the DOM and preserves existing search, filtering, cart and accessibility event paths; it is a rendering optimization, not true DOM-windowing virtualization.
 - Added a CI regression assertion for the product-card rendering rule. Native apps already use Compose lazy lists; no duplicate virtualization layer was introduced.
 - Added a shared in-flight guard around the Admin dashboard's read-only bootstrap load so concurrent dashboard entry/refresh triggers reuse one pending six-query load instead of issuing duplicate catalogue/configuration reads. Mutations are deliberately not deduplicated.
-- Remaining Step 2 evidence: run CI on the new commit, verify current Admin request-flight coverage, and confirm live Worker cache headers. Do not mark browser/runtime performance as fully verified from source alone.
+- Step 2 implementation batch is complete at source/CI level: parallel loading, safe read-only in-flight dedupe, native lazy lists, browser-native off-screen catalogue rendering, existing hidden-tab polling controls, and existing cache policies are in place. Live Worker cache-header confirmation and measured browser/device performance remain separate runtime verification items; they are not claimed as complete.
 - No production deploy, customer/order/financial data changes, or paid infrastructure added.
+
+
+## Step 3 — UX reliability and accessibility (started 2027-01-02)
+
+- Added a retry action to Admin notification loading failures. The error remains text-only (safe from HTML injection), retry disables itself while reloading, and the pending label is visible. Existing notification mutation paths remain unchanged.
+- Added CI regression assertions for retry availability and pending feedback.
+- Continue auditing remaining high-value retry states, keyboard focus order, contrast states and reduced-motion coverage across website and native Compose screens. Manual device/browser verification remains pending.
