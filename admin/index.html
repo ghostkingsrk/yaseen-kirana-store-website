@@ -1166,7 +1166,10 @@ function renderOrderPackingPanel(o){
 }
 
 async function loadOrders(){
- const el=$('ordersList');if(!el)return;if(!el.dataset.ordersLoaded)el.textContent='Orders load ho rahe hain...';
+ const el=$('ordersList');if(!el)return;
+ if(el.dataset.ordersLoading==='1')return;
+ el.dataset.ordersLoading='1';
+ if(!el.dataset.ordersLoaded)el.textContent='Orders load ho rahe hain...';
  try{
   const {data,error}=await supabase.rpc('admin_list_store_orders');
   if(error)throw error;
@@ -1182,7 +1185,18 @@ async function loadOrders(){
   refreshBulkOrderCount();
   renderCustomerDirectory(rows);
   requestAnimationFrame(()=>{if(anchorId){const next=[...el.querySelectorAll('[data-order-id]')].find(card=>card.dataset.orderId===anchorId);if(next)window.scrollBy(0,next.getBoundingClientRect().top-anchorTop)}else window.scrollTo({top:scrollY,behavior:'instant'})});
- }catch(error){console.error('loadOrders failed',error);if(!el.dataset.ordersLoaded)el.textContent='Orders load nahi hue: '+(error.message||'Unknown error');}
+ }catch(error){
+  console.error('loadOrders failed',error);
+  if(!el.dataset.ordersLoaded){
+   el.innerHTML='<div class="notice">Orders load nahi hue: '+escapeHtml(String(error?.message||'Network error. Internet check karein.').slice(0,220))+'<div class="form-actions"><button class="btn light" type="button" data-admin-orders-retry>Dobara try karein</button></div></div>';
+   const retry=el.querySelector('[data-admin-orders-retry]');
+   retry?.addEventListener('click',()=>{
+    if(retry.disabled)return;
+    retry.disabled=true;retry.textContent='Loading...';
+    loadOrders().finally(()=>{if(retry.isConnected){retry.disabled=false;retry.textContent='Dobara try karein'}});
+   });
+  }
+ }finally{el.dataset.ordersLoading='0'}
 }
 function applyAdminOrderFilters(){
  const status=String($('adminOrderStatusFilter')?.value||'all').toLowerCase();
@@ -1196,10 +1210,15 @@ function applyAdminOrderFilters(){
 }
 $('applyAdminOrderFilters').addEventListener('click',applyAdminOrderFilters);
 $('clearAdminOrderFilters').addEventListener('click',()=>{$('adminOrderStatusFilter').value='all';$('adminPaymentStatusFilter').value='all';applyAdminOrderFilters()});
-$('refreshOrders').onclick=loadOrders;
+async function runAdminOrdersRefresh(button){
+ if(!button||button.disabled)return;
+ const original=button.textContent;button.disabled=true;button.textContent='Refreshing...';
+ try{await loadOrders()}finally{button.disabled=false;button.textContent=original}
+}
+$('refreshOrders').onclick=()=>runAdminOrdersRefresh($('refreshOrders'));
 function renderCustomerDirectory(rows){const q=($('customerDirectorySearch')?.value||'').trim().toLowerCase(),byMobile=new Map();rows.forEach(o=>{const mobile=String(o.customer_mobile||'');if(!mobile)return;const c=byMobile.get(mobile)||{name:o.customer_name||'Customer',mobile,orders:0,total:0,last:o.created_at,ordersList:[]};c.orders++;c.total+=Number(o.total||0);if(new Date(o.created_at)>new Date(c.last))c.last=o.created_at;c.ordersList.push(o);byMobile.set(mobile,c)});const customers=[...byMobile.values()].filter(c=>(c.name+' '+c.mobile).toLowerCase().includes(q)).sort((a,b)=>new Date(b.last)-new Date(a.last));$('customerDirectory').innerHTML=customers.length?customers.map(c=>'<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><div><b>'+escapeHtml(c.name)+'</b><small>'+escapeHtml(c.mobile)+' · '+c.orders+' orders · ₹'+c.total.toFixed(2)+' total · Last order '+new Date(c.last).toLocaleDateString('en-IN')+'</small></div><button class="btn tiny light" type="button" data-customer-orders="'+escapeHtml(c.mobile)+'">View Orders</button></div>').join(''):'Koi customer nahi mila.';window.__customerDirectory=customers}
 $('customerDirectorySearch').oninput=()=>renderCustomerDirectory(window.__currentAdminOrders||[]);
-$('refreshCustomers').onclick=loadOrders;
+$('refreshCustomers').onclick=()=>runAdminOrdersRefresh($('refreshCustomers'));
 $('customerDirectory').onclick=e=>{const b=e.target.closest('[data-customer-orders]');if(!b)return;const c=window.__customerDirectory.find(x=>x.mobile===b.dataset.customerOrders);if(!c)return;alert(c.ordersList.map(o=>'Order #'+o.order_number+' · '+o.order_status+' · ₹'+Number(o.total).toFixed(2)+' · '+new Date(o.created_at).toLocaleString('en-IN')).join('\n'))};
 
 function refreshBulkOrderCount(){const boxes=[...document.querySelectorAll('.bulk-order-check:not(:disabled)')],selected=boxes.filter(x=>x.checked).length,count=$('selectedOrdersCount'),all=$('selectAllOrders');if(count)count.textContent=selected+' selected';if(all){all.checked=boxes.length>0&&selected===boxes.length;all.indeterminate=selected>0&&selected<boxes.length}}

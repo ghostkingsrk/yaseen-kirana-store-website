@@ -471,3 +471,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Both Supabase query errors and rejected/network failures now render an inline “Dobara try karein” control. Retry is disabled while loading, shows “Loading…”, and is reusable if the next attempt fails.
 - The underlying bill list rendering, View Bill, Share Image/PDF and UPI payment verification actions are unchanged. No counter sale or payment data was created or modified.
 - Added a CI regression assertion for the single-flight/retry contract. Prompt 4 and Prompt 5 remain Partial because the full website/Admin/native request and retry inventories are not yet complete.
+
+
+### Step 2 follow-up — Admin order/customer refresh recovery (2027-01-02)
+
+- Admin order loading now rejects overlapping refresh requests with a per-list loading guard; the guard is always released in `finally`.
+- If the initial order load fails, the Orders panel shows an inline reusable “Dobara try karein” action with a loading state. Existing loaded order data is retained on background refresh failures.
+- Orders and customer-directory refresh buttons now show “Refreshing…” and are restored after completion. Both continue using the existing `loadOrders()` data path and existing filters/customer grouping.
+- Added CI regression assertions for single-flight loading, retry, and refresh-button recovery. No order/customer records or financial data were changed.
+- Prompt 4, 5 and 6 remain Partial pending broader flow audit and manual runtime validation.
