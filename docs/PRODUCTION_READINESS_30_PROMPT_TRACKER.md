@@ -469,3 +469,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Complaint history now runs through the shared single-flight helper, preventing duplicate simultaneous history requests. Network/query failures render an inline reusable retry action with a loading state.
 - Existing order access checks, device-saved order filtering, complaint lookup payload and complaint submission path remain unchanged. No customer/order/complaint records were changed.
 - Added CI regression assertions for both retry paths and complaint-history single-flight behaviour. Prompt 4 and 5 remain Partial pending the remaining API inventory and runtime coverage.
+
+
+### Step 2 follow-up — Customer order cancellation recovery (2027-01-02)
+
+- Customer order cancellation now ignores duplicate taps, displays “Cancelling…”, catches rejected/network/RPC errors, and always restores the original button state if the order card remains mounted.
+- A successful cancellation followed by a failed list refresh is reported as a refresh problem, not as a failed cancellation. Existing secure cancellation RPC, order ID, mobile and device access-key arguments are unchanged; server-side cancellation eligibility remains authoritative.
+- Added CI regression assertion for cancellation progress and guaranteed control recovery. No order status was changed during implementation.

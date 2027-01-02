@@ -1826,7 +1826,20 @@ $('trackMyOrdersBtn').onclick=openMyOrders;
 $('closeMyOrders').onclick=()=>{$('myOrdersPanel').classList.remove('open');if(myOrdersPoll)clearInterval(myOrdersPoll);clearCustomerMaps()};
 $('myOrdersPanel').addEventListener('click',e=>{if(e.target===$('myOrdersPanel'))$('myOrdersPanel').classList.remove('open')});
 $('myOrdersForm').onsubmit=async e=>{e.preventDefault();localStorage.setItem('yaseen_customer_mobile',$('myOrdersMobile').value.trim());if(window.yaseenFcmSyncMobile)window.yaseenFcmSyncMobile($('myOrdersMobile').value.trim()).catch(e=>console.warn('FCM mobile link:',e));await showMyOrders();startMyOrdersPolling()};
-$('myOrdersResults').addEventListener('click',async e=>{const reorder=e.target.closest('[data-reorder-order]');if(reorder){reorderCustomerOrder(reorder.dataset.reorderOrder);return}const bill=e.target.closest('[data-print-bill]');if(bill){printCustomerInvoice(bill.dataset.printBill);return}const b=e.target.closest('[data-cancel-order]');if(!b)return;if(!confirm('Kya aap is order ko cancel karna chahte hain?'))return;b.disabled=true;const {error}=await supabase.rpc('customer_cancel_store_order_secure',{p_order_id:b.dataset.cancelOrder,p_mobile:localStorage.getItem('yaseen_customer_mobile')||' ',p_access_key:ensureCustomerOrderAccessKey()});b.disabled=false;if(error){alert('Cancel nahi hua: '+error.message);return}alert('Order cancel ho gaya.');await showMyOrders()});
+$('myOrdersResults').addEventListener('click',async e=>{
+ const reorder=e.target.closest('[data-reorder-order]');if(reorder){reorderCustomerOrder(reorder.dataset.reorderOrder);return}
+ const bill=e.target.closest('[data-print-bill]');if(bill){printCustomerInvoice(bill.dataset.printBill);return}
+ const b=e.target.closest('[data-cancel-order]');if(!b||b.disabled)return;
+ if(!confirm('Kya aap is order ko cancel karna chahte hain?'))return;
+ const originalText=b.textContent;b.disabled=true;b.textContent='Cancelling...';
+ try{
+  const result=await supabase.rpc('customer_cancel_store_order_secure',{p_order_id:b.dataset.cancelOrder,p_mobile:localStorage.getItem('yaseen_customer_mobile')||' ',p_access_key:ensureCustomerOrderAccessKey()});
+  if(result.error)throw result.error;
+  alert('Order cancel ho gaya.');
+  try{await showMyOrders()}catch(refreshError){console.warn('Cancelled order refresh:',refreshError);alert('Order cancel ho gaya, lekin list refresh nahi hui. My Orders dobara kholein.')}
+ }catch(error){alert('Cancel nahi hua: '+(error?.message||'Network error. Dobara try karein.'))}
+ finally{if(b.isConnected){b.disabled=false;b.textContent=originalText}}
+});
 
 $('categories').addEventListener('click',e=>{if(e.target.closest('[data-category-back]')){const current=categories.find(c=>c.id===activeCategory);activeCategory=current?.parent_id||null;renderCategories();renderProducts();return}const el=e.target.closest('[data-category]');if(!el)return;activeCategory=el.dataset.category;activeFestivalProductIds=null;activeFestivalTitle='';photoSearchIds=null;$('photoSearchStatus').textContent='';$('festivalFilterNotice').classList.add('hidden');searchText='';$('search').value='';renderCategories();renderProducts();$('products').scrollIntoView({behavior:'smooth',block:'start'})});
 $('categories').addEventListener('keydown',e=>{const el=e.target.closest('[data-category]');if(!el||!['Enter',' '].includes(e.key))return;e.preventDefault();el.click()});

@@ -337,6 +337,10 @@ jobs:
           const complaintEnd = customer.indexOf("$('complaintMobile').onchange", complaintStart);
           const complaintHistory = customer.slice(complaintStart, complaintEnd);
           if (!complaintHistory.includes('data-complaint-history-retry') || !complaintHistory.includes("singleFlight('customer-complaint-history'") || !complaintHistory.includes('loadCustomerComplaintHistory().finally')) throw new Error('Customer complaint history must be single-flight and retryable after errors.');
+          const cancelStart = customer.indexOf("$('myOrdersResults').addEventListener('click',async e=>");
+          const cancelEnd = customer.indexOf("$('categories').addEventListener('click'", cancelStart);
+          const cancelHandler = customer.slice(cancelStart, cancelEnd);
+          if (!cancelHandler.includes("b.textContent='Cancelling...'") || !cancelHandler.includes('customer_cancel_store_order_secure') || !cancelHandler.includes('finally{if(b.isConnected)')) throw new Error('Customer order cancellation must show progress and restore its control after network or RPC errors.');
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus customer/Admin order/product/category/bill/history/accessibility safeguards.');
           NODE
       - name: Verify storefront load retry remains reusable
