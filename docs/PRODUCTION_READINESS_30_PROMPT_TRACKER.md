@@ -394,3 +394,19 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing API decision payloads and ledger processing are unchanged. This is a client-side duplicate-submit safeguard, not a server idempotency guarantee. No live Khata ledger/customer records were changed during implementation.
 - Native source commit: `ea897e723075f1dd389afb340768b8b7a619684e`; workflow regression assertions added in `ec3b18350b0122abc313fd618246a619749bc864`. Exact-source Native Android Release run is expected from the latest workflow commit; do not count it as verified until it completes successfully.
 - Prompt 6 remains Partial; this protects the high-impact Khata approval path but does not complete the full native action inventory.
+
+
+### Prompt 6 follow-up — Native Admin Khata ledger and account action guards (2027-01-02)
+
+- Manual Khata Entry now ignores repeat taps while the ledger request and optional receipt/notification sequence is in flight. The button shows `Saving…`; the in-flight key is cleared in `finally`. If the operation reports an error, the message asks the operator to verify the saved status before retrying, since a network error can leave the server-side outcome ambiguous.
+- Customer PIN reset and per-customer credit-limit/reminder settings now have per-customer in-flight guards, saving labels, and finally-based recovery.
+- These are client-side duplicate-submit controls; they do not replace server idempotency. Existing RPC/Edge Function payloads and business rules are unchanged. No live ledger, customer PIN, credit limit or reminder records were modified.
+- Native source commit: `cdbbc281717a7b14a0cd0e7c4142ea97f67941c8`; workflow assertions added in `3474e6d1973ed8e26de03e26bba9286a2d29b5ba`. Exact workflow run `53304942300` passed core unit tests, Khata assertions, Customer/Admin compilation, signed APK build, package/signature/Firebase verification and artifact upload. Its final public-release publication step failed with GitHub API 403 `Resource not accessible by integration`; this is a release-token permission issue after successful APK artifact upload, not a compile/signing failure.
+- Prompt 6 remains Partial; remaining native Admin and customer actions still need review.
+
+### Prompt 6 follow-up — Native device approval and name-only Khata creation (2027-01-02)
+
+- Device access Approve/Reject now share a per-request in-flight guard and saving feedback. Name-only Khata creation now ignores repeat submissions and shows a creating state.
+- Existing API payloads and approval/account-creation logic remain unchanged; no customer/device/account records were modified.
+- Native source and workflow assertions were committed together as `980ffc308833a780f924fe66a2de34240909f69f`. Exact-source Android Release run `53305330661` is queued/pending at tracker update time.
+- Prompt 6 remains Partial; this is another targeted action batch, not completion of the full inventory.
