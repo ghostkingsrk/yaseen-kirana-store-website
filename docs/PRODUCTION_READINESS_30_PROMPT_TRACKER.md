@@ -1,6 +1,6 @@
 # Production Readiness — 30 Prompt Tracker
 
-Last updated: 2026-12-31  
+Last updated: 2027-01-02  
 Scope: the active 27-item Part 3 shortlist only. Paid/scale-dependent autoscaling, database read replicas and table partitioning were removed from the active scope at the user's direction. This is not a restart of the 78-prompt audit.
 
 ## Status key
@@ -453,3 +453,13 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Native Admin device-access Approve/Reject and name-only Khata creation guards (`980ffc308833a780f924fe66a2de34240909f69f`) passed core tests, the Khata regression assertion step, Customer/Admin compilation, signed APK build, package/signature/Firebase verification and artifact upload in workflow `53305330661`. The final public GitHub Release publication step failed with HTTP 403 `Resource not accessible by integration`; the APK build/artifact itself succeeded.
 - Native Admin receipt-photo deletion guard (`2c9438e9bc0327dc909546c873483743a16d01d4`) passed the same core tests, Khata regression assertions, Customer/Admin compilation, signing, package verification and artifact upload in workflow `53305437666`. Its public Release publication step encountered the same GitHub token permission 403.
 - These are client-side safeguards; no live device approval, name-only account, receipt, customer or ledger records were changed. Prompt 6 remains Partial.
+
+
+### Step 2 follow-up — Admin product/category actions and edited order bill recovery (2027-01-02)
+
+- Product list edit, delete and availability-toggle actions now use a per-product in-flight lock. All controls for that product are disabled during the operation; the selected action shows Opening…, Deleting… or Saving… and controls are restored in a `finally` block if the original row remains mounted.
+- Category edit/delete actions now use a per-category in-flight lock with visible progress and guaranteed lock release. This prevents rapid repeat taps from issuing duplicate category deletes or overlapping edit loads.
+- Edited order bill save now blocks duplicate clicks, shows “Saving bill…”, catches rejected/network errors and restores the button in `finally`. A successful bill update is no longer reported as failed solely because the optional customer-notification request fails; notification failure is reported separately. A failed order-list refresh after save gets its own recovery message.
+- Added regression assertions for all three safeguards to `.github/workflows/admin-js-check.yml`.
+- Source is limited to Admin UI event handling; no order, product, category, customer or financial data was changed during implementation. No live actions were executed.
+- Next: run website JavaScript regression and inline-script parsing workflows on this exact source commit. Prompt 6 remains Partial until the remaining Admin/customer/native action inventory and runtime behaviour are reviewed.

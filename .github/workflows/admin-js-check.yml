@@ -329,7 +329,19 @@ jobs:
           const notificationActionEnd = admin.indexOf('function billRecalc()', notificationActionStart);
           const notificationActions = admin.slice(notificationActionStart, notificationActionEnd);
           if (!notificationActions.includes("if(!b||b.disabled)return") || !notificationActions.includes("b.textContent=action==='delete'?'Deleting...':'Saving...'") || !notificationActions.includes("catch(err){alert('Notification update nahi hui:")) throw new Error('Admin notification read/delete actions must block duplicate clicks, show progress and recover from errors.');
-          console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
+          const productActionStart = admin.indexOf("$('productList').onclick=async e=>");
+          const productActionEnd = admin.indexOf('async function saveCategory', productActionStart);
+          const productActions = admin.slice(productActionStart, productActionEnd);
+          if (!productActions.includes('productListActionLocks') || !productActions.includes("button.textContent=button.dataset.delete?'Deleting...':button.dataset.toggle?'Saving...':'Opening...'") || !productActions.includes('finally{')) throw new Error('Product edit/delete/availability actions must be per-product single-flight with visible feedback and lock release.');
+          const categoryActionStart = admin.indexOf("$('categoryList').onclick=async e=>");
+          const categoryActionEnd = admin.indexOf('function previewBannerFile', categoryActionStart);
+          const categoryActions = admin.slice(categoryActionStart, categoryActionEnd);
+          if (!categoryActions.includes('categoryListActionLocks') || !categoryActions.includes("button.textContent=button.dataset.catDel?'Deleting...':'Opening...'") || !categoryActions.includes('finally{')) throw new Error('Category edit/delete actions must be per-category single-flight with visible feedback and lock release.');
+          const billEditStart = admin.indexOf("$('saveEditedBill').onclick=async()=>{");
+          const billEditEnd = admin.indexOf('let ordersRefreshTimer=', billEditStart);
+          const billEdit = admin.slice(billEditStart, billEditEnd);
+          if (!billEdit.includes("if(b.disabled)return;") || !billEdit.includes("b.textContent='Saving bill...'") || !billEdit.includes('finally{b.disabled=false;b.textContent=originalText}')) throw new Error('Edited order bills must block duplicate saves and always restore the button after errors.');
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus product/category/bill action safeguards.');
           NODE
       - name: Verify storefront load retry remains reusable
         run: |
