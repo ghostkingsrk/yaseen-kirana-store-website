@@ -410,3 +410,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing API payloads and approval/account-creation logic remain unchanged; no customer/device/account records were modified.
 - Native source and workflow assertions were committed together as `980ffc308833a780f924fe66a2de34240909f69f`. Exact-source Android Release run `53305330661` is queued/pending at tracker update time.
 - Prompt 6 remains Partial; this is another targeted action batch, not completion of the full inventory.
+
+
+### Prompt 14 follow-up — Khata Edge Function identity and PIN validation (2027-01-02)
+
+- Added server-side input checks before the Khata RPC calls for device-access requests (customer name length, normalized 10-digit mobile, 64-hex device-secret hash, platform allowlist and device-label length), device claim hash format, customer registration/login name/mobile/PIN, name-only account creation and Admin PIN reset.
+- Existing RPCs, authorization checks, Origin rules, request-size cap, session handling and financial amounts are unchanged. This is request-envelope validation, not a replacement for database constraints or per-RPC business-rule validation.
+- Source commit: `824afe35d55ad5ee740bded8df9db830533c3e5b`. Exact-source website JavaScript regression workflow `53305570809` passed; Supabase Edge Function Deno type-check run `53305570822` passed for all repository-managed Edge Functions.
+- Source is committed on website `main`; no live Edge Function deployment or production data change was performed. Deployment remains separate from source/CI verification.
+- Prompt 14 remains Partial pending audit of remaining mutation routes, RPC constraints and server-side business rules.
