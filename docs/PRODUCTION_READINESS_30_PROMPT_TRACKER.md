@@ -34,7 +34,7 @@ Scope: the active 27-item Part 3 shortlist only. Paid/scale-dependent autoscalin
 | 18 | HTTPS | Verified | Production Supabase and storefront endpoints use HTTPS. |
 | 19 | Exponential backoff | Partial | Native StoreApi applies bounded 250/500 ms retry delays (capped at 2 s) to transient GET I/O/408/429/5xx failures; unit tests and Android CI passed. Other clients remain unaudited. |
 | 20 | Object storage | Verified | Supabase Storage is used for product/receipt/bill media. |
-| 21 | Backpressure | Partial | Loading guards and bounded UI lists exist in places; audit queues, polling and bulk actions. |
+| 21 | Backpressure | Partial — improved | Admin native `loadAll` limits concurrent data calls to 4; Customer native startup catalog load now limits its five parallel requests to 3 with a coroutine semaphore (commit `1350525`). Storefront single-flight/polling guards and Admin bulk action safeguards also exist. Broader background-work and large-catalog audit remains. |
 | 22 | Graceful shutdown | Not applicable | Current repos use mobile apps, static/Worker delivery and serverless Edge Functions; no long-running owned process/worker loop to gracefully shut down was identified. Revisit if architecture changes. |
 | 23 | React error boundaries | Not applicable | Website and native apps are not React applications; use equivalent JS/Compose error containment where needed. |
 | 24 | Dead-letter queue | Not applicable | No queue consumer or asynchronous job queue exists in the current repo architecture; do not add queue infrastructure without a demonstrated job pipeline. |
@@ -362,3 +362,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin notification Mark Read/Delete actions now ignore repeat clicks while active, show `Saving...` or `Deleting...`, catch rejected Edge Function/network requests, and restore the clicked control after failure. The existing Open Order navigation path is unchanged.
 - Source commit: `83687a108b0d94cceb13a2bc74a4a472b6e86d97`; workflow regression assertions are in `fecf3c99142ab841e137917969168948327edd70`. Workflow run `53298573679` completed successfully; required feature assertions, reusable retry, shared design-token checks, service-role secret scan and all inline-script/module syntax checks passed.
 - Prompt 6 remains Partial; this is another targeted Admin path, not full action-inventory closure. No notification records or other production data were changed during implementation.
+
+
+### Prompt 21 follow-up — bounded Customer Android startup requests (2027-01-02)
+
+- Customer Android startup still launches product, category, banner, offer and public-settings requests concurrently, preserving parallel loading but now gates actual simultaneous Supabase calls to three using a coroutine Semaphore. This avoids a five-request startup burst on slower/shared mobile connections without serializing the whole load.
+- Existing Admin native `loadAll` already uses a four-request gate; storefront refresh paths already have single-flight guards and pause recurring polling while hidden.
+- Native Customer source commit: `1350525fc8e26be9f2486bb2f756f9cec799214f`. Native release workflow is expected to compile both apps and run core regression tests on this source commit; no successful run for this exact HEAD has been observed yet, so this change is not counted as CI-verified.
+- Prompt 21 remains Partial; this bounds one key burst but does not prove full backpressure across every background task or API consumer.
