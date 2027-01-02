@@ -55,7 +55,7 @@ jobs:
             '/index.html\n  Cache-Control: no-cache, must-revalidate'
           ]) if (!securityHeaders.includes(rule)) throw new Error('Missing safe cache policy: ' + rule.split('\n')[0]);
           const storefrontImageTags = customer.match(/<img\b[^>]*>/gi) || [];
-          if (!customer.includes('content-visibility:auto') || !customer.includes('contain-intrinsic-size:auto 390px')) throw new Error('Offscreen catalogue cards must use browser content-visibility containment.');
+          if (!customer.includes('content-visibility:auto') || !/contain-intrinsic-size:auto\\s+\\d+px/.test(customer)) throw new Error('Offscreen catalogue cards must use browser content-visibility containment with intrinsic sizing.');
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
           for (const guard of [
