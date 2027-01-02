@@ -157,11 +157,15 @@ Deno.serve(async (req: Request) => {
         return reply({ ok: true }, 200, origin);
       }
       if (action === "submit-request") {
+        const amount = Number(body.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+          return reply({ error: "Amount ₹0 se zyada aur ₹10,00,000 se kam ya barabar hona chahiye." }, 400, origin);
+        }
         const requestId = validUuid(body.client_request_id) ? String(body.client_request_id) : crypto.randomUUID();
         const { data, error } = await db.rpc("service_customer_khata_submit_request", {
           p_session_hash: await sha256Hex(String(body.session_token)),
           p_client_request_id: requestId,
-          p_amount: Number(body.amount),
+          p_amount: amount,
           p_description: String(body.description || "Customer self-entry").slice(0, 160),
         });
         if (error) throw error;
@@ -242,12 +246,16 @@ Deno.serve(async (req: Request) => {
       if (!validUuid(body.account_id) || !validUuid(body.client_request_id)) {
         return reply({ error: "Name-only Khata account ya request ID invalid hai." }, 400, origin);
       }
+      const amount = Number(body.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+        return reply({ error: "Amount ₹0 se zyada aur ₹10,00,000 se kam ya barabar hona chahiye." }, 400, origin);
+      }
       const callerDb = adminUserDb(req);
       const { data, error } = await callerDb.rpc("admin_add_name_only_debtor_ledger_entry", {
         p_client_request_id: body.client_request_id,
         p_account_id: body.account_id,
         p_entry_type: String(body.entry_type || ""),
-        p_amount: Number(body.amount),
+        p_amount: amount,
         p_description: String(body.description || "Shopkeeper entry").slice(0, 240),
       });
       if (error) throw error;
