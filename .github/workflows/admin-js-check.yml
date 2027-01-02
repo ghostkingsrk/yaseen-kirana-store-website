@@ -67,6 +67,8 @@ jobs:
           };
           if ((customer.includes('#777') || admin.includes('#777'))) throw new Error('Low-contrast legacy muted text color #777 remains.');
           if (contrastRatio('#666666', '#f7f5ef') < 4.5 || contrastRatio('#666666', '#ffffff') < 4.5) throw new Error('Muted text token must meet WCAG AA normal-text contrast on paper and white surfaces.');
+          if (!customer.includes(':focus-visible') || !admin.includes(':focus-visible')) throw new Error('Storefront and Admin must expose visible keyboard focus styles.');
+          if (!customer.includes('prefers-reduced-motion:reduce') || !admin.includes('prefers-reduced-motion:reduce')) throw new Error('Storefront and Admin must respect reduced-motion preferences.');
           const productSaveStart = admin.indexOf("$('productForm').onsubmit=");
           const productSaveEnd = admin.indexOf("$('generateHindiDescription').onclick=", productSaveStart);
           if (productSaveStart < 0 || productSaveEnd < 0) throw new Error('Admin product save flow boundaries not found; review the CI assertion before changing the save handler.');
