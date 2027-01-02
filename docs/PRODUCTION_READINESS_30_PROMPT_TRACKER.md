@@ -525,3 +525,14 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Added a retry action to Admin notification loading failures. The error remains text-only (safe from HTML injection), retry disables itself while reloading, and the pending label is visible. Existing notification mutation paths remain unchanged.
 - Added CI regression assertions for retry availability and pending feedback.
 - Continue auditing remaining high-value retry states, keyboard focus order, contrast states and reduced-motion coverage across website and native Compose screens. Manual device/browser verification remains pending.
+
+
+## Step 2 — Performance consolidation (2027-01-02)
+
+- Re-audited both current `main` branches before editing. Website head before this batch: `172f19c5bdd5e085df83385d78f0c625983238ce`; Native head: `1076693bd0bc7239a224cf1187b0f6bd803b022c`.
+- Storefront: independent initial catalogue reads already run in parallel; stock/order/notification refreshes are single-flight; hidden-tab polling pauses; image loading uses lazy loading/async decoding. Product cards already use browser-native `content-visibility:auto` with intrinsic sizing, a lower-risk rendering deferral than DOM virtualization. Removed a redundant duplicate CSS rule rather than adding a second virtualization layer.
+- Admin: full catalogue/category/offer/banner/pricing reads already run in parallel and `loadAll()` already shares an in-flight refresh. Added shared in-flight protection for Admin Counter Bill History, Product Reviews and Festival Campaign reads. These are read-only requests; mutation paths are intentionally not deduplicated.
+- Native Customer startup already gates parallel calls with `Semaphore(3)`; Native Admin bulk loader gates parallel calls with `Semaphore(4)`; both apps use Compose lazy list primitives. Core StoreApi already retries transient 408/429/5xx and IO failures with bounded exponential backoff and Retry-After support.
+- Existing website `_headers` contains short revalidation for HTML/CSS/JS, one-hour asset caching with stale-while-revalidate, and no-store for Admin/bill pages. Live Worker response headers remain an external runtime check and are not claimed verified.
+- Added CI assertions for Admin read-only single-flight guards. Step 2 is considered implementation-complete at source level; live Worker header confirmation and real-device performance measurements remain unverified and must be recorded as runtime limitations, not silently treated as passed.
+- No production deploy, schema/data changes, customer/order/financial mutations, or paid services.

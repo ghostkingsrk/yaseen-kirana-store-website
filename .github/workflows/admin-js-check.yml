@@ -58,6 +58,14 @@ jobs:
           if (!customer.includes('content-visibility:auto') || !customer.includes('contain-intrinsic-size:auto 390px')) throw new Error('Offscreen catalogue cards must use browser content-visibility containment.');
           if (storefrontImageTags.some(tag => !/\bdecoding=[\"']async[\"']/.test(tag))) throw new Error('Storefront product/category/bill images must use async decoding to reduce main-thread image decode stalls.');
           const admin = fs.readFileSync('admin/index.html', 'utf8');
+          for (const guard of [
+            "const __adminReadFlights=new Map()",
+            "adminReadOnce('counter-history',loadCounterHistoryInternal)",
+            "adminReadOnce('product-reviews',loadProductReviewsAdminInternal)",
+            "adminReadOnce('festival-campaigns',loadFestivalCampaignsAdminInternal)",
+            "if(__adminLoadAllFlight)return __adminLoadAllFlight;"
+          ]) if (!admin.includes(guard)) throw new Error('Missing Admin read-request deduplication guard: ' + guard);
+
           const oneOffSlotStart = admin.indexOf("$('slotCreateForm').onsubmit=");
           const oneOffSlotEnd = admin.indexOf("$('deliverySlotList').addEventListener", oneOffSlotStart);
           const oneOffSlotSubmit = admin.slice(oneOffSlotStart, oneOffSlotEnd);
