@@ -378,3 +378,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing account-creation validation, API payload, success message and failure message are preserved. No Khata/customer records were created or modified during implementation.
 - Native source commit: `b40adba5b3f18d1fcdfe8400cac80e156e7cde3b`. Regression assertion added to `.github/workflows/android-release.yml` in commit `a45661feb8f10bfc3a27210f89b4a00b958018a3`; exact-source native release workflow run `53304186019` is in progress at tracker update time.
 - Prompt 6 remains Partial: this hardens one high-impact Khata action; the remaining native Admin/customer action inventory still needs review.
+
+
+### Prompt 6 follow-up — Native Admin Khata registration review guard (2027-01-02)
+
+- Pending Khata registration Approve/Reject controls now share a per-customer in-flight key. A second tap on either decision is ignored until the first request completes; both controls show a saving state and recover through `finally`.
+- This does not alter the existing approval/rejection API payload or customer records. No production Khata/customer data was changed during implementation.
+- Native source commit: `fdd0471b2d3ea566ed0f7e17bc90bef0fcf5430f`. CI regression assertions were extended in `f9872885c1268892cfd35428b0975bc908247957`; exact-source Native Android Release workflow run `53304288437` is queued/pending at this tracker update.
+- Prompt 6 remains Partial; this is targeted Khata registration protection, not completion of the remaining native Admin/customer action inventory.
