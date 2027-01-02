@@ -197,3 +197,6 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 
 - Prompt 15 additional guard: `StoreApi.refreshSession()` now rejects a successful-looking Auth response that omits the newly rotated refresh token instead of silently falling back to the potentially already-consumed old token. Commit `e1c6c39`. This complements the synchronous encrypted-preferences commit in `3c290be`; keep Partial until the newest Android release workflow passes and session rotation/revocation is verified against the real Auth behaviour.
+
+- Prompt 16 CI follow-up: website Admin upload hardening commit `593cc97` passed syntax and regression workflow `53229490251` (run 617). Native product-upload validation and unit-test workflows `53226330071` / `53226336137` also passed. Prompt 16 remains Partial because the full set of Storage bucket/server-side upload entrypoints is not yet verified.
+- Prompt 15 CI follow-up: native run `53229457276` passed core unit regression tests and Firebase config preparation; release compilation was still running at the latest check. A stricter follow-up commit `e1c6c39` is queued as run `53229535734`; its result is not yet known.
