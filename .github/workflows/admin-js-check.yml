@@ -256,6 +256,17 @@ jobs:
           }
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
+      - name: Verify shared customer and Admin design tokens
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const required = ['--ystore-color-primary:', '--ystore-color-primary-strong:', '--ystore-color-accent:', '--ystore-color-surface:', '--ystore-color-text:', '--ystore-color-muted:', '--ystore-color-border:', '--ystore-radius-control:', '--ystore-radius-card:', '--ystore-space-control:', '--ystore-shadow-card:', '--ystore-focus-ring:'];
+          for (const file of ['index.html', 'admin/index.html']) {
+            const source = fs.readFileSync(file, 'utf8');
+            for (const token of required) if (!source.includes(token)) throw new Error(file + ' missing shared token ' + token);
+          }
+          console.log('Shared customer/Admin design-token contract present.');
+          NODE
       - name: Reject embedded Supabase service-role JWTs in browser code
         run: |
           node --input-type=module <<'NODE'
