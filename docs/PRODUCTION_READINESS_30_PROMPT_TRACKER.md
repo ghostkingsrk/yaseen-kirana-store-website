@@ -419,3 +419,23 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Source commit: `824afe35d55ad5ee740bded8df9db830533c3e5b`. Exact-source website JavaScript regression workflow `53305570809` passed; Supabase Edge Function Deno type-check run `53305570822` passed for all repository-managed Edge Functions.
 - Source is committed on website `main`; no live Edge Function deployment or production data change was performed. Deployment remains separate from source/CI verification.
 - Prompt 14 remains Partial pending audit of remaining mutation routes, RPC constraints and server-side business rules.
+
+
+### Prompt 14 follow-up — Customer account and PIN-reset validation (2027-01-02)
+
+- Added request-boundary validation before customer account Auth RPCs: normalized 10-digit mobile, six-digit PIN, registration name length 2–120, 12-digit one-time reset code and six-digit replacement PIN. Existing one-time reset RPC, hashing, session creation, ownership checks and response behaviour remain unchanged.
+- Source commit: `3e2cf5f81cd67cef164b16560dc71931a36fe861`; website JavaScript regression workflow `53305671580` passed and Deno type-check workflow `53305671585` passed across all repository-managed Edge Functions.
+- No production Auth/session/customer records were modified and no Edge Function was deployed. Prompt 14 remains Partial pending remaining server-side business constraints and direct-write validation.
+
+### Prompt 6 follow-up — Native Admin receipt deletion guard (2027-01-02)
+
+- Native Admin receipt-photo deletion now uses a per-ledger-entry in-flight key, disables repeat confirmation taps, displays `Deleting…`, and releases the key in `finally`. The existing confirmation dialog, storage deletion, ledger receipt metadata and optional customer notification flow are preserved.
+- Native source and regression assertions were committed together as `2c9438e9bc0327dc909546c873483743a16d01d4`; exact-source Android release workflow `53305437666` is running at tracker update time.
+- No receipt photo or ledger record was deleted during implementation. Prompt 6 remains Partial.
+
+### Prompt 6 follow-up — Native Admin product availability and category ordering (2027-01-02)
+
+- Product Hide/Show now blocks repeat taps per product/field, shows `Saving…`, and restores the in-flight guard after success/failure. Category up/down ordering now has a shared lock so rapid or overlapping swaps cannot race; both controls show a saving state.
+- Existing API write payloads and ordering logic are unchanged; no product availability or category data was modified.
+- Native source and regression assertions are committed together as `d06fdb990b4137b2696c9692d7d19797406d624c`; exact-source Android release workflow is pending.
+- Prompt 6 remains Partial; broader native action inventory still needs audit.
