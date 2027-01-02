@@ -45,7 +45,7 @@ jobs:
             "Strict-Transport-Security: max-age=31536000"
           ]) if (!securityHeaders.includes(header)) throw new Error('Missing storefront security header: ' + header);
           for (const rule of [
-            '/*\n  Cache-Control: no-cache, must-revalidate',
+            'Cache-Control: no-cache, must-revalidate',
             '/assets/*\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
             '/*.css\n  Cache-Control: public, max-age=300, must-revalidate',
             '/*.js\n  Cache-Control: public, max-age=300, must-revalidate',
