@@ -43,6 +43,27 @@ jobs:
           assert 'action === "complete-pin-reset"' in account and 'validResetCode(resetValue)' in account
           print("Khata request validation guards verified")
           PY
+      - name: Verify bounded Edge Function request bodies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          helper = Path("supabase/functions/_shared/request-body.ts").read_text()
+          assert "export async function readLimitedBytes" in helper
+          assert "reader.read()" in helper and "total > maxBytes" in helper
+          assert "export async function readLimitedJson" in helper
+          assert "Array.isArray(value)" in helper
+          expected = {
+              "store-complaints": ["readLimitedBytes(req, 6 * 1024 * 1024)", "readLimitedJson(req)", "RequestBodyError ? error.status"],
+              "store-notifications": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
+              "yaseen-fcm": ["readLimitedJson(req)", "RequestBodyError ? error.status"],
+              "supplier-bill-name": ["readLimitedJson(req, 12_500_000)", "RequestBodyError ? error.status"],
+          }
+          for name, snippets in expected.items():
+              source = Path(f"supabase/functions/{name}/index.ts").read_text()
+              for snippet in snippets:
+                  assert snippet in source, f"{name} missing bounded-body contract: {snippet}"
+          print("Bounded body parsing and 400/413 status propagation verified for four Edge Functions")
+          PY
       - name: Type-check every repository-managed Edge Function
         shell: bash
         run: |

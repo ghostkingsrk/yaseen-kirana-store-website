@@ -483,3 +483,14 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Customer order/complaint recovery source commit: `6bcc825bb5fc73ffabbc2e24460638628c27f9c1`; website syntax/regression workflow `53310465264` — Success.
 - Customer order cancellation recovery source commit: `b8ac406625660279289bde3414800e09bf207181`; website syntax/regression workflow `53310667308` — Success.
 - Both changes are limited to client-side recovery and duplicate-request controls. No live order cancellation, complaint submission, or feedback submission was performed.
+
+
+### Step 2 bulk security batch — bounded Edge Function request bodies (2027-01-02)
+
+- Added shared `supabase/functions/_shared/request-body.ts` with streaming byte limits, Content-Length pre-check, UTF-8 validation, JSON parse validation and object-only JSON bodies. The reader cancels immediately when the actual streamed byte count exceeds the configured maximum.
+- Applied a 64 KiB JSON body limit to `store-notifications` and `yaseen-fcm`.
+- Applied a 64 KiB JSON limit plus a 6 MiB bounded multipart read to `store-complaints`; the existing 5 MiB image validation and actual JPEG/PNG/WEBP signature check remain intact.
+- Replaced the supplier bill-name endpoint's post-allocation text-length check with a streaming 12.5 MB limit, retaining the existing 9 MiB decoded image limit, MIME allowlist and file-signature validation.
+- Oversized requests return HTTP 413; malformed/non-object JSON and invalid UTF-8 return HTTP 400. Existing auth, Origin checks, service-role operations, database writes and customer/order/financial logic are unchanged.
+- Added CI source assertions and full Deno type-check of all repository-managed Edge Function entrypoints. No function was deployed and no production data or secrets were touched.
+- Prompt 14 remains Partial pending remaining endpoint/business-rule/DB constraint audit and deployment/runtime verification. Prompt 16 remains Partial pending full browser/native upload-route inventory.

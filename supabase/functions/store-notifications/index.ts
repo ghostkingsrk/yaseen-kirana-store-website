@@ -1,3 +1,4 @@
+import { readLimitedJson, RequestBodyError } from "../_shared/request-body.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 
@@ -67,7 +68,7 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("Origin") !== ORIGIN) return reply({ error: "Origin not allowed." }, 403);
 
   try {
-    const body = await req.json();
+    const body = await readLimitedJson(req);
     const action = String(body.action || "");
 
     if (action === "list-admin") {
@@ -118,6 +119,6 @@ Deno.serve(async (req: Request) => {
 
     return reply({ error: "Unknown action." }, 400);
   } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Notification request failed." }, 401);
+    return reply({ error: error instanceof Error ? error.message : "Notification request failed." }, error instanceof RequestBodyError ? error.status : 401);
   }
 });
