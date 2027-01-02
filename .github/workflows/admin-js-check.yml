@@ -82,6 +82,18 @@ jobs:
           const offerStopEnd = admin.indexOf('// Shared bridge required', offerStopStart);
           const offerStopHandler = admin.slice(offerStopStart, offerStopEnd);
           if (!offerStopHandler.includes("e.target.closest('[data-offer-stop]')") || !offerStopHandler.includes('if(!b||b.disabled)return') || !offerStopHandler.includes("b.textContent='Stopping...'") || !offerStopHandler.includes('finally{if(b.isConnected){b.disabled=false;b.textContent=originalText}}') || !offerStopHandler.includes('Offer stop ho gaya, lekin list refresh nahi hui.')) throw new Error('Admin offer stop must prevent duplicate clicks and distinguish update failures from list-refresh failures.');
+          const slotSettingsStart = admin.indexOf("$('slotSettingsForm').onsubmit=");
+          const slotSettingsEnd = admin.indexOf("$('recurringSlotPreset').onchange=", slotSettingsStart);
+          const slotSettingsHandler = admin.slice(slotSettingsStart, slotSettingsEnd);
+          if (!slotSettingsHandler.includes('if(btn?.disabled)return') || !slotSettingsHandler.includes("btn.textContent='Saving...'") || !slotSettingsHandler.includes('finally{if(btn){btn.disabled=false;btn.textContent=originalText}}') || !slotSettingsHandler.includes('Time slot settings save ho gayi, lekin list refresh nahi hui.')) throw new Error('Admin delivery-slot settings must prevent duplicate submissions and distinguish save from refresh failures.');
+          const recurringSlotStart = admin.indexOf("$('recurringSlotPreset').onchange=");
+          const recurringSlotEnd = admin.indexOf("$('slotCreateForm').onsubmit=", recurringSlotStart);
+          const recurringSlotHandler = admin.slice(recurringSlotStart, recurringSlotEnd);
+          if (!recurringSlotHandler.includes('if(btn?.disabled)return') || !recurringSlotHandler.includes("btn.textContent='Saving template...'") || !recurringSlotHandler.includes('finally{if(btn){btn.disabled=false;btn.textContent=originalText}}') || !recurringSlotHandler.includes('same template dobara submit na karein')) throw new Error('Recurring slot template creation must prevent duplicate submissions and protect against retrying an already-saved template.');
+          const deliverySettingsStart = admin.indexOf("$('deliveryForm').onsubmit=");
+          const deliverySettingsEnd = admin.indexOf("$('offerList').onclick=", deliverySettingsStart);
+          const deliverySettingsHandler = admin.slice(deliverySettingsStart, deliverySettingsEnd);
+          if (!deliverySettingsHandler.includes('if(btn?.disabled)return') || !deliverySettingsHandler.includes("btn.textContent='Saving...'") || !deliverySettingsHandler.includes('finally{if(btn){btn.disabled=false;btn.textContent=originalText}}') || !deliverySettingsHandler.includes('Delivery settings save nahi hui:')) throw new Error('Admin delivery settings must prevent duplicate submissions and recover from network errors.');
           const contrastLuminance = hex => {
             const channels = hex.match(/[a-f0-9]{2}/gi).map(value => parseInt(value, 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
             return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
