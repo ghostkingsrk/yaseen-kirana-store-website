@@ -178,3 +178,10 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Commit `d27444f` adds explicit server-side finite, positive, maximum-₹10,00,000 checks before both customer self-entry and Admin name-only Khata ledger RPC calls. The validated numeric value, not a second unchecked conversion, is passed to the RPC.
 - Invalid, zero, negative, NaN/Infinity, and over-limit amounts now return HTTP 400 before reaching the database. Existing valid amount flows remain unchanged within the accepted range.
 - This closes one concrete Edge Function validation gap only; other mutation paths and database constraints still need audit, so prompt 14 remains Partial. No production data or schema was changed.
+
+
+## Execution update — 2027-01-02
+
+- Prompt 14 follow-up: the Khata amount-bound validation commit `d27444f` passed the Supabase Edge Function Deno type-check workflow (run `53224352056`, job `deno-check` success) and the website JavaScript syntax workflow (run `53224352049` success). This verifies type/syntax only; remaining mutation paths and DB-level business constraints remain open.
+- Prompt 16 follow-up: Native Admin product-image uploads now reject empty files, files over 10 MB, unsupported MIME types, and JPEG/PNG/WEBP MIME/signature mismatches before sending bytes to Supabase Storage. Added unit coverage for valid signatures, mismatches and oversize rejection. Native changes are on the existing `main` branch: StoreApi commit `772406d`; tests commit `1eddfbe`. Await Android CI before calling this change verified.
+- Scope note: this is client-side defence-in-depth for the Native product-image upload path, not a replacement for Storage bucket/server enforcement. Supplier-bill original uploads and all other upload routes still require endpoint-specific review; do not mark prompt 16 complete.
