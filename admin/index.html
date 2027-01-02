@@ -1335,6 +1335,14 @@ $('showAddProduct').onclick=()=>{editingProduct=null;resetProduct();showProductA
 async function optimizeStoreImageForUpload(file){
  if(!file)return file;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Sirf JPG, PNG ya WEBP photo upload karein.');
+ if(!Number.isFinite(file.size)||file.size<=0||file.size>10*1024*1024)throw new Error('Image empty nahi honi chahiye aur maximum 10 MB ho sakti hai.');
+ const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const validSignature=file.type==='image/jpeg'
+  ?header.length>=3&&header[0]===0xFF&&header[1]===0xD8&&header[2]===0xFF
+  :file.type==='image/png'
+   ?header.length>=8&&header[0]===0x89&&header[1]===0x50&&header[2]===0x4E&&header[3]===0x47&&header[4]===0x0D&&header[5]===0x0A&&header[6]===0x1A&&header[7]===0x0A
+   :header.length>=12&&String.fromCharCode(...header.slice(0,4))==='RIFF'&&String.fromCharCode(...header.slice(8,12))==='WEBP';
+ if(!validSignature)throw new Error('Image ka actual format uske file type se match nahi karta. Valid JPG, PNG ya WEBP select karein.');
  if(typeof createImageBitmap!=='function')return file;
  let bitmap;
  try{bitmap=await createImageBitmap(file)}catch(_){return file}
