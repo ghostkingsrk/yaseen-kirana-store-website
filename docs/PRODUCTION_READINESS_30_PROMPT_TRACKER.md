@@ -276,3 +276,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Admin source commit: `4fc6445c92179e2f306e139231d3e513b41d4d7e`.
 - CI assertion added and corrected in workflow commit `cfa0b0b4120bc9d1aa5c8f658f055fe2ba355b5f`; check run `164985705843` completed successfully on that exact commit.
 - Prompt 6 remains Partial: other Admin actions and customer/native actions still require a systematic duplicate-submit and feedback audit. No production data or schema was changed.
+
+
+### Prompt 6 follow-up — Admin delivery-slot creation and toggle recovery (2027-01-02)
+
+- One-off slot creation now blocks repeat submits, shows `Adding...`, restores its button in `finally`, catches auth/network/database errors, and distinguishes a successful insert from a later list-refresh failure. Source commit: `4fc6445c92179e2f306e139231d3e513b41d4d7e`.
+- Existing slot Activate/Deactivate controls now also ignore duplicate clicks, show `Saving...`, catch rejected requests, restore the control in `finally`, and distinguish a successful status update from a failed list refresh. Source commit: `65a476bdfb30deae795a69a21f988a179342aa7c`.
+- CI regression assertions added in workflow commit `cb874d130aa9cfee50a2622212dcfd85e05dd6d9`; check run `164985910725` completed successfully, including required feature assertions and parsing all storefront/Admin inline scripts.
+- Prompt 6 remains Partial: this closes two related delivery-slot actions, not the complete Admin/customer/native action inventory. No production records or schema were changed.
