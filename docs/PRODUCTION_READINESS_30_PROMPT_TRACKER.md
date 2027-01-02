@@ -472,3 +472,9 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Oversized requests return HTTP 413; malformed/non-object JSON and invalid UTF-8 return HTTP 400. Existing auth, Origin checks, service-role operations, database writes and customer/order/financial logic are unchanged.
 - Added CI source assertions and full Deno type-check of all repository-managed Edge Function entrypoints. No function was deployed and no production data or secrets were touched.
 - Prompt 14 remains Partial pending remaining endpoint/business-rule/DB constraint audit and deployment/runtime verification. Prompt 16 remains Partial pending full browser/native upload-route inventory.
+
+
+### Bounded-body CI correction (2027-01-02)
+
+- The first Deno type-check identified a TypeScript BodyInit mismatch when rebuilding the bounded multipart complaint request from a Uint8Array. Converted the bounded bytes into a fresh ArrayBuffer before constructing the Request; this preserves the exact byte-limited payload and avoids unsafe casts.
+- The regression/source assertion workflow passed; final Deno type-check is rerunning against the corrected source commit.

@@ -69,7 +69,9 @@ Deno.serve(async (req: Request) => {
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
       const formBytes = await readLimitedBytes(req, 6 * 1024 * 1024);
-      const boundedRequest = new Request(req.url, { method: req.method, headers: req.headers, body: formBytes });
+      const formBuffer = new ArrayBuffer(formBytes.byteLength);
+      new Uint8Array(formBuffer).set(formBytes);
+      const boundedRequest = new Request(req.url, { method: req.method, headers: req.headers, body: formBuffer });
       const form = await boundedRequest.formData();
       const orderId = String(form.get("order_id") || "");
       const orderNumberText = String(form.get("order_number") || "");
