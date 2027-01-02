@@ -41,6 +41,7 @@ jobs:
             "Referrer-Policy: strict-origin-when-cross-origin",
             "X-Frame-Options: DENY",
             "Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+            "Content-Security-Policy-Report-Only: default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
             "Permissions-Policy: camera=(self), geolocation=(self), microphone=(self)",
             "Strict-Transport-Security: max-age=31536000"
           ]) if (!securityHeaders.includes(header)) throw new Error('Missing storefront security header: ' + header);
