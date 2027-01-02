@@ -256,6 +256,15 @@ jobs:
           }
           console.log('Verified ' + checks.length + ' required feature controls and integration hooks.');
           NODE
+      - name: Verify storefront load retry remains reusable
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('index.html', 'utf8');
+          if (!source.includes("retry.addEventListener('click',()=>{retry.disabled=true;retry.textContent='Dobara load ho raha hai...';loadStore().finally(")) throw new Error('Storefront retry must remain reusable and expose in-flight feedback.');
+          if (source.includes("retry.addEventListener('click',loadStore,{once:true})")) throw new Error('One-shot retry handler regressed.');
+          console.log('Reusable storefront retry handler present.');
+          NODE
       - name: Verify shared customer and Admin design tokens
         run: |
           node --input-type=module <<'NODE'
