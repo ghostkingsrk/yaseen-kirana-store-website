@@ -463,3 +463,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Added regression assertions for all three safeguards to `.github/workflows/admin-js-check.yml`.
 - Source is limited to Admin UI event handling; no order, product, category, customer or financial data was changed during implementation. No live actions were executed.
 - Next: run website JavaScript regression and inline-script parsing workflows on this exact source commit. Prompt 6 remains Partial until the remaining Admin/customer/native action inventory and runtime behaviour are reviewed.
+
+
+### Step 2 follow-up — Counter bill history retry and single-flight loading (2027-01-02)
+
+- Counter bill history loading now uses a single in-flight promise so repeated refresh/sync triggers do not issue overlapping history queries.
+- Both Supabase query errors and rejected/network failures now render an inline “Dobara try karein” control. Retry is disabled while loading, shows “Loading…”, and is reusable if the next attempt fails.
+- The underlying bill list rendering, View Bill, Share Image/PDF and UPI payment verification actions are unchanged. No counter sale or payment data was created or modified.
+- Added a CI regression assertion for the single-flight/retry contract. Prompt 4 and Prompt 5 remain Partial because the full website/Admin/native request and retry inventories are not yet complete.

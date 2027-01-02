@@ -341,7 +341,11 @@ jobs:
           const billEditEnd = admin.indexOf('let ordersRefreshTimer=', billEditStart);
           const billEdit = admin.slice(billEditStart, billEditEnd);
           if (!billEdit.includes("if(b.disabled)return;") || !billEdit.includes("b.textContent='Saving bill...'") || !billEdit.includes('finally{b.disabled=false;b.textContent=originalText}')) throw new Error('Edited order bills must block duplicate saves and always restore the button after errors.');
-          console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus product/category/bill action safeguards.');
+          const historyStart = admin.indexOf('async function loadCounterHistoryInternal(){');
+          const historyEnd = admin.indexOf("$('counterHistory').onclick", historyStart);
+          const history = admin.slice(historyStart, historyEnd);
+          if (!history.includes('counterHistoryLoadPromise') || !history.includes('loadCounterHistoryInternal()') || !history.includes('data-counter-history-retry') || !history.includes("retry.textContent='Loading...'") || !history.includes('finally(()=>{counterHistoryLoadPromise=null})')) throw new Error('Counter bill history must be single-flight and offer a reusable retry after network/query errors.');
+          console.log('Verified ' + checks.length + ' required feature controls and integration hooks plus product/category/bill/history safeguards.');
           NODE
       - name: Verify storefront load retry remains reusable
         run: |
