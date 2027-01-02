@@ -536,3 +536,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Existing website `_headers` contains short revalidation for HTML/CSS/JS, one-hour asset caching with stale-while-revalidate, and no-store for Admin/bill pages. Live Worker response headers remain an external runtime check and are not claimed verified.
 - Added CI assertions for Admin read-only single-flight guards. Step 2 is considered implementation-complete at source level; live Worker header confirmation and real-device performance measurements remain unverified and must be recorded as runtime limitations, not silently treated as passed.
 - No production deploy, schema/data changes, customer/order/financial mutations, or paid services.
+
+
+## Step 3 — UX reliability and accessibility started (2027-01-02)
+
+- Re-audited current website `main` after Step 2 completion. Existing customer/Admin focus-visible outlines, keyboard skip-navigation, WCAG AA muted-text contrast guard, reduced-motion support, and scroll-anchor preservation were present.
+- Expanded reduced-motion behavior on both customer storefront and Admin: all CSS animations/transitions now collapse to a near-zero duration, animation iteration is capped, transition delays are removed, and smooth scrolling is disabled. Existing interaction transforms are still suppressed.
+- Added CI assertions that both web experiences include the expanded animation and transition suppression.
+- Further Step 3 work remains: audit focus order/keyboard operation of interactive overlays and complex forms, verify contrast of key status/button combinations, review native accessibility labels and reduced-motion behavior, and broaden retry/feedback coverage. No claim of full accessibility certification.
