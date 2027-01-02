@@ -1516,6 +1516,11 @@ html:not(.store-theme-ready) header .brand,html:not(.store-theme-ready) header .
 @media(max-width:600px){.claimed-offer-row{gap:9px!important;padding:10px!important}.claimed-offer-row img{width:62px!important;height:62px!important;flex-basis:62px!important}.claimed-offer-row>span{font-size:10px!important}#checkoutClaimedOffer .claimed-offer-row{padding:10px!important}#checkoutSlotSelect{font-size:16px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){.claimed-offer-row{transition:none!important}}
 </style>
+
+<style id="ystore-offscreen-rendering-20270102">
+/* Reduce layout/paint work for offscreen catalogue cards on long product lists. */
+#products .product,#searchResults .product{content-visibility:auto;contain-intrinsic-size:auto 390px}
+</style>
 </head>
 <body>
 <header><div class="brand"><strong class="brand-wordmark" id="customerBrandName">Yaseen Kirana Store</strong><small>EVERYDAY ESSENTIALS · TRUSTED SHOPPING</small></div><div class="header-actions" style="display:flex;align-items:center;gap:10px"><div class="header-note" style="max-width:110px">Aapki apni neighbourhood store</div><button type="button" id="customerNotificationsBtn" style="border:1px solid #d7bd83;background:transparent;color:#fff;border-radius:10px;padding:9px 10px;font-weight:bold">🔔 <span id="customerUnreadCount">0</span></button></div></header>
