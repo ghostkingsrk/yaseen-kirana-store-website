@@ -226,3 +226,8 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Prompt 14: `customer-account` request boundary rejects declared/actual bodies over 64 KiB, malformed JSON and non-object JSON before action dispatch (commit `7893a63`); website syntax run `53266472384` passed and Deno type-check run `53266472381` passed. Broader mutation/RPC validation remains open.
 - Prompt 30: free read-only storefront concurrency smoke workflow `53266801271` passed (15 GET requests in three batches of five). This is not a capacity/stress test; keep Partial.
 - No production customer/order/Khata/financial data, database schema, Auth settings, Storage buckets, policies or objects were changed during this audit.
+
+
+## Execution update — 2027-01-02 (Khata request boundary)
+
+- Prompt 14: Added a 64 KiB request-body cap plus malformed-JSON and non-object-body rejection to the `customer-khata` Edge Function before action dispatch (commit `c5ad5e3`). Storefront/Admin JavaScript syntax workflow `53269711942` passed. Supabase Edge Function type-check workflow `53269711948` is still running; do not count this addition as verified until that run passes. This is a request-envelope guard only; individual RPC input and database constraints remain under audit.
