@@ -72,7 +72,21 @@ Deno.serve(async req => {
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
-    const body = await req.json();
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > 64 * 1024) {
+      return reply({ error: "Customer account request body is too large." }, 413, origin);
+    }
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 64 * 1024) {
+      return reply({ error: "Customer account request body is too large." }, 413, origin);
+    }
+    let parsedBody: unknown;
+    try { parsedBody = JSON.parse(rawBody); }
+    catch { return reply({ error: "Invalid JSON request body." }, 400, origin); }
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return reply({ error: "Invalid customer account request." }, 400, origin);
+    }
+    const body = parsedBody as Record<string, unknown>;
     const action = String(body.action || "");
 
     if (action === "register" || action === "login") {
