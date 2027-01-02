@@ -267,3 +267,12 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Workflow file commit: `3dbf6152aeb7c31da3f3ddcd5da91ab451f9682b`; Storefront/Admin JavaScript workflow run `53274950956` completed successfully, including the new assertions and inline-script parsing.
 - Prompt 11 remains Partial: this proves the two asynchronous refresh paths only; navigation, filters, dialogs and all native screen transitions have not been exhaustively audited.
 - No customer/order/financial data or production schema was changed.
+
+
+### Prompt 6 follow-up — Admin one-off delivery-slot submission safety (2027-01-02)
+
+- One-off slot creation now blocks repeat submissions while a save is active, shows `Adding...`, restores the button in a `finally` path, and catches authentication/network/database errors instead of leaving an unhandled rejected handler.
+- After a successful insert, the form resets and reports the saved state separately; if refreshing the upcoming-slot list fails, the message explicitly says the slot was saved and only the refresh failed, reducing the risk of an operator submitting the same slot again.
+- Admin source commit: `4fc6445c92179e2f306e139231d3e513b41d4d7e`.
+- CI assertion added and corrected in workflow commit `cfa0b0b4120bc9d1aa5c8f658f055fe2ba355b5f`; check run `164985705843` completed successfully on that exact commit.
+- Prompt 6 remains Partial: other Admin actions and customer/native actions still require a systematic duplicate-submit and feedback audit. No production data or schema was changed.
