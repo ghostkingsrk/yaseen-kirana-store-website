@@ -69,6 +69,9 @@ jobs:
           if ((customer.includes('#777') || admin.includes('#777'))) throw new Error('Low-contrast legacy muted text color #777 remains.');
           if (contrastRatio('#666666', '#f7f5ef') < 4.5 || contrastRatio('#666666', '#ffffff') < 4.5) throw new Error('Muted text token must meet WCAG AA normal-text contrast on paper and white surfaces.');
           if (!customer.includes(':focus-visible') || !admin.includes(':focus-visible')) throw new Error('Storefront and Admin must expose visible keyboard focus styles.');
+          const orderScrollPreservation = customer.includes("const anchor=[...out.querySelectorAll('.order-status-card')].find(card=>card.getBoundingClientRect().bottom>0)") && customer.includes('const anchorTop=anchor?.getBoundingClientRect().top||0') && customer.includes('window.scrollBy(0,next.getBoundingClientRect().top-anchorTop)');
+          const catalogueScrollPreservation = customer.includes("const anchor=[...$('products').querySelectorAll('[data-product-card]')].find(card=>card.getBoundingClientRect().bottom>0)") && customer.includes("const scrollY=window.scrollY") && customer.includes("window.scrollTo({top:scrollY,behavior:'instant'})");
+          if (!orderScrollPreservation || !catalogueScrollPreservation) throw new Error('Silent order refresh and live catalogue refresh must preserve the visible scroll anchor.');
           if (!customer.includes('prefers-reduced-motion:reduce') || !admin.includes('prefers-reduced-motion:reduce')) throw new Error('Storefront and Admin must respect reduced-motion preferences.');
           const productSaveStart = admin.indexOf("$('productForm').onsubmit=");
           const productSaveEnd = admin.indexOf("$('generateHindiDescription').onclick=", productSaveStart);
