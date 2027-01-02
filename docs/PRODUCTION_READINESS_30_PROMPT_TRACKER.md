@@ -478,3 +478,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 
 - The first Deno type-check identified a TypeScript BodyInit mismatch when rebuilding the bounded multipart complaint request from a Uint8Array. Converted the bounded bytes into a fresh ArrayBuffer before constructing the Request; this preserves the exact byte-limited payload and avoids unsafe casts.
 - The regression/source assertion workflow passed; final Deno type-check is rerunning against the corrected source commit.
+
+
+### Step 2 follow-up — streaming image-search payload limits (2027-01-02)
+
+- Both public product-photo search Edge Functions now enforce their existing 20 MB maximum while streaming the request body, instead of reading the entire body into memory before checking its byte length.
+- Retained the existing 7,000,000-character Base64 cap, JPEG/PNG/WEBP MIME/signature validation, catalogue item cap, Origin/rate-limit behaviour and provider calls.
+- Oversized streaming bodies return HTTP 413; malformed UTF-8 returns HTTP 400. The previous declared Content-Length fast-reject is now handled by the shared bounded reader, including malformed Content-Length rejection.
+- CI source assertions now cover six Edge Functions using bounded reads; full Deno type-check covers all entrypoints. No image-search provider was called and no production data was changed.

@@ -1,3 +1,4 @@
+import { readLimitedText, RequestBodyError } from "../_shared/request-body.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
@@ -59,16 +60,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "Method not allowed." });
 
-  const declaredLength = Number(req.headers.get("content-length") || 0);
-  if (declaredLength > MAX_REQUEST_BYTES) {
-    return json(413, { error: "Image size bahut badi hai. Chhoti photo try karein." });
-  }
-
   try {
-    const rawBody = await req.text();
-    if (enc.encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
-      return json(413, { error: "Image size bahut badi hai. Chhoti photo try karein." });
-    }
+    const rawBody = await readLimitedText(req, MAX_REQUEST_BYTES);
 
     let body: any;
     try {
@@ -268,6 +261,9 @@ Deno.serve(async (req: Request) => {
 
     return json(200, { identified_terms: identifiedTerms, matches });
   } catch (error) {
+    if (error instanceof RequestBodyError) {
+      return json(error.status, { error: error.status === 413 ? "Image size bahut badi hai. Chhoti photo try karein." : "Request format invalid hai." });
+    }
     console.error("Photo search error:", error);
     return json(503, { error: "Photo search temporarily unavailable. Dobara try karein." });
   }
