@@ -386,3 +386,11 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - This does not alter the existing approval/rejection API payload or customer records. No production Khata/customer data was changed during implementation.
 - Native source commit: `fdd0471b2d3ea566ed0f7e17bc90bef0fcf5430f`. CI regression assertions were extended in `f9872885c1268892cfd35428b0975bc908247957`; exact-source Native Android Release workflow run `53304288437` is queued/pending at this tracker update.
 - Prompt 6 remains Partial; this is targeted Khata registration protection, not completion of the remaining native Admin/customer action inventory.
+
+
+### Prompt 6 follow-up — Native Admin Khata udhaar request decision guard (2027-01-02)
+
+- The financially sensitive pending Khata udhaar request Approve + Add / Reject actions now use a per-request in-flight key. Repeat taps are blocked while the first decision is running, both controls display a saving state, and the key is released in `finally`.
+- Existing API decision payloads and ledger processing are unchanged. This is a client-side duplicate-submit safeguard, not a server idempotency guarantee. No live Khata ledger/customer records were changed during implementation.
+- Native source commit: `ea897e723075f1dd389afb340768b8b7a619684e`; workflow regression assertions added in `ec3b18350b0122abc313fd618246a619749bc864`. Exact-source Native Android Release run is expected from the latest workflow commit; do not count it as verified until it completes successfully.
+- Prompt 6 remains Partial; this protects the high-impact Khata approval path but does not complete the full native action inventory.
