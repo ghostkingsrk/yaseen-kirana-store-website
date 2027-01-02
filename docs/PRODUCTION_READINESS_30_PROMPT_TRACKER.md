@@ -208,3 +208,7 @@ This is a separate crosswalk for the user's current 30-item roadmap. It must not
 - Prompt 14 remains Partial: the Khata amount-bound server validation is verified by Deno CI; broader action-by-action input and DB business constraints still require audit.
 - Prompt 30 remains open: no stress test will be run against production customer/order/financial paths. A safe read-only static/API smoke baseline is not equivalent to a full load test.
 - No production schema, Auth configuration, customer/order/Khata/financial data, or Storage objects were changed.
+## Execution update — 2027-01-02 (request-boundary hardening)
+
+- Prompt 14: `customer-account` Edge Function now rejects request bodies over 64 KiB, malformed JSON and non-object JSON before action dispatch (`7893a63`). Website JavaScript syntax workflow `53266472384` passed; Supabase Edge Function Deno type-check `53266472381` was still running at the time of this note. This is an additional boundary guard, not proof that every RPC/database constraint is complete.
+- Prompt 16: Native supplier-bill upload validation commits `be32071` and `2be32a6` are awaiting Android release/test workflow results (`53266397775`, `53266403748`).
